@@ -101,6 +101,40 @@ struct ArticlePlaybackTests {
         #expect(!a.isPlaying && b.isPlaying)
     }
 
+    @Test func 再生の開始と完了を1本ごとに1度だけ知らせる() {
+        var events: [ScenePlaybackEvent] = []
+        playback.onEvent = { events.append($0) }
+        playback.setVisible(true, id: "a")
+        playback.advance(a, by: 0.5)
+        playback.advance(a, by: 100)
+        #expect(events == [.started(id: "a"), .finished(id: "a")])
+
+        playback.togglePlay(a)
+        playback.advance(a, by: 100)
+        #expect(events.count == 2)
+    }
+
+    @Test func 通り過ぎただけのアニメーションは再生の開始を知らせない() {
+        var events: [ScenePlaybackEvent] = []
+        playback.onEvent = { events.append($0) }
+        playback.setVisible(true, id: "a")
+        playback.advance(a, by: 1)
+        playback.setVisible(false, id: "a")
+        #expect(events.isEmpty)
+
+        playback.setVisible(true, id: "a")
+        playback.advance(a, by: 1)
+        #expect(events == [.started(id: "a")])
+    }
+
+    @Test func 再生位置を最後へ動かしただけでは完了と見なさない() {
+        var events: [ScenePlaybackEvent] = []
+        playback.onEvent = { events.append($0) }
+        playback.seek(a, to: a.timeline.duration)
+        playback.advance(a, by: 0.1)
+        #expect(a.isFinished && events.isEmpty)
+    }
+
     @Test func 次の段階だけを再生して止まる() {
         playback.stepForward(a)
         playback.advance(a, by: 100)

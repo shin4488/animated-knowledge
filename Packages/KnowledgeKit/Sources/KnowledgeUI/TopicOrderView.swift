@@ -6,6 +6,7 @@ struct TopicOrderView: View {
     /// アプリの標準の順番
     let topics: [KnowledgeTopic]
     let order: TopicOrderStore
+    let onEvent: @MainActor (KnowledgeEvent) -> Void
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -18,6 +19,7 @@ struct TopicOrderView: View {
                     var ids = topics.sorted(by: order).map(\.id)
                     ids.move(fromOffsets: source, toOffset: destination)
                     order.save(ids, standardIDs: topics.map(\.id))
+                    onEvent(.topicsReordered)
                 }
             }
             #if os(iOS)
@@ -27,7 +29,10 @@ struct TopicOrderView: View {
             .navigationTitle("並び替え")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("標準に戻す") { withAnimation { order.reset() } }
+                    Button("標準に戻す") {
+                        withAnimation { order.reset() }
+                        onEvent(.topicOrderReset)
+                    }
                         .disabled(!order.isCustomized)
                 }
                 ToolbarItem(placement: .confirmationAction) {

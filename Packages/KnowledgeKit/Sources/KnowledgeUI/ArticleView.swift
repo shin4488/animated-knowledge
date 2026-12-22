@@ -4,15 +4,23 @@ import SwiftUI
 struct ArticleView: View {
     private let topic: KnowledgeTopic
     private let positions: ReadingPositionStore
+    private let onEvent: @MainActor (KnowledgeEvent) -> Void
     /// 開いたときに移動する節。開いた後の移動で変わらないよう、最初の値を残す
     @State private var initialSection: ArticleSection?
     @State private var playback: ArticlePlayback
     @State private var reachedSectionIDs: Set<String> = []
+    @State private var currentSectionID: String?
+    @State private var readSectionIDs: Set<String> = []
+    @State private var isFinished = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    init(topic: KnowledgeTopic, positions: ReadingPositionStore, resumes: Bool) {
+    init(
+        topic: KnowledgeTopic, positions: ReadingPositionStore, resumes: Bool,
+        onEvent: @escaping @MainActor (KnowledgeEvent) -> Void
+    ) {
         self.topic = topic
         self.positions = positions
+        self.onEvent = onEvent
         _initialSection = State(initialValue: resumes ? positions.section(in: topic.article) : nil)
         _playback = State(initialValue: ArticlePlayback(
             players: topic.article.sceneIDs.compactMap { id in
@@ -36,7 +44,18 @@ struct ArticleView: View {
                                 updateReached(section, isReached: isReached)
                             }
                     }
+                    Color.clear
+                        .frame(height: 1)
+                        .accessibilityHidden(true)
+                        .onScrollVisibilityChange { isVisible in
+                            guard isVisible, !isFinished else { return }
+                            isFinished = true
+                            onEvent(.topicFinished(topicID: topic.id))
+                        }
                 }
+                .environment(\.codeCopyAction, CodeCopyAction(topicID: topic.id) {
+                    onEvent(.codeCopied(topicID: topic.id))
+                })
                 .padding(.horizontal, 16)
                 .padding(.vertical, 20)
                 .frame(maxWidth: ReadingLayout.maxWidth)
@@ -66,6 +85,16 @@ struct ArticleView: View {
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
+        .onAppear {
+            onEvent(.topicShown(topicID: topic.id))
+            playback.onEvent = { event in
+                switch event {
+                case .started(let id): onEvent(.sceneStarted(topicID: topic.id, sceneID: id))
+                case .finished(let id): onEvent(.sceneFinished(topicID: topic.id, sceneID: id))
+                }
+            }
+        }
+        .task(id: currentSectionID) { await reportReading() }
         .onChange(of: reduceMotion) { _, reduceMotion in playback.allowsAutoplay = !reduceMotion }
     }
 
@@ -84,7 +113,18 @@ struct ArticleView: View {
         if isReached { reachedSectionIDs.insert(section.id) } else { reachedSectionIDs.remove(section.id) }
         if let current = topic.article.sections.last(where: { reachedSectionIDs.contains($0.id) }) {
             positions.save(sectionID: current.id, articleID: topic.id)
+            currentSectionID = current.id
         }
+    }
+
+    /// 目次やスクロールで通り過ぎた節を含めないよう、同じ節にとどまったときだけ知らせる
+    private func reportReading() async {
+        guard let id = currentSectionID, !readSectionIDs.contains(id),
+              let index = topic.article.sections.firstIndex(where: { $0.id == id }),
+              (try? await Task.sleep(for: .seconds(3))) != nil
+        else { return }
+        readSectionIDs.insert(id)
+        onEvent(.sectionRead(topicID: topic.id, number: index + 1, title: topic.article.sections[index].title))
     }
 }
 

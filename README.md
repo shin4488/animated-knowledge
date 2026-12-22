@@ -4,7 +4,7 @@
 
 ![HTTPの記事のアニメーション。DNSの名前解決、TCP接続、TLSハンドシェイク、HTTPリクエストを順に示す](docs/images/connection.gif)
 
-画面と動きの仕様は [docs/specification.md](docs/specification.md)、記事の書き方は [docs/writing-guide.md](docs/writing-guide.md) にある。
+画面と動きの仕様は [docs/specification.md](docs/specification.md)、記事の書き方は [docs/writing-guide.md](docs/writing-guide.md)、利用状況の計測は [docs/analytics.md](docs/analytics.md) にある。
 
 ## 動かし方
 
@@ -23,7 +23,7 @@ Debug ビルドは、常に Google のテスト用の広告を表示する。起
 ```mermaid
 flowchart TD
     Software["Apps/Software<br>アプリ本体"] --> SoftwareContent["Packages/SoftwareContent<br>記事・アニメーション・図の部品"]
-    Software --> Shared["Apps/Shared<br>広告・設定画面"]
+    Software --> Shared["Apps/Shared<br>広告・計測・設定画面"]
     Software --> UI
     SoftwareContent --> UI["KnowledgeKit / KnowledgeUI<br>一覧・記事・再生操作の画面"]
     UI --> Core["KnowledgeKit / KnowledgeCore<br>記事の解析・再生位置・読んだ位置"]
@@ -33,7 +33,7 @@ flowchart TD
 | --- | --- |
 | `Packages/KnowledgeKit/` | どの分野のアプリでも使う仕組み。分野の用語や記事を入れない |
 | `Packages/SoftwareContent/` | ソフトウェア分野の記事（`Articles/`）、図の部品（`Diagrams/`）、テーマごとのアニメーション（`HTTP/` など） |
-| `Apps/Shared/` | どのアプリにも入れる、広告・同意の管理・設定画面・利用条件とプライバシーの文面 |
+| `Apps/Shared/` | どのアプリにも入れる、広告・同意の管理・利用状況の計測・設定画面・利用条件とプライバシーの文面 |
 | `Apps/Software/` | ソフトウェアエンジニア向けのアプリの起動処理とアイコン |
 | `Config/` | ビルド設定と Info.plist。git で管理しない値は `Config/Local.xcconfig` に書く |
 | `tools/app-icon/` | アプリのアイコンを描くスクリプト |
@@ -69,3 +69,5 @@ xcodebuild build -project AnimatedKnowledge.xcodeproj -scheme Software -destinat
 ## 公開前に入れる値
 
 `Config/Local.example.xcconfig` を `Config/Local.xcconfig` にコピーし、Team ID、運営者名、問い合わせ先、AdMob の ID を入れる。空のままか、Google のテスト用の ID のままでは、App Store 向けのアーカイブ（Product > Archive）が失敗する。AdMob のアプリ ID が空の Release ビルドは、Google Mobile Ads SDK が起動の直後にアプリを止めるため、実機での確認にも ID が要る。
+
+Firebase のコンソールからダウンロードした `GoogleService-Info.plist` を `Apps/Software/` に置く。git では管理しない。ないままビルドすると計測をせず、App Store 向けのアーカイブは失敗する。Bundle ID を変えるときは、Firebase にアプリを登録し直し、このファイルも取り直す。

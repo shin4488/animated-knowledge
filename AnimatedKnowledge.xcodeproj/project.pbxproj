@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		39901A9BDEC5F6675F9AB4F2 /* GoogleUserMessagingPlatform in Frameworks */ = {isa = PBXBuildFile; productRef = 4653DE424AAAD83ACF1F3E63 /* GoogleUserMessagingPlatform */; };
 		3EA434B28589741227A4EFE6 /* GoogleMobileAds in Frameworks */ = {isa = PBXBuildFile; productRef = E73288C9E049D7139B3F7D89 /* GoogleMobileAds */; };
+		A1F0C2D3E4B5968778695A03 /* FirebaseAnalyticsCore in Frameworks */ = {isa = PBXBuildFile; productRef = A1F0C2D3E4B5968778695A02 /* FirebaseAnalyticsCore */; };
 		CB18E08BC301A8AD01E8FD88 /* KnowledgeUI in Frameworks */ = {isa = PBXBuildFile; productRef = 5D9D50ABCA2FF1D37B98E08C /* KnowledgeUI */; };
 		FE316B634DD5D9F27E45CD25 /* SoftwareContent in Frameworks */ = {isa = PBXBuildFile; productRef = 8E9DA32C2A86E9FC11BECEDA /* SoftwareContent */; };
 /* End PBXBuildFile section */
@@ -70,6 +71,7 @@
 				CB18E08BC301A8AD01E8FD88 /* KnowledgeUI in Frameworks */,
 				FE316B634DD5D9F27E45CD25 /* SoftwareContent in Frameworks */,
 				3EA434B28589741227A4EFE6 /* GoogleMobileAds in Frameworks */,
+				A1F0C2D3E4B5968778695A03 /* FirebaseAnalyticsCore in Frameworks */,
 				39901A9BDEC5F6675F9AB4F2 /* GoogleUserMessagingPlatform in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -149,6 +151,7 @@
 				5D9D50ABCA2FF1D37B98E08C /* KnowledgeUI */,
 				8E9DA32C2A86E9FC11BECEDA /* SoftwareContent */,
 				E73288C9E049D7139B3F7D89 /* GoogleMobileAds */,
+				A1F0C2D3E4B5968778695A02 /* FirebaseAnalyticsCore */,
 				4653DE424AAAD83ACF1F3E63 /* GoogleUserMessagingPlatform */,
 			);
 			productName = Software;
@@ -179,6 +182,7 @@
 			mainGroup = 327ECD262ABBB180DBC3225E;
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
+				A1F0C2D3E4B5968778695A01 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */,
 				0669B88F2C3B2EA375194E38 /* XCRemoteSwiftPackageReference "swift-package-manager-google-mobile-ads" */,
 				77BF130A68EFCF098EEF019D /* XCRemoteSwiftPackageReference "swift-package-manager-google-user-messaging-platform" */,
 				4A0BF76368C38DAF93CDA772 /* XCLocalSwiftPackageReference "Packages/KnowledgeKit" */,
@@ -222,7 +226,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "# App Store 向けのアーカイブで、git 管理外の値を入れ忘れていないか、広告に Google のテスト用の ID を使っていないかを確かめる\n[ \"${ACTION}\" = \"install\" ] || exit 0\nmissing=\"\"\nfor name in DEVELOPMENT_TEAM OPERATOR_NAME CONTACT_EMAIL SOFTWARE_ADMOB_APP_ID SOFTWARE_ADMOB_BANNER_UNIT_ID SOFTWARE_ADMOB_INTERSTITIAL_UNIT_ID; do\n  eval \"value=\\${$name}\"\n  [ -n \"$value\" ] || missing=\"$missing $name\"\ndone\nif [ -n \"$missing\" ]; then\n  echo \"error: Config/Local.xcconfig に$missing の値がありません。Config/Local.example.xcconfig を参照してください\"\n  exit 1\nfi\ncase \"$SOFTWARE_ADMOB_APP_ID $SOFTWARE_ADMOB_BANNER_UNIT_ID $SOFTWARE_ADMOB_INTERSTITIAL_UNIT_ID\" in\n  *ca-app-pub-3940256099942544*)\n    echo \"error: AdMob の ID が Google のテスト用の ID です。AdMob で作った ID を入れてください\"\n    exit 1\n    ;;\nesac\n";
+			shellScript = "# App Store 向けのアーカイブで、git 管理外の値を入れ忘れていないか、広告に Google のテスト用の ID を使っていないかを確かめる\n[ \"${ACTION}\" = \"install\" ] || exit 0\nmissing=\"\"\nfor name in DEVELOPMENT_TEAM OPERATOR_NAME CONTACT_EMAIL SOFTWARE_ADMOB_APP_ID SOFTWARE_ADMOB_BANNER_UNIT_ID SOFTWARE_ADMOB_INTERSTITIAL_UNIT_ID; do\n  eval \"value=\\${$name}\"\n  [ -n \"$value\" ] || missing=\"$missing $name\"\ndone\nif [ -n \"$missing\" ]; then\n  echo \"error: Config/Local.xcconfig に$missing の値がありません。Config/Local.example.xcconfig を参照してください\"\n  exit 1\nfi\ncase \"$SOFTWARE_ADMOB_APP_ID $SOFTWARE_ADMOB_BANNER_UNIT_ID $SOFTWARE_ADMOB_INTERSTITIAL_UNIT_ID\" in\n  *ca-app-pub-3940256099942544*)\n    echo \"error: AdMob の ID が Google のテスト用の ID です。AdMob で作った ID を入れてください\"\n    exit 1\n    ;;\nesac\nif [ ! -f \"${SRCROOT}/Apps/Software/GoogleService-Info.plist\" ]; then\n  echo \"error: Apps/Software/GoogleService-Info.plist がありません。Firebase のコンソールからダウンロードしてください\"\n  exit 1\nfi\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 
@@ -473,6 +477,14 @@
 				version = 3.1.0;
 			};
 		};
+		A1F0C2D3E4B5968778695A01 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/firebase/firebase-ios-sdk";
+			requirement = {
+				kind = exactVersion;
+				version = 13.3.0;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -493,6 +505,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 0669B88F2C3B2EA375194E38 /* XCRemoteSwiftPackageReference "swift-package-manager-google-mobile-ads" */;
 			productName = GoogleMobileAds;
+		};
+		A1F0C2D3E4B5968778695A02 /* FirebaseAnalyticsCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A1F0C2D3E4B5968778695A01 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseAnalyticsCore;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};
