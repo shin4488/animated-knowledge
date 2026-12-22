@@ -129,7 +129,7 @@ private struct SequenceDiagramView: View {
             )
         case .note(let index, let text, let tone):
             NoteBox(
-                text: text, color: tone.color, x: x(index, width),
+                text: text, color: tone.color, centerOffset: x(index, width) - width / 2,
                 edge: index == 0 ? .leading : index == participants.count - 1 ? .trailing : .center
             )
             .opacity(progress.part(0, 0.4))
@@ -213,7 +213,8 @@ private struct MessageArrow: View {
 private struct NoteBox: View {
     let text: String
     let color: Color
-    let x: CGFloat
+    /// 端にない参加者の縦線の、図の中央からの距離
+    let centerOffset: CGFloat
     let edge: HorizontalAlignment
 
     var body: some View {
@@ -228,6 +229,7 @@ private struct NoteBox: View {
             .overlay { RoundedRectangle(cornerRadius: 5).strokeBorder(color.opacity(0.7)) }
             .fixedSize()
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: Alignment(horizontal: edge, vertical: .center))
+            .offset(x: edge == .center ? centerOffset : 0)
     }
 }
 

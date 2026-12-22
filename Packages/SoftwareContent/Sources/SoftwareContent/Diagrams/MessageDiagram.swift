@@ -18,7 +18,8 @@ struct MessageDiagram {
     struct Step {
         var caption: String
         var message: Int
-        var part: Int
+        /// この段階で説明する部分
+        var parts: [Int]
     }
 
     var messages: [Message]
@@ -69,7 +70,7 @@ private struct MessageDiagramView: View {
     }
 
     private func partView(_ part: MessageDiagram.Part, message: Int, part partIndex: Int) -> some View {
-        let step = diagram.steps.firstIndex { $0.message == message && $0.part == partIndex } ?? 0
+        let step = diagram.steps.firstIndex { $0.message == message && $0.parts.contains(partIndex) } ?? 0
         let progress = moment.progress(of: step)
         let isCurrent = moment.step == step
         return HStack(alignment: .top, spacing: 6) {

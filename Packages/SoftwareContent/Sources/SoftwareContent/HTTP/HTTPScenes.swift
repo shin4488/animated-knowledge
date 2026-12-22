@@ -7,13 +7,16 @@ enum HTTPScenes {
         connection.scene(id: "connection"),
         connectionReuse.scene(id: "connection-reuse"),
         message.scene(id: "message"),
-        statusCodes.scene(id: "status-codes"),
         retry.scene(id: "retry"),
+        statusCodes.scene(id: "status-codes"),
         cookie.scene(id: "cookie"),
         sessionStore.scene(id: "session-store"),
+        cors.scene(id: "cors"),
         cache.scene(id: "cache"),
+        cacheDeploy.scene(id: "cache-deploy"),
         multiplexing.scene(id: "multiplexing"),
         packetLoss.scene(id: "packet-loss"),
+        troubleshooting.scene(id: "troubleshooting"),
     ]
 
     // MARK: - 通信が始まるまで
@@ -89,57 +92,16 @@ enum HTTPScenes {
             ]),
         ],
         steps: [
-            .init(caption: "リクエスト行は、メソッド・対象のパス・HTTPのバージョンを並べる。", message: 0, part: 0),
-            .init(caption: "ヘッダーは「名前: 値」の形で付加情報を渡す。Content-Typeはボディの形式、Content-Lengthはボディのバイト数を示す。", message: 0, part: 1),
-            .init(caption: "空行は、ヘッダーがここで終わることを示す。", message: 0, part: 2),
-            .init(caption: "ボディは送るデータの本体。この例では24バイトのJSONで、GETのように通常は付けないメソッドもある。", message: 0, part: 3),
-            .init(caption: "レスポンスの1行目はステータス行で、処理の結果を3桁のステータスコードで返す。", message: 1, part: 0),
-            .init(caption: "Locationヘッダーは、作成した注文のURLを示す。", message: 1, part: 1),
-            .init(caption: "空行でヘッダーが終わる点は、リクエストと同じ。", message: 1, part: 2),
-            .init(caption: "ボディには、作成した注文のIDが入っている。", message: 1, part: 3),
+            .init(caption: "1行目はリクエスト行で、メソッド・対象のパス・HTTPのバージョンを並べる。", message: 0, parts: [0]),
+            .init(caption: "ヘッダーは「名前: 値」の形で付加情報を渡す。Content-Typeはボディの形式、Content-Lengthはボディのバイト数を示す。", message: 0, parts: [1]),
+            .init(caption: "空行でヘッダーが終わり、その後にボディが続く。ボディは送るデータの本体で、この例では24バイトのJSON。", message: 0, parts: [2, 3]),
+            .init(caption: "レスポンスの1行目はステータス行で、処理の結果を3桁のステータスコードで返す。", message: 1, parts: [0]),
+            .init(caption: "Locationヘッダーは、作成した注文のURLを示す。", message: 1, parts: [1]),
+            .init(caption: "リクエストと同じように、空行の後にボディが続く。作成した注文のIDが入っている。", message: 1, parts: [2, 3]),
         ]
     )
 
-    // MARK: - メソッドとステータスコード
-
-    private static let statusCodes = SequenceDiagram(
-        participants: ["ブラウザ", "プロキシ", "アプリ"],
-        steps: [
-            .init(caption: "200：アプリが処理を終え、結果を返した。プロキシはそのまま中継する。", events: [
-                .message(from: 0, to: 1, "GET", detail: "/orders/1", tone: .request),
-                .message(from: 1, to: 2, "GET", detail: "/orders/1", tone: .request),
-                .message(from: 2, to: 1, "200", tone: .response),
-                .message(from: 1, to: 0, "200", tone: .response),
-            ], secondsPerEvent: 0.7),
-            .init(caption: "404：リクエストはアプリまで届いたが、対象のデータやURLがなかった。", events: [
-                .message(from: 0, to: 1, "GET", detail: "/orders/999", tone: .request),
-                .message(from: 1, to: 2, "GET", detail: "/orders/999", tone: .request),
-                .note(at: 2, "注文999がない"),
-                .message(from: 2, to: 1, "404", tone: .failure),
-                .message(from: 1, to: 0, "404", tone: .failure),
-            ], startsNewPage: true, secondsPerEvent: 0.7),
-            .init(caption: "500：アプリの処理中に例外が起き、アプリ自身がエラーを返した。", events: [
-                .message(from: 0, to: 1, "GET", detail: "/orders/1", tone: .request),
-                .message(from: 1, to: 2, "GET", detail: "/orders/1", tone: .request),
-                .note(at: 2, "例外が発生", tone: .failure),
-                .message(from: 2, to: 1, "500", tone: .failure),
-                .message(from: 1, to: 0, "500", tone: .failure),
-            ], startsNewPage: true, secondsPerEvent: 0.7),
-            .init(caption: "502：プロキシがアプリに接続できない、または正しいレスポンスを受け取れない。エラーを返すのはプロキシ。", events: [
-                .message(from: 0, to: 1, "GET", detail: "/orders/1", tone: .request),
-                .message(from: 1, to: 2, "GET", detail: "/orders/1", tone: .request, isLost: true),
-                .note(at: 1, "接続を拒否された", tone: .failure),
-                .message(from: 1, to: 0, "502", tone: .failure),
-            ], startsNewPage: true, secondsPerEvent: 0.7),
-            .init(caption: "504：アプリの応答が、プロキシの待ち時間の上限までに届かない。アプリ側では処理が続いていることがある。", events: [
-                .message(from: 0, to: 1, "GET", detail: "/orders/1", tone: .request),
-                .message(from: 1, to: 2, "GET", detail: "/orders/1", tone: .request),
-                .note(at: 2, "処理に90秒"),
-                .note(at: 1, "60秒で打ち切り", tone: .failure),
-                .message(from: 1, to: 0, "504", tone: .failure),
-            ], startsNewPage: true, secondsPerEvent: 0.7),
-        ]
-    )
+    // MARK: - メソッドと再送
 
     private static let retry = SequenceDiagram(
         participants: ["クライアント", "注文API"],
@@ -166,6 +128,47 @@ enum HTTPScenes {
                 .note(at: 1, "7f3aは処理済み", tone: .response),
                 .message(from: 1, to: 0, "201 Created", detail: "注文1001", tone: .response),
             ]),
+        ]
+    )
+
+    // MARK: - ステータスコード
+
+    private static let statusCodes = SequenceDiagram(
+        participants: ["ブラウザ", "プロキシ", "アプリ"],
+        steps: [
+            .init(caption: "200：アプリが処理を終え、結果を返した。プロキシはそのまま中継する。", events: [
+                .message(from: 0, to: 1, "GET", detail: "/orders/1", tone: .request),
+                .message(from: 1, to: 2, "GET", detail: "/orders/1", tone: .request),
+                .message(from: 2, to: 1, "200", tone: .response),
+                .message(from: 1, to: 0, "200", tone: .response),
+            ], secondsPerEvent: 0.7),
+            .init(caption: "404：リクエストはアプリまで届いたが、対象のデータやURLがなかった。", events: [
+                .message(from: 0, to: 1, "GET", detail: "/orders/999", tone: .request),
+                .message(from: 1, to: 2, "GET", detail: "/orders/999", tone: .request),
+                .note(at: 2, "注文999がない"),
+                .message(from: 2, to: 1, "404", tone: .failure),
+                .message(from: 1, to: 0, "404", tone: .failure),
+            ], startsNewPage: true, secondsPerEvent: 0.7),
+            .init(caption: "500：アプリの処理中に例外が起き、アプリ自身がエラーを返した。", events: [
+                .message(from: 0, to: 1, "GET", detail: "/orders/1", tone: .request),
+                .message(from: 1, to: 2, "GET", detail: "/orders/1", tone: .request),
+                .note(at: 2, "例外が発生", tone: .failure),
+                .message(from: 2, to: 1, "500", tone: .failure),
+                .message(from: 1, to: 0, "500", tone: .failure),
+            ], startsNewPage: true, secondsPerEvent: 0.7),
+            .init(caption: "502：プロキシがアプリに接続できない、または正しいレスポンスを受け取れない。エラーを返すのはプロキシ。", events: [
+                .message(from: 0, to: 1, "GET", detail: "/orders/1", tone: .request),
+                .message(from: 1, to: 2, "GET", tone: .request, isLost: true),
+                .note(at: 1, "接続を拒否された", tone: .failure),
+                .message(from: 1, to: 0, "502", tone: .failure),
+            ], startsNewPage: true, secondsPerEvent: 0.7),
+            .init(caption: "504：アプリの応答が、プロキシの待ち時間の上限までに届かない。アプリ側では処理が続いていることがある。", events: [
+                .message(from: 0, to: 1, "GET", detail: "/orders/1", tone: .request),
+                .message(from: 1, to: 2, "GET", detail: "/orders/1", tone: .request),
+                .note(at: 2, "処理に90秒"),
+                .note(at: 1, "60秒で打ち切り", tone: .failure),
+                .message(from: 1, to: 0, "504", tone: .failure),
+            ], startsNewPage: true, secondsPerEvent: 0.7),
         ]
     )
 
@@ -219,6 +222,35 @@ enum HTTPScenes {
         ]
     )
 
+    // MARK: - 別オリジンへのリクエスト（CORS）
+
+    private static let cors = SequenceDiagram(
+        participants: ["ブラウザ", "API"],
+        steps: [
+            .init(caption: "app.example.comのページが、api.example.comへJSONをPOSTする。ブラウザは先にOPTIONSを送り、許可されているかを確認する。これをプリフライトと呼ぶ。", events: [
+                .message(from: 0, to: 1, "OPTIONS /orders", detail: "プリフライト", tone: .request),
+                .note(at: 1, "app.example.comからのPOSTを許可"),
+                .message(from: 1, to: 0, "204 No Content", detail: "許可のヘッダーあり", tone: .response),
+            ]),
+            .init(caption: "許可を確認できると、ブラウザはPOSTを送る。レスポンスにも許可のヘッダーが付いているため、JavaScriptが内容を読める。", events: [
+                .message(from: 0, to: 1, "POST /orders", tone: .request),
+                .message(from: 1, to: 0, "201 Created", detail: "許可のヘッダーあり", tone: .response),
+                .note(at: 0, "JavaScriptに渡す", tone: .response),
+            ]),
+            .init(caption: "許可のヘッダーが返らないと、ブラウザはPOSTを送らない。サーバーのログに残るのはOPTIONSだけになる。", events: [
+                .message(from: 0, to: 1, "OPTIONS /orders", detail: "プリフライト", tone: .request),
+                .message(from: 1, to: 0, "204 No Content", detail: "許可のヘッダーなし", tone: .failure),
+                .note(at: 0, "CORSのエラー（POSTは送らない）", tone: .failure),
+            ], startsNewPage: true),
+            .init(caption: "追加のヘッダーがないGETなどでは、プリフライトを行わない。サーバーは処理を終えているが、ブラウザはレスポンスをJavaScriptに渡さない。", events: [
+                .message(from: 0, to: 1, "GET /orders", tone: .request),
+                .note(at: 1, "処理を行う"),
+                .message(from: 1, to: 0, "200 OK", detail: "許可のヘッダーなし", tone: .failure),
+                .note(at: 0, "CORSのエラー（内容を読めない）", tone: .failure),
+            ], startsNewPage: true),
+        ]
+    )
+
     // MARK: - キャッシュ
 
     private static let cache = SequenceDiagram(
@@ -245,6 +277,35 @@ enum HTTPScenes {
                 .message(from: 1, to: 0, "200 OK", detail: #"新しいボディ, ETag: "v2""#, tone: .response),
                 .note(at: 0, "新しいレスポンスを保存"),
             ], startsNewPage: true),
+        ]
+    )
+
+    private static let cacheDeploy = SequenceDiagram(
+        participants: ["ブラウザ", "サーバー"],
+        steps: [
+            .init(caption: "app.jsにmax-age=86400を付けて配信すると、ブラウザは1日間、保存したファイルをそのまま使う。", events: [
+                .message(from: 0, to: 1, "GET /app.js", tone: .request),
+                .message(from: 1, to: 0, "200 OK", detail: "max-age=86400", tone: .response),
+                .note(at: 0, "app.jsを保存"),
+            ]),
+            .init(caption: "デプロイでapp.jsの内容を変えても、URLは同じなので、ブラウザは期限が切れるまで古いファイルを使う。", events: [
+                .marker("デプロイ後"),
+                .note(at: 1, "app.jsの内容を変更"),
+                .note(at: 0, "古いapp.jsを使う（通信なし）", tone: .failure),
+            ]),
+            .init(caption: "ファイル名に内容のハッシュを入れて長く保存させ、HTMLには毎回確認するno-cacheを付ける。", events: [
+                .message(from: 0, to: 1, "GET /", tone: .request),
+                .message(from: 1, to: 0, "200 OK（no-cache）", detail: "app.3f9a.jsを参照", tone: .response),
+                .message(from: 0, to: 1, "GET /app.3f9a.js", tone: .request),
+                .message(from: 1, to: 0, "200 OK", detail: "max-age=31536000", tone: .response),
+            ], startsNewPage: true, secondsPerEvent: 0.8),
+            .init(caption: "デプロイするとファイル名が変わり、HTMLが新しい名前を参照する。URLが違うため古いキャッシュは使われず、新しいファイルを取得する。", events: [
+                .marker("デプロイ後"),
+                .message(from: 0, to: 1, "GET /", tone: .request),
+                .message(from: 1, to: 0, "200 OK（no-cache）", detail: "app.8b21.jsを参照", tone: .response),
+                .message(from: 0, to: 1, "GET /app.8b21.js", tone: .request),
+                .message(from: 1, to: 0, "200 OK", tone: .response),
+            ], secondsPerEvent: 0.8),
         ]
     )
 
@@ -319,4 +380,35 @@ enum HTTPScenes {
             axisLabel: "経過時間（模式図）"
         )
     }()
+
+    // MARK: - 障害を調べる順序
+
+    private static let troubleshooting = SequenceDiagram(
+        participants: ["DNS", "curl", "プロキシ", "アプリ"],
+        steps: [
+            .init(caption: "名前解決に失敗すると、接続先のIPアドレスが分からず、ここで終わる。", events: [
+                .message(from: 1, to: 0, "問い合わせ", tone: .request),
+                .message(from: 0, to: 1, "該当なし", tone: .failure),
+                .note(at: 1, "Could not resolve host", tone: .failure),
+            ]),
+            .init(caption: "TCP接続の失敗には2種類ある。refusedは、そのポートで待ち受けるプロセスがないときなどに出る。タイムアウトは、ファイアウォールなどで通信が捨てられ、返事がないときに出る。", events: [
+                .marker("名前解決は成功"),
+                .message(from: 1, to: 2, "SYN", tone: .request, isLost: true),
+                .note(at: 1, "Connection refused / タイムアウト", tone: .failure),
+            ], startsNewPage: true),
+            .init(caption: "接続できても、証明書の期限切れやホスト名の不一致があると、TLSで止まる。HTTPリクエストはまだ送られていない。", events: [
+                .marker("名前解決・TCP接続は成功"),
+                .message(from: 1, to: 2, "TLS開始", tone: .request),
+                .message(from: 2, to: 1, "証明書", tone: .response),
+                .note(at: 1, "certificate has expired", tone: .failure),
+            ], startsNewPage: true),
+            .init(caption: "ステータスコードが返れば、通信の準備は成功している。5xxなら、アプリのログに同じ時刻のリクエストがあるかで、プロキシとアプリのどちらを調べるかを決める。", events: [
+                .marker("名前解決・TCP接続・TLSは成功"),
+                .message(from: 1, to: 2, "GET /", tone: .request),
+                .message(from: 2, to: 3, "GET /", tone: .request),
+                .note(at: 3, "ログに残っているか"),
+                .message(from: 2, to: 1, "5xx", tone: .failure),
+            ], startsNewPage: true),
+        ]
+    )
 }
