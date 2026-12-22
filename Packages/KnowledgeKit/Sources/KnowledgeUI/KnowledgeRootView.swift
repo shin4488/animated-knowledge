@@ -99,7 +99,8 @@ private struct TopicRow: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 if let lastSection {
-                    Label("前回：\(lastSection.title)", systemImage: "bookmark")
+                    Text("続きから読む：\(lastSection.title)")
+                        .multilineTextAlignment(.leading)
                         .font(.caption)
                         .foregroundStyle(.tint)
                 }
