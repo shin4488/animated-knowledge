@@ -12,6 +12,7 @@ public enum SoftwareCatalog {
             try topic("proxy", symbolName: "arrow.triangle.branch", scenes: ProxyScenes.all),
             try topic("database-index", symbolName: "list.number", scenes: DatabaseIndexScenes.all),
             try topic("transaction", symbolName: "cylinder.split.1x2", scenes: TransactionScenes.all),
+            try topic("formal-methods", symbolName: "checkmark.seal", scenes: FormalMethodsScenes.all),
         ]
     }
 
