@@ -1,0 +1,152 @@
+import Foundation
+import Testing
+@testable import KnowledgeCore
+
+struct SceneTimelineTests {
+    // 説明文が短いため、長さは動きの時間に 0.8 秒を足した値になる
+    private let timeline = SceneTimeline(steps: [SceneStep("一", motion: 1), SceneStep("二", motion: 2)])
+
+    @Test func 動きの後に止まる時間を含めて段階を切り替える() {
+        #expect(timeline.moment(at: 0) == SceneMoment(step: 0, progress: 0))
+        #expect(timeline.moment(at: 0.5) == SceneMoment(step: 0, progress: 0.5))
+        #expect(timeline.moment(at: 1.5) == SceneMoment(step: 0, progress: 1))
+        #expect(timeline.moment(at: 1.8) == SceneMoment(step: 1, progress: 0))
+        #expect(timeline.moment(at: 100) == SceneMoment(step: 1, progress: 1))
+    }
+
+    @Test func 長い説明文は読む時間を確保する() {
+        #expect(SceneStep(String(repeating: "あ", count: 45), motion: 1).duration == 5)
+    }
+
+    @Test func 過ぎた段階は終わった状態になる() {
+        let moment = SceneMoment(step: 1, progress: 0.3)
+        #expect(moment.progress(of: 0) == 1)
+        #expect(moment.progress(of: 1) == 0.3)
+        #expect(moment.progress(of: 2) == 0)
+    }
+}
+
+@MainActor
+struct ArticlePlaybackTests {
+    private let a: ScenePlayer
+    private let b: ScenePlayer
+    private let playback: ArticlePlayback
+
+    init() {
+        let timeline = SceneTimeline(steps: [SceneStep("一", motion: 1), SceneStep("二", motion: 1), SceneStep("三", motion: 1)])
+        a = ScenePlayer(id: "a", timeline: timeline)
+        b = ScenePlayer(id: "b", timeline: timeline)
+        playback = ArticlePlayback(players: [a, b], allowsAutoplay: true)
+    }
+
+    @Test func 画面に入ると再生し出ると止まる() {
+        playback.setVisible(true, id: "a")
+        #expect(a.isPlaying)
+        playback.setVisible(false, id: "a")
+        #expect(!a.isPlaying)
+    }
+
+    @Test func 途中で画面から出たアニメーションは戻ると続きから再生する() {
+        playback.setVisible(true, id: "a")
+        playback.advance(a, by: 0.5)
+        playback.setVisible(false, id: "a")
+        playback.setVisible(true, id: "a")
+        #expect(a.isPlaying && a.time == 0.5)
+    }
+
+    @Test func 最後まで再生したアニメーションは戻っても再生し直さない() {
+        playback.setVisible(true, id: "a")
+        playback.advance(a, by: 100)
+        playback.setVisible(false, id: "a")
+        playback.setVisible(true, id: "a")
+        #expect(!a.isPlaying)
+    }
+
+    @Test func 手で止めたアニメーションは戻っても再生しない() {
+        playback.setVisible(true, id: "a")
+        playback.togglePlay(a)
+        playback.setVisible(false, id: "a")
+        playback.setVisible(true, id: "a")
+        #expect(!a.isPlaying)
+    }
+
+    @Test func 二本見えていれば上から順に1本ずつ再生する() {
+        playback.setVisible(true, id: "a")
+        playback.setVisible(true, id: "b")
+        #expect(a.isPlaying && !b.isPlaying)
+        playback.advance(a, by: 100)
+        #expect(!a.isPlaying && a.isFinished && b.isPlaying)
+    }
+
+    @Test func 手で再生すると他のアニメーションは止まる() {
+        playback.setVisible(true, id: "a")
+        playback.togglePlay(b)
+        #expect(!a.isPlaying && b.isPlaying)
+    }
+
+    @Test func 自動再生を許さない設定では手で再生したときだけ動く() {
+        playback.allowsAutoplay = false
+        playback.setVisible(true, id: "a")
+        #expect(!a.isPlaying)
+        playback.togglePlay(a)
+        #expect(a.isPlaying)
+    }
+
+    @Test func 自動再生を許すと見えているアニメーションから始まる() {
+        let playback = ArticlePlayback(players: [a, b], allowsAutoplay: false)
+        playback.setVisible(true, id: "a")
+        playback.setVisible(true, id: "b")
+        playback.setVisible(false, id: "a")
+        playback.allowsAutoplay = true
+        #expect(!a.isPlaying && b.isPlaying)
+    }
+
+    @Test func 次の段階だけを再生して止まる() {
+        playback.stepForward(a)
+        playback.advance(a, by: 100)
+        #expect(a.moment == SceneMoment(step: 1, progress: 1))
+        #expect(!a.isPlaying && !a.isFinished)
+        playback.stepBackward(a)
+        playback.advance(a, by: 100)
+        #expect(a.moment == SceneMoment(step: 0, progress: 1))
+    }
+
+    @Test func 段階を送った後に再生すると最後まで進む() {
+        playback.stepForward(a)
+        playback.togglePlay(a)
+        playback.togglePlay(a)
+        playback.advance(a, by: 100)
+        #expect(a.isFinished)
+    }
+
+    @Test func 終わった後の再生は最初から始まる() {
+        playback.togglePlay(a)
+        playback.advance(a, by: 100)
+        playback.togglePlay(a)
+        #expect(a.time == 0 && a.isPlaying)
+    }
+
+    @Test func 位置の指定は範囲に収めて止まる() {
+        playback.togglePlay(a)
+        playback.seek(a, to: 999)
+        #expect(a.time == a.timeline.duration && !a.isPlaying)
+        playback.seek(a, to: -1)
+        #expect(a.time == 0)
+    }
+}
+
+@MainActor
+struct ReadingPositionStoreTests {
+    @Test func 保存した節を次の起動で読み戻す() throws {
+        let suite = "ReadingPositionStoreTests"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let article = try ArticleParser.parse(id: "a", markdown: "# 題名\n\n概要\n\n## 節1\n\n1\n\n## 節2\n\n2")
+
+        ReadingPositionStore(defaults: defaults).save(sectionID: "節2", articleID: "a")
+        #expect(ReadingPositionStore(defaults: defaults).section(in: article)?.title == "節2")
+
+        ReadingPositionStore(defaults: defaults).save(sectionID: "なくなった節", articleID: "a")
+        #expect(ReadingPositionStore(defaults: defaults).section(in: article) == nil)
+    }
+}

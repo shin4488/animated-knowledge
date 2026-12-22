@@ -1,0 +1,115 @@
+import KnowledgeCore
+import SwiftUI
+
+struct ArticleView<Footer: View>: View {
+    private let topic: KnowledgeTopic
+    private let positions: ReadingPositionStore
+    private let footer: () -> Footer
+    /// 開いたときに移動する節。開いた後の移動で変わらないよう、最初の値を残す
+    @State private var initialSection: ArticleSection?
+    @State private var playback: ArticlePlayback
+    @State private var reachedSectionIDs: Set<String> = []
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    init(topic: KnowledgeTopic, positions: ReadingPositionStore, @ViewBuilder footer: @escaping () -> Footer) {
+        self.topic = topic
+        self.positions = positions
+        self.footer = footer
+        _initialSection = State(initialValue: positions.section(in: topic.article))
+        _playback = State(initialValue: ArticlePlayback(
+            players: topic.article.sceneIDs.compactMap { id in
+                topic.scene(id: id).map { ScenePlayer(id: id, timeline: $0.timeline) }
+            },
+            allowsAutoplay: false
+        ))
+    }
+
+    var body: some View {
+        ScrollViewReader { scroll in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 44) {
+                    header
+                    ForEach(topic.article.sections) { section in
+                        SectionView(section: section, topic: topic, playback: playback)
+                            .id(section.id)
+                            .onGeometryChange(for: Bool.self) { proxy in
+                                proxy.frame(in: .scrollView(axis: .vertical)).minY < 200
+                            } action: { isReached in
+                                updateReached(section, isReached: isReached)
+                            }
+                    }
+                    footer()
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 20)
+                .frame(maxWidth: ReadingLayout.maxWidth)
+                .frame(maxWidth: .infinity)
+            }
+            .task {
+                if let initialSection {
+                    scroll.scrollTo(initialSection.id, anchor: .top)
+                    // 移動した後の表示位置で、再生するアニメーションを決める
+                    try? await Task.sleep(for: .milliseconds(200))
+                }
+                playback.allowsAutoplay = !reduceMotion
+            }
+            .toolbar {
+                ToolbarItem(placement: .primaryAction) {
+                    Menu("目次", systemImage: "list.bullet") {
+                        ForEach(topic.article.sections) { section in
+                            Button(section.title) {
+                                withAnimation(reduceMotion ? nil : .default) { scroll.scrollTo(section.id, anchor: .top) }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        .navigationTitle(topic.article.title)
+        #if os(iOS)
+        .navigationBarTitleDisplayMode(.inline)
+        #endif
+        .onChange(of: reduceMotion) { _, reduceMotion in playback.allowsAutoplay = !reduceMotion }
+    }
+
+    private var header: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(topic.article.title)
+                .font(.largeTitle.bold())
+                .accessibilityAddTraits(.isHeader)
+            Text(topic.article.summary)
+                .foregroundStyle(.secondary)
+                .lineSpacing(5)
+        }
+    }
+
+    private func updateReached(_ section: ArticleSection, isReached: Bool) {
+        if isReached { reachedSectionIDs.insert(section.id) } else { reachedSectionIDs.remove(section.id) }
+        if let current = topic.article.sections.last(where: { reachedSectionIDs.contains($0.id) }) {
+            positions.save(sectionID: current.id, articleID: topic.id)
+        }
+    }
+}
+
+private struct SectionView: View {
+    let section: ArticleSection
+    let topic: KnowledgeTopic
+    let playback: ArticlePlayback
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            Text(section.title)
+                .font(.title2.bold())
+                .accessibilityAddTraits(.isHeader)
+            ForEach(Array(section.blocks.enumerated()), id: \.offset) { _, block in
+                if case .scene(let id, let description) = block {
+                    if let scene = topic.scene(id: id), let player = playback.player(id: id) {
+                        SceneView(scene: scene, description: description, player: player, playback: playback)
+                    }
+                } else {
+                    BlockView(block: block)
+                }
+            }
+        }
+    }
+}
