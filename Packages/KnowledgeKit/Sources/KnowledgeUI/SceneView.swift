@@ -129,9 +129,9 @@ private struct StepScrubber: View {
             }
             .frame(maxHeight: .infinity)
             .contentShape(.rect)
-            .gesture(
-                DragGesture(minimumDistance: 6).onChanged { seek(x: $0.location.x, width: geometry.size.width) }
-            )
+            #if canImport(UIKit)
+            .gesture(HorizontalPanGesture { seek(x: $0.x, width: geometry.size.width) })
+            #endif
             .simultaneousGesture(
                 SpatialTapGesture().onEnded { seek(x: $0.location.x, width: geometry.size.width) }
             )
@@ -145,3 +145,30 @@ private struct StepScrubber: View {
         onSeek(timeline.duration * min(max(x / width, 0), 1))
     }
 }
+
+#if canImport(UIKit)
+/// 横に動かし始めたときだけ反応するドラッグ。SwiftUI の DragGesture は縦の動きにも反応し、ページのスクロールを止めてしまう
+private struct HorizontalPanGesture: UIGestureRecognizerRepresentable {
+    let onChange: (CGPoint) -> Void
+
+    func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator { Coordinator() }
+
+    func makeUIGestureRecognizer(context: Context) -> UIPanGestureRecognizer {
+        let recognizer = UIPanGestureRecognizer()
+        recognizer.delegate = context.coordinator
+        return recognizer
+    }
+
+    func handleUIGestureRecognizerAction(_ recognizer: UIPanGestureRecognizer, context: Context) {
+        if recognizer.state == .began || recognizer.state == .changed { onChange(context.converter.localLocation) }
+    }
+
+    final class Coordinator: NSObject, UIGestureRecognizerDelegate {
+        func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+            guard let pan = gestureRecognizer as? UIPanGestureRecognizer else { return true }
+            let velocity = pan.velocity(in: pan.view)
+            return abs(velocity.x) > abs(velocity.y)
+        }
+    }
+}
+#endif
