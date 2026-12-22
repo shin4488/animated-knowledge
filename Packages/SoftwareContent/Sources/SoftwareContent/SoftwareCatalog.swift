@@ -7,6 +7,11 @@ public enum SoftwareCatalog {
     public static func topics() throws -> [KnowledgeTopic] {
         [
             try topic("http", symbolName: "arrow.left.arrow.right", scenes: HTTPScenes.all),
+            try topic("dns", symbolName: "magnifyingglass", scenes: DNSScenes.all),
+            try topic("tls", symbolName: "lock", scenes: TLSScenes.all),
+            try topic("proxy", symbolName: "arrow.triangle.branch", scenes: ProxyScenes.all),
+            try topic("database-index", symbolName: "list.number", scenes: DatabaseIndexScenes.all),
+            try topic("transaction", symbolName: "cylinder.split.1x2", scenes: TransactionScenes.all),
         ]
     }
 
