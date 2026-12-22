@@ -1,0 +1,12 @@
+// このファイルを Config/Local.xcconfig にコピーして値を入れる。Local.xcconfig は git で管理しない
+
+// Apple Developer の Team ID
+DEVELOPMENT_TEAM =
+
+// 設定画面に表示する運営者名と、問い合わせ先のメールアドレス
+OPERATOR_NAME =
+CONTACT_EMAIL =
+
+// ソフトウェアエンジニア向けのアプリの、AdMob のアプリ ID（ca-app-pub-…~… の形）とバナーの広告ユニット ID（ca-app-pub-…/… の形）。Release ビルドで使う
+SOFTWARE_ADMOB_APP_ID =
+SOFTWARE_ADMOB_BANNER_UNIT_ID =

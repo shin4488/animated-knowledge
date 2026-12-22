@@ -1,0 +1,500 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		39901A9BDEC5F6675F9AB4F2 /* GoogleUserMessagingPlatform in Frameworks */ = {isa = PBXBuildFile; productRef = 4653DE424AAAD83ACF1F3E63 /* GoogleUserMessagingPlatform */; };
+		3EA434B28589741227A4EFE6 /* GoogleMobileAds in Frameworks */ = {isa = PBXBuildFile; productRef = E73288C9E049D7139B3F7D89 /* GoogleMobileAds */; };
+		CB18E08BC301A8AD01E8FD88 /* KnowledgeUI in Frameworks */ = {isa = PBXBuildFile; productRef = 5D9D50ABCA2FF1D37B98E08C /* KnowledgeUI */; };
+		FE316B634DD5D9F27E45CD25 /* SoftwareContent in Frameworks */ = {isa = PBXBuildFile; productRef = 8E9DA32C2A86E9FC11BECEDA /* SoftwareContent */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		3565DFC1D240CFED36A646FE /* SoftwareContent */ = {isa = PBXFileReference; lastKnownFileType = folder; name = SoftwareContent; path = Packages/SoftwareContent; sourceTree = SOURCE_ROOT; };
+		3EBE8075C0FBAF81DA2E0241 /* Software.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Software.xcconfig; sourceTree = "<group>"; };
+		44C2DAE6C56130AFF86ECCFC /* KnowledgeKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = KnowledgeKit; path = Packages/KnowledgeKit; sourceTree = SOURCE_ROOT; };
+		9583FD25F571BA8C1BC3FD03 /* Project.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Project.xcconfig; sourceTree = "<group>"; };
+		BE7E6ED9F94291FD2EAD674B /* Software.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Software.app; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		9A97CC6B552E1076D3798899 /* Shared */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			explicitFileTypes = {
+			};
+			explicitFolders = (
+			);
+			name = Shared;
+			path = Shared;
+			sourceTree = "<group>";
+		};
+		9B00A123A985E3C740293E2D /* Software */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			explicitFileTypes = {
+			};
+			explicitFolders = (
+			);
+			name = Software;
+			path = Software;
+			sourceTree = "<group>";
+		};
+		D06A5F46F6DAA1EFAAA3634E /* docs */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			explicitFileTypes = {
+			};
+			explicitFolders = (
+			);
+			path = docs;
+			sourceTree = "<group>";
+		};
+		F6D83FE84614958C2E032CDA /* Config */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			explicitFileTypes = {
+			};
+			explicitFolders = (
+			);
+			path = Config;
+			sourceTree = "<group>";
+		};
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		8168065BC6791FA468AB6ADA /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				CB18E08BC301A8AD01E8FD88 /* KnowledgeUI in Frameworks */,
+				FE316B634DD5D9F27E45CD25 /* SoftwareContent in Frameworks */,
+				3EA434B28589741227A4EFE6 /* GoogleMobileAds in Frameworks */,
+				39901A9BDEC5F6675F9AB4F2 /* GoogleUserMessagingPlatform in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		327ECD262ABBB180DBC3225E = {
+			isa = PBXGroup;
+			children = (
+				C5490C72AA41233677495369 /* Apps */,
+				F6D83FE84614958C2E032CDA /* Config */,
+				82319308BEB4CD8F157FBAB1 /* Config */,
+				D06A5F46F6DAA1EFAAA3634E /* docs */,
+				B7222A101A7EDAD692B268F5 /* Packages */,
+				F7236063B54FB8A87EFCE820 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		82319308BEB4CD8F157FBAB1 /* Config */ = {
+			isa = PBXGroup;
+			children = (
+				9583FD25F571BA8C1BC3FD03 /* Project.xcconfig */,
+				3EBE8075C0FBAF81DA2E0241 /* Software.xcconfig */,
+			);
+			path = Config;
+			sourceTree = "<group>";
+		};
+		B7222A101A7EDAD692B268F5 /* Packages */ = {
+			isa = PBXGroup;
+			children = (
+				44C2DAE6C56130AFF86ECCFC /* KnowledgeKit */,
+				3565DFC1D240CFED36A646FE /* SoftwareContent */,
+			);
+			path = Packages;
+			sourceTree = "<group>";
+		};
+		C5490C72AA41233677495369 /* Apps */ = {
+			isa = PBXGroup;
+			children = (
+				9A97CC6B552E1076D3798899 /* Shared */,
+				9B00A123A985E3C740293E2D /* Software */,
+			);
+			path = Apps;
+			sourceTree = "<group>";
+		};
+		F7236063B54FB8A87EFCE820 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				BE7E6ED9F94291FD2EAD674B /* Software.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		36F92DA4663423A7E51F0D08 /* Software */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 27312B4F69E671779F53FA98 /* Build configuration list for PBXNativeTarget "Software" */;
+			buildPhases = (
+				5B1933FBC651A1EF0A01018B /* 公開前に入れる値の確認 */,
+				DA545ECFB8F3E5F122262940 /* Sources */,
+				F713EE822E79D5A9F390CE57 /* Resources */,
+				8168065BC6791FA468AB6ADA /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				9A97CC6B552E1076D3798899 /* Shared */,
+				9B00A123A985E3C740293E2D /* Software */,
+			);
+			name = Software;
+			packageProductDependencies = (
+				5D9D50ABCA2FF1D37B98E08C /* KnowledgeUI */,
+				8E9DA32C2A86E9FC11BECEDA /* SoftwareContent */,
+				E73288C9E049D7139B3F7D89 /* GoogleMobileAds */,
+				4653DE424AAAD83ACF1F3E63 /* GoogleUserMessagingPlatform */,
+			);
+			productName = Software;
+			productReference = BE7E6ED9F94291FD2EAD674B /* Software.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		ABC181AC7BFF0618FB799F7F /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 2600;
+				TargetAttributes = {
+					36F92DA4663423A7E51F0D08 = {
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = 887428515E9A6CF80E1CD1EA /* Build configuration list for PBXProject "AnimatedKnowledge" */;
+			developmentRegion = ja;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				ja,
+			);
+			mainGroup = 327ECD262ABBB180DBC3225E;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				0669B88F2C3B2EA375194E38 /* XCRemoteSwiftPackageReference "swift-package-manager-google-mobile-ads" */,
+				77BF130A68EFCF098EEF019D /* XCRemoteSwiftPackageReference "swift-package-manager-google-user-messaging-platform" */,
+				4A0BF76368C38DAF93CDA772 /* XCLocalSwiftPackageReference "Packages/KnowledgeKit" */,
+				0801B1B958203920A653D319 /* XCLocalSwiftPackageReference "Packages/SoftwareContent" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = F7236063B54FB8A87EFCE820 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				36F92DA4663423A7E51F0D08 /* Software */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		F713EE822E79D5A9F390CE57 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		5B1933FBC651A1EF0A01018B /* 公開前に入れる値の確認 */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "公開前に入れる値の確認";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "# App Store 向けのアーカイブで、git 管理外の値を入れ忘れていないか、広告に Google のテスト用の ID を使っていないかを確かめる\n[ \"${ACTION}\" = \"install\" ] || exit 0\nmissing=\"\"\nfor name in DEVELOPMENT_TEAM OPERATOR_NAME CONTACT_EMAIL SOFTWARE_ADMOB_APP_ID SOFTWARE_ADMOB_BANNER_UNIT_ID; do\n  eval \"value=\\${$name}\"\n  [ -n \"$value\" ] || missing=\"$missing $name\"\ndone\nif [ -n \"$missing\" ]; then\n  echo \"error: Config/Local.xcconfig に$missing の値がありません。Config/Local.example.xcconfig を参照してください\"\n  exit 1\nfi\ncase \"$SOFTWARE_ADMOB_APP_ID $SOFTWARE_ADMOB_BANNER_UNIT_ID\" in\n  *ca-app-pub-3940256099942544*)\n    echo \"error: AdMob の ID が Google のテスト用の ID です。AdMob で作った ID を入れてください\"\n    exit 1\n    ;;\nesac\n";
+		};
+/* End PBXShellScriptBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		DA545ECFB8F3E5F122262940 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		2203E605BFA221EFE438F311 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 3EBE8075C0FBAF81DA2E0241 /* Software.xcconfig */;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/Software-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "ソフトウェア図解";
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.education";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				OTHER_LDFLAGS = "-ObjC";
+				PRODUCT_BUNDLE_IDENTIFIER = com.shin4488.animatedknowledge.software;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		86E12B46BBAE821498D193DF /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 3EBE8075C0FBAF81DA2E0241 /* Software.xcconfig */;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/Software-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "ソフトウェア図解";
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.education";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				OTHER_LDFLAGS = "-ObjC";
+				PRODUCT_BUNDLE_IDENTIFIER = com.shin4488.animatedknowledge.software;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		A4D1B569D8AD8DAE223E68B4 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 9583FD25F571BA8C1BC3FD03 /* Project.xcconfig */;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				MARKETING_VERSION = 1.0.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		B1652DBAB82B940481064A7A /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 9583FD25F571BA8C1BC3FD03 /* Project.xcconfig */;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				MARKETING_VERSION = 1.0.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		27312B4F69E671779F53FA98 /* Build configuration list for PBXNativeTarget "Software" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				86E12B46BBAE821498D193DF /* Debug */,
+				2203E605BFA221EFE438F311 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		887428515E9A6CF80E1CD1EA /* Build configuration list for PBXProject "AnimatedKnowledge" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B1652DBAB82B940481064A7A /* Debug */,
+				A4D1B569D8AD8DAE223E68B4 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		0801B1B958203920A653D319 /* XCLocalSwiftPackageReference "Packages/SoftwareContent" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/SoftwareContent;
+		};
+		4A0BF76368C38DAF93CDA772 /* XCLocalSwiftPackageReference "Packages/KnowledgeKit" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/KnowledgeKit;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		0669B88F2C3B2EA375194E38 /* XCRemoteSwiftPackageReference "swift-package-manager-google-mobile-ads" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/googleads/swift-package-manager-google-mobile-ads";
+			requirement = {
+				kind = exactVersion;
+				version = 13.11.0;
+			};
+		};
+		77BF130A68EFCF098EEF019D /* XCRemoteSwiftPackageReference "swift-package-manager-google-user-messaging-platform" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/googleads/swift-package-manager-google-user-messaging-platform";
+			requirement = {
+				kind = exactVersion;
+				version = 3.1.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		4653DE424AAAD83ACF1F3E63 /* GoogleUserMessagingPlatform */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 77BF130A68EFCF098EEF019D /* XCRemoteSwiftPackageReference "swift-package-manager-google-user-messaging-platform" */;
+			productName = GoogleUserMessagingPlatform;
+		};
+		5D9D50ABCA2FF1D37B98E08C /* KnowledgeUI */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = KnowledgeUI;
+		};
+		8E9DA32C2A86E9FC11BECEDA /* SoftwareContent */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = SoftwareContent;
+		};
+		E73288C9E049D7139B3F7D89 /* GoogleMobileAds */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 0669B88F2C3B2EA375194E38 /* XCRemoteSwiftPackageReference "swift-package-manager-google-mobile-ads" */;
+			productName = GoogleMobileAds;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = ABC181AC7BFF0618FB799F7F /* Project object */;
+}
