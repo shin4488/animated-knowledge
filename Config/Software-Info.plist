@@ -10,6 +10,8 @@
 	<string>$(ADMOB_APP_ID)</string>
 	<key>AKAdMobBannerUnitID</key>
 	<string>$(ADMOB_BANNER_UNIT_ID)</string>
+	<key>AKAdMobInterstitialUnitID</key>
+	<string>$(ADMOB_INTERSTITIAL_UNIT_ID)</string>
 	<!-- Google と、Google が選んだ他社の広告の購入者の SKAdNetwork の ID。https://developers.google.com/admob/ios/quick-start の一覧に合わせる -->
 	<key>SKAdNetworkItems</key>
 	<array>

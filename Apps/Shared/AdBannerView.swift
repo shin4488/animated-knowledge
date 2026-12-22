@@ -1,7 +1,7 @@
 import GoogleMobileAds
 import SwiftUI
 
-/// 一覧の下と記事の最後に置くバナー広告。読み込めたときだけ場所を取り、読み込めない・同意がないときは何も表示しない
+/// 画面の下に置くバナー広告。読み込めたときだけ場所を取り、読み込めない・同意がないときは何も表示しない
 struct AdBannerView: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var banner: BannerAd?

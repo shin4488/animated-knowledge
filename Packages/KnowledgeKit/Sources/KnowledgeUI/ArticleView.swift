@@ -1,23 +1,18 @@
 import KnowledgeCore
 import SwiftUI
 
-struct ArticleView<Footer: View>: View {
+struct ArticleView: View {
     private let topic: KnowledgeTopic
     private let positions: ReadingPositionStore
-    private let footer: () -> Footer
     /// 開いたときに移動する節。開いた後の移動で変わらないよう、最初の値を残す
     @State private var initialSection: ArticleSection?
     @State private var playback: ArticlePlayback
     @State private var reachedSectionIDs: Set<String> = []
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    init(
-        topic: KnowledgeTopic, positions: ReadingPositionStore, resumes: Bool,
-        @ViewBuilder footer: @escaping () -> Footer
-    ) {
+    init(topic: KnowledgeTopic, positions: ReadingPositionStore, resumes: Bool) {
         self.topic = topic
         self.positions = positions
-        self.footer = footer
         _initialSection = State(initialValue: resumes ? positions.section(in: topic.article) : nil)
         _playback = State(initialValue: ArticlePlayback(
             players: topic.article.sceneIDs.compactMap { id in
@@ -41,7 +36,6 @@ struct ArticleView<Footer: View>: View {
                                 updateReached(section, isReached: isReached)
                             }
                     }
-                    footer()
                 }
                 .padding(.horizontal, 16)
                 .padding(.vertical, 20)

@@ -16,7 +16,7 @@
 1. `AnimatedKnowledge.xcodeproj` を Xcode で開く。
 2. スキーム `Software` を選び、シミュレータで実行する。
 
-Debug ビルドは、常に Google のテスト用の広告を表示する。起動引数 `-HideAds` を付けると広告を表示しない。`-UMPDebugGeographyEEA` を付けると、欧州向けの同意の画面を確かめられる。
+Debug ビルドは、常に Google のテスト用の広告を表示する。起動引数 `-HideAds` を付けると広告を表示しない。`-UMPDebugGeographyEEA` を付けると、欧州向けの同意の画面を確かめられる。`-topicOpenCount 9` を付けると、次に一覧からテーマを開くときに全画面広告が出る。
 
 ## 構成
 

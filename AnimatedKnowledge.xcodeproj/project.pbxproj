@@ -222,7 +222,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "# App Store 向けのアーカイブで、git 管理外の値を入れ忘れていないか、広告に Google のテスト用の ID を使っていないかを確かめる\n[ \"${ACTION}\" = \"install\" ] || exit 0\nmissing=\"\"\nfor name in DEVELOPMENT_TEAM OPERATOR_NAME CONTACT_EMAIL SOFTWARE_ADMOB_APP_ID SOFTWARE_ADMOB_BANNER_UNIT_ID; do\n  eval \"value=\\${$name}\"\n  [ -n \"$value\" ] || missing=\"$missing $name\"\ndone\nif [ -n \"$missing\" ]; then\n  echo \"error: Config/Local.xcconfig に$missing の値がありません。Config/Local.example.xcconfig を参照してください\"\n  exit 1\nfi\ncase \"$SOFTWARE_ADMOB_APP_ID $SOFTWARE_ADMOB_BANNER_UNIT_ID\" in\n  *ca-app-pub-3940256099942544*)\n    echo \"error: AdMob の ID が Google のテスト用の ID です。AdMob で作った ID を入れてください\"\n    exit 1\n    ;;\nesac\n";
+			shellScript = "# App Store 向けのアーカイブで、git 管理外の値を入れ忘れていないか、広告に Google のテスト用の ID を使っていないかを確かめる\n[ \"${ACTION}\" = \"install\" ] || exit 0\nmissing=\"\"\nfor name in DEVELOPMENT_TEAM OPERATOR_NAME CONTACT_EMAIL SOFTWARE_ADMOB_APP_ID SOFTWARE_ADMOB_BANNER_UNIT_ID SOFTWARE_ADMOB_INTERSTITIAL_UNIT_ID; do\n  eval \"value=\\${$name}\"\n  [ -n \"$value\" ] || missing=\"$missing $name\"\ndone\nif [ -n \"$missing\" ]; then\n  echo \"error: Config/Local.xcconfig に$missing の値がありません。Config/Local.example.xcconfig を参照してください\"\n  exit 1\nfi\ncase \"$SOFTWARE_ADMOB_APP_ID $SOFTWARE_ADMOB_BANNER_UNIT_ID $SOFTWARE_ADMOB_INTERSTITIAL_UNIT_ID\" in\n  *ca-app-pub-3940256099942544*)\n    echo \"error: AdMob の ID が Google のテスト用の ID です。AdMob で作った ID を入れてください\"\n    exit 1\n    ;;\nesac\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 

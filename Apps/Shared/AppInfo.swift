@@ -6,9 +6,10 @@ enum AppInfo {
     static var name: String { infoValue("CFBundleDisplayName") ?? "" }
     static var operatorName: String? { infoValue("AKOperatorName") }
     static var contactEmail: String? { infoValue("AKContactEmail") }
-    /// AdMob のアプリ ID と、バナーの広告ユニット ID。Debug ビルドでは常に Google のテスト用の ID になる
+    /// AdMob のアプリ ID と、バナー・全画面広告の広告ユニット ID。Debug ビルドでは常に Google のテスト用の ID になる
     static var adMobAppID: String? { infoValue("GADApplicationIdentifier") }
     static var adMobBannerUnitID: String? { infoValue("AKAdMobBannerUnitID") }
+    static var adMobInterstitialUnitID: String? { infoValue("AKAdMobInterstitialUnitID") }
 
     static var version: String {
         "\(infoValue("CFBundleShortVersionString") ?? "-")（\(infoValue("CFBundleVersion") ?? "-")）"

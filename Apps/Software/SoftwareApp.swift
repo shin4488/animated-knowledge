@@ -18,6 +18,8 @@ struct SoftwareApp: App {
     var body: some Scene {
         WindowGroup {
             KnowledgeRootView(title: AppInfo.name, topics: topics) {
+                await InterstitialAds.shared.presentIfDue()
+            } banner: {
                 AdBannerView()
             } settings: {
                 SettingsView()

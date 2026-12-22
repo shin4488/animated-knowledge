@@ -303,9 +303,10 @@ enum HTTPScenes {
                 .marker("デプロイ後"),
                 .message(from: 0, to: 1, "GET /", tone: .request),
                 .message(from: 1, to: 0, "200 OK（no-cache）", detail: "app.8b21.jsを参照", tone: .response),
+                .note(at: 0, "保存済みのapp.3f9a.jsは使わない"),
                 .message(from: 0, to: 1, "GET /app.8b21.js", tone: .request),
-                .message(from: 1, to: 0, "200 OK", tone: .response),
-            ], secondsPerEvent: 0.8),
+                .message(from: 1, to: 0, "200 OK", detail: "max-age=31536000", tone: .response),
+            ], startsNewPage: true, secondsPerEvent: 0.8),
         ]
     )
 

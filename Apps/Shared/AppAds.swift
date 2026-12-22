@@ -55,6 +55,7 @@ final class AppAds {
     private func applyConsent() {
         let consent = ConsentInformation.shared
         requiresPrivacyOptions = consent.privacyOptionsRequirementStatus == .required
+        defer { InterstitialAds.shared.prepareIfNeeded() }
         guard consent.canRequestAds else {
             canLoadAds = false
             return

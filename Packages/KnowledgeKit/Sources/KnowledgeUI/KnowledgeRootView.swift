@@ -5,15 +5,18 @@ import SwiftUI
 public struct KnowledgeRootView<Banner: View, Settings: View>: View {
     private let title: String
     private let topics: [KnowledgeTopic]
+    private let beforeOpeningTopic: @MainActor () async -> Void
     private let banner: () -> Banner
     private let settings: () -> Settings
     @State private var path: [TopicRoute] = []
     @State private var positions = ReadingPositionStore()
     @State private var showsSettings = false
 
+    /// `beforeOpeningTopic` は、一覧からテーマを選んだ後、ページを開く前に終わるのを待つ処理
     public init(
         title: String,
         topics: [KnowledgeTopic],
+        beforeOpeningTopic: @escaping @MainActor () async -> Void = {},
         @ViewBuilder banner: @escaping () -> Banner,
         @ViewBuilder settings: @escaping () -> Settings
     ) {
@@ -25,16 +28,36 @@ public struct KnowledgeRootView<Banner: View, Settings: View>: View {
                 symbolName: topic.symbolName, scenes: topic.scenes
             )
         }
+        self.beforeOpeningTopic = beforeOpeningTopic
         self.banner = banner
         self.settings = settings
     }
 
     public var body: some View {
+        VStack(spacing: 0) {
+            pages
+            // ページを移っても同じ広告を表示し続けるよう、ページの外に置く
+            banner()
+        }
+        .sheet(isPresented: $showsSettings) { settings() }
+    }
+
+    private func open(_ topic: KnowledgeTopic) {
+        Task {
+            await beforeOpeningTopic()
+            // 続けて押されても、ページを重ねて開かない
+            if path.isEmpty { path = [TopicRoute(topicID: topic.id, resumes: true)] }
+        }
+    }
+
+    private var pages: some View {
         NavigationStack(path: $path) {
             ScrollView {
                 VStack(spacing: 12) {
                     ForEach(topics) { topic in
-                        NavigationLink(value: TopicRoute(topicID: topic.id, resumes: true)) {
+                        Button {
+                            open(topic)
+                        } label: {
                             TopicRow(topic: topic, lastSection: positions.section(in: topic.article))
                         }
                         .buttonStyle(.plain)
@@ -44,11 +67,10 @@ public struct KnowledgeRootView<Banner: View, Settings: View>: View {
                 .frame(maxWidth: ReadingLayout.maxWidth)
                 .frame(maxWidth: .infinity)
             }
-            .safeAreaInset(edge: .bottom, spacing: 0) { banner() }
             .navigationTitle(title)
             .navigationDestination(for: TopicRoute.self) { route in
                 if let topic = topics.first(where: { $0.id == route.topicID }) {
-                    ArticleView(topic: topic, positions: positions, resumes: route.resumes, footer: banner)
+                    ArticleView(topic: topic, positions: positions, resumes: route.resumes)
                         .environment(\.openURL, OpenURLAction { url in
                             guard let id = TopicLink.topicID(in: url) else { return .systemAction }
                             path.append(TopicRoute(topicID: id, resumes: false))
@@ -62,7 +84,6 @@ public struct KnowledgeRootView<Banner: View, Settings: View>: View {
                 }
             }
         }
-        .sheet(isPresented: $showsSettings) { settings() }
     }
 }
 
