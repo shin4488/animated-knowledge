@@ -9,23 +9,15 @@ on:
 permissions:
   contents: read
 
-jobs:
-  packages:
-    runs-on: macos-26
-    timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      matrix:
-        package: [KnowledgeKit, SoftwareContent]
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: パッケージのテスト
-        run: swift test --package-path "Packages/${{ matrix.package }}"
+# 同じ PR に続けて push したときは、古い差分の検査をやめて実行機を空ける
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
 
-  app:
-    runs-on: macos-26
+jobs:
+  # arm64 の macOS の実行機は不足していて、15分割り当てられないと失敗になる。別に用意されている Intel の実行機を使い、台数も1台にまとめる
+  test-and-build:
+    runs-on: macos-26-intel
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -38,7 +30,14 @@ jobs:
             echo "::error::AnimatedKnowledge.xcodeproj/project.pbxproj に DEVELOPMENT_TEAM の値があります。チームは Config/Local.xcconfig に入れてください"
             exit 1
           fi
+      - name: KnowledgeKit のテスト
+        if: ${{ !cancelled() }}
+        run: swift test --package-path Packages/KnowledgeKit
+      - name: SoftwareContent のテスト
+        if: ${{ !cancelled() }}
+        run: swift test --package-path Packages/SoftwareContent
       - name: アプリのビルド
+        if: ${{ !cancelled() }}
         run: >-
           xcodebuild build
           -project AnimatedKnowledge.xcodeproj
