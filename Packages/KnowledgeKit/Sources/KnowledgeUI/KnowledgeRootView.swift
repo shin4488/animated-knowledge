@@ -7,6 +7,7 @@ public struct KnowledgeRootView<Banner: View, Settings: View>: View {
     private let topics: [KnowledgeTopic]
     private let banner: () -> Banner
     private let settings: () -> Settings
+    @State private var path: [TopicRoute] = []
     @State private var positions = ReadingPositionStore()
     @State private var showsSettings = false
 
@@ -17,17 +18,23 @@ public struct KnowledgeRootView<Banner: View, Settings: View>: View {
         @ViewBuilder settings: @escaping () -> Settings
     ) {
         self.title = title
-        self.topics = topics
+        let ids = Set(topics.map(\.id))
+        self.topics = topics.map { topic in
+            KnowledgeTopic(
+                article: topic.article.removingTopicLinks(except: ids.subtracting([topic.id])),
+                symbolName: topic.symbolName, scenes: topic.scenes
+            )
+        }
         self.banner = banner
         self.settings = settings
     }
 
     public var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             ScrollView {
                 VStack(spacing: 12) {
                     ForEach(topics) { topic in
-                        NavigationLink(value: topic.id) {
+                        NavigationLink(value: TopicRoute(topicID: topic.id, resumes: true)) {
                             TopicRow(topic: topic, lastSection: positions.section(in: topic.article))
                         }
                         .buttonStyle(.plain)
@@ -39,9 +46,14 @@ public struct KnowledgeRootView<Banner: View, Settings: View>: View {
             }
             .safeAreaInset(edge: .bottom, spacing: 0) { banner() }
             .navigationTitle(title)
-            .navigationDestination(for: String.self) { id in
-                if let topic = topics.first(where: { $0.id == id }) {
-                    ArticleView(topic: topic, positions: positions, footer: banner)
+            .navigationDestination(for: TopicRoute.self) { route in
+                if let topic = topics.first(where: { $0.id == route.topicID }) {
+                    ArticleView(topic: topic, positions: positions, resumes: route.resumes, footer: banner)
+                        .environment(\.openURL, OpenURLAction { url in
+                            guard let id = TopicLink.topicID(in: url) else { return .systemAction }
+                            path.append(TopicRoute(topicID: id, resumes: false))
+                            return .handled
+                        })
                 }
             }
             .toolbar {
@@ -52,6 +64,12 @@ public struct KnowledgeRootView<Banner: View, Settings: View>: View {
         }
         .sheet(isPresented: $showsSettings) { settings() }
     }
+}
+
+private struct TopicRoute: Hashable {
+    let topicID: String
+    /// 前回読んだ節から始める。用語のリンクから開いたときは、用語の説明がある先頭から始める
+    let resumes: Bool
 }
 
 enum ReadingLayout {

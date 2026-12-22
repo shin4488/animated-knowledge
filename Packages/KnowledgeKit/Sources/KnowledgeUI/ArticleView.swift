@@ -11,11 +11,14 @@ struct ArticleView<Footer: View>: View {
     @State private var reachedSectionIDs: Set<String> = []
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    init(topic: KnowledgeTopic, positions: ReadingPositionStore, @ViewBuilder footer: @escaping () -> Footer) {
+    init(
+        topic: KnowledgeTopic, positions: ReadingPositionStore, resumes: Bool,
+        @ViewBuilder footer: @escaping () -> Footer
+    ) {
         self.topic = topic
         self.positions = positions
         self.footer = footer
-        _initialSection = State(initialValue: positions.section(in: topic.article))
+        _initialSection = State(initialValue: resumes ? positions.section(in: topic.article) : nil)
         _playback = State(initialValue: ArticlePlayback(
             players: topic.article.sceneIDs.compactMap { id in
                 topic.scene(id: id).map { ScenePlayer(id: id, timeline: $0.timeline) }
