@@ -37,6 +37,7 @@ flowchart TD
 | `Apps/Software/` | ソフトウェアエンジニア向けのアプリの起動処理とアイコン |
 | `Config/` | ビルド設定と Info.plist。git で管理しない値は `Config/Local.xcconfig` に書く |
 | `tools/app-icon/` | アプリのアイコンを描くスクリプト |
+| `web/` | プライバシーポリシーなどの Web ページを、アプリと同じ文面から作るスクリプト |
 
 ### テーマを追加する
 
@@ -66,8 +67,6 @@ swift test --package-path Packages/SoftwareContent
 xcodebuild build -project AnimatedKnowledge.xcodeproj -scheme Software -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO
 ```
 
-## 公開前に入れる値
+## 公開
 
-`Config/Local.example.xcconfig` を `Config/Local.xcconfig` にコピーし、Team ID、運営者名、問い合わせ先、AdMob の ID を入れる。空のままか、Google のテスト用の ID のままでは、App Store 向けのアーカイブ（Product > Archive）が失敗する。AdMob のアプリ ID が空の Release ビルドは、Google Mobile Ads SDK が起動の直後にアプリを止めるため、実機での確認にも ID が要る。
-
-Firebase のコンソールからダウンロードした `GoogleService-Info.plist` を `Apps/Software/` に置く。git では管理しない。ないままビルドすると計測をせず、App Store 向けのアーカイブは失敗する。Bundle ID を変えるときは、Firebase にアプリを登録し直し、このファイルも取り直す。
+手元に置く値、公開の手順、Web ページの公開は [docs/release-checklist.md](docs/release-checklist.md)、App Store に入れる文面は [docs/app-store-listing.md](docs/app-store-listing.md) にある。

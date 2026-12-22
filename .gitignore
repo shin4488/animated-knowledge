@@ -14,3 +14,7 @@ GoogleService-Info.plist
 
 # 手元の作業メモは git で管理しない
 /tmp/
+
+# 公開する Web ページ。運営者名と連絡先が入るため git で管理しない
+web/public/
+web/.firebase/
