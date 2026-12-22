@@ -1,0 +1,15 @@
+.DS_Store
+
+# Xcode・Swift Package Manager の生成物
+xcuserdata/
+*.xcuserstate
+DerivedData/
+build/
+.build/
+.swiftpm/
+
+# 公開前に入れる値（Team ID・運営者名・連絡先・AdMob の ID）は git で管理しない
+Config/Local.xcconfig
+
+# 手元の作業メモは git で管理しない
+/tmp/
