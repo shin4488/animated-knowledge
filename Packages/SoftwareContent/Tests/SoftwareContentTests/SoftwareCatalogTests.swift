@@ -1,13 +1,14 @@
 import Foundation
 import KnowledgeCore
 import KnowledgeUI
+import SwiftUI
 import Testing
 import SoftwareContent
 
 @MainActor
 struct SoftwareCatalogTests {
     /// 記事からリンクしているが、まだページのない用語。ページを追加したら、ここから消す
-    private let plannedTopicIDs: Set = ["dns", "tcp", "tls", "quic", "proxy", "reverse-proxy", "load-balancer", "cdn"]
+    private let plannedTopicIDs: Set = ["tcp", "quic", "cdn"]
 
     /// ID を書き間違えるとリンクにならないだけで画面では気付けないため、ここで検出する
     @Test func 用語のリンク先はページがあるか追加予定の用語である() throws {
@@ -25,6 +26,15 @@ struct SoftwareCatalogTests {
     @Test func 記事が使うアニメーションと用意したアニメーションが一致する() throws {
         for topic in try SoftwareCatalog.topics() {
             #expect(topic.article.sceneIDs == topic.scenes.map(\.id), "\(topic.id)")
+        }
+    }
+
+    @Test func すべてのアニメーションを最初から最後まで描画できる() throws {
+        for scene in try SoftwareCatalog.topics().flatMap(\.scenes) {
+            for time in stride(from: 0, to: scene.timeline.duration, by: 1) {
+                let renderer = ImageRenderer(content: scene.stage(at: scene.timeline.moment(at: time)).frame(width: 319))
+                #expect(renderer.cgImage != nil, "\(scene.id): \(time)秒")
+            }
         }
     }
 
