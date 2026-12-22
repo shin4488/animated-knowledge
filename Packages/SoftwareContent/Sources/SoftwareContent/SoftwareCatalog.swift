@@ -1,0 +1,20 @@
+import Foundation
+import KnowledgeCore
+import KnowledgeUI
+
+/// ソフトウェアエンジニア向けのアプリに載せるテーマ。上から順に一覧へ並ぶ
+public enum SoftwareCatalog {
+    public static func topics() throws -> [KnowledgeTopic] {
+        [
+            try topic("http", symbolName: "arrow.left.arrow.right", scenes: HTTPScenes.all),
+        ]
+    }
+
+    private static func topic(_ id: String, symbolName: String, scenes: [KnowledgeScene]) throws -> KnowledgeTopic {
+        guard let url = Bundle.module.url(forResource: id, withExtension: "md", subdirectory: "Articles") else {
+            throw CocoaError(.fileNoSuchFile)
+        }
+        let article = try ArticleParser.parse(id: id, markdown: String(contentsOf: url, encoding: .utf8))
+        return KnowledgeTopic(article: article, symbolName: symbolName, scenes: scenes)
+    }
+}
