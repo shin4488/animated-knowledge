@@ -72,12 +72,12 @@ private final class BannerAd: NSObject, BannerViewDelegate, AdSizeDelegate {
         load()
     }
 
-    /// 本文を広く見せるため、Google が画面の幅と向きから決める高さ（largeAnchoredAdaptiveBanner）の半分を、高さの上限にする。
+    /// 本文を広く見せるため、Google が画面の幅と向きから決める高さ（largeAnchoredAdaptiveBanner）の45%を、高さの上限にする。
     /// 高さの上限を指定できるのは inlineAdaptiveBanner だけで、幅は画面の幅のまま、上限までの高さの広告が返る
     private static func adSize(width: CGFloat) -> AdSize {
         let standardHeight = largeAnchoredAdaptiveBanner(width: width).size.height
         // 上限は50ポイント以上にすることを SDK が勧めている
-        let maxHeight = max(50, (standardHeight * 0.5).rounded())
+        let maxHeight = max(50, (standardHeight * 0.45).rounded())
         return inlineAdaptiveBanner(width: width, maxHeight: maxHeight)
     }
 
