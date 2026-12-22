@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  packages:
+    runs-on: macos-26
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        package: [KnowledgeKit, SoftwareContent]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: パッケージのテスト
+        run: swift test --package-path "Packages/${{ matrix.package }}"
+
+  app:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: プロジェクトのファイルに Team ID がないことの確認
+        # Team ID は Config/Local.xcconfig だけに置く。公開のログに出さないよう、見つけた行は表示しない
+        run: |
+          if grep -qE 'DEVELOPMENT_TEAM = [A-Z0-9]+;' AnimatedKnowledge.xcodeproj/project.pbxproj; then
+            echo "::error::AnimatedKnowledge.xcodeproj/project.pbxproj に DEVELOPMENT_TEAM の値があります。チームは Config/Local.xcconfig に入れてください"
+            exit 1
+          fi
+      - name: アプリのビルド
+        run: >-
+          xcodebuild build
+          -project AnimatedKnowledge.xcodeproj
+          -scheme Software
+          -destination 'generic/platform=iOS Simulator'
+          CODE_SIGNING_ALLOWED=NO
