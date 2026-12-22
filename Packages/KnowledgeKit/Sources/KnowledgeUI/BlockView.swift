@@ -63,6 +63,7 @@ extension AttributedString {
 
 private struct CodeView: View {
     let text: String
+    @Environment(\.codeCopyAction) private var codeCopyAction
     @State private var isCopied = false
 
     var body: some View {
@@ -96,6 +97,7 @@ private struct CodeView: View {
         UIPasteboard.general.string = text
         #endif
         isCopied = true
+        codeCopyAction.handler()
     }
 }
 

@@ -1,0 +1,97 @@
+import FirebaseAnalytics
+import FirebaseCore
+import Foundation
+import KnowledgeUI
+import os
+import UserMessagingPlatform
+
+/// 利用状況の計測（Google Analytics for Firebase）。何を送るかは docs/analytics.md にまとめる
+@MainActor
+@Observable
+final class AppAnalytics {
+    static let shared = AppAnalytics()
+
+    private static let choiceKey = "sendsAnalytics"
+
+    /// 利用者が設定で選んだ値。選んでいないときは nil で、地域の決まりに従う
+    private var choice = UserDefaults.standard.object(forKey: choiceKey) as? Bool
+    /// 同意がなくても計測してよい地域だと、UMP が確かめた
+    private var isConsentNotRequired = false
+    @ObservationIgnored private var isConfigured = false
+
+    var isEnabled: Bool { choice ?? isConsentNotRequired }
+
+    /// 起動時に呼ぶ。GoogleService-Info.plist がないビルドでは、何も送らない
+    func start() {
+        guard Self.canSend, Bundle.main.url(forResource: "GoogleService-Info", withExtension: "plist") != nil else { return }
+        FirebaseApp.configure()
+        isConfigured = true
+        apply()
+    }
+
+    /// 同意の状態が変わったときに呼ぶ。確かめられないうちは送らない
+    func consentUpdated() {
+        isConsentNotRequired = ConsentInformation.shared.consentStatus == .notRequired
+        apply()
+    }
+
+    func setEnabled(_ isEnabled: Bool) {
+        choice = isEnabled
+        UserDefaults.standard.set(isEnabled, forKey: Self.choiceKey)
+        apply()
+        // やめたときは、それまでの利用と結び付く端末ごとの番号も消す
+        if !isEnabled, isConfigured { Analytics.resetAnalyticsData() }
+    }
+
+    func log(_ event: KnowledgeEvent) {
+        for (name, parameters) in Self.messages(for: event) {
+            #if DEBUG
+            Logger(subsystem: "analytics", category: "event")
+                .debug("\(self.isEnabled ? "送信対象" : "送らない", privacy: .public) \(name, privacy: .public) \(parameters.sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value)" }.joined(separator: " "), privacy: .public)")
+            #endif
+            if isConfigured, isEnabled { Analytics.logEvent(name, parameters: parameters) }
+        }
+    }
+
+    private func apply() {
+        guard isConfigured else { return }
+        Analytics.setAnalyticsCollectionEnabled(isEnabled)
+    }
+
+    /// 開発中の操作を利用者の数字に混ぜないよう、Debug ビルドは Firebase のデバッグモードのときだけ送る
+    private static var canSend: Bool {
+        #if DEBUG
+        ProcessInfo.processInfo.arguments.contains("-FIRDebugEnabled")
+        #else
+        true
+        #endif
+    }
+
+    private static func messages(for event: KnowledgeEvent) -> [(String, [String: String])] {
+        switch event {
+        case .listShown:
+            [(AnalyticsEventScreenView, [AnalyticsParameterScreenName: "list", AnalyticsParameterScreenClass: "list"])]
+        case .topicShown(let topicID):
+            [(AnalyticsEventScreenView, [
+                AnalyticsParameterScreenName: "topic/\(topicID)", AnalyticsParameterScreenClass: "topic", "topic_id": topicID,
+            ])]
+        case .topicOpened(let topicID, let source):
+            [("topic_open", ["topic_id": topicID, "open_source": source.rawValue])]
+        case .sectionRead(let topicID, let number, let title):
+            // 節の順に並ぶよう、番号を2桁で付ける
+            [("section_read", ["topic_id": topicID, "section": String(format: "%02d %@", number, title)])]
+        case .topicFinished(let topicID):
+            [("topic_finish", ["topic_id": topicID])]
+        case .sceneStarted(let topicID, let sceneID):
+            [("scene_start", ["topic_id": topicID, "scene_id": sceneID])]
+        case .sceneFinished(let topicID, let sceneID):
+            [("scene_finish", ["topic_id": topicID, "scene_id": sceneID])]
+        case .codeCopied(let topicID):
+            [("code_copy", ["topic_id": topicID])]
+        case .topicsReordered:
+            [("topics_reorder", [:])]
+        case .topicOrderReset:
+            [("topics_order_reset", [:])]
+        }
+    }
+}

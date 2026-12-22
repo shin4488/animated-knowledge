@@ -8,8 +8,9 @@
 - `Packages/KnowledgeKit` に、特定の分野の用語・記事・図を入れない。依存の向きは、アプリ → 分野のパッケージ → KnowledgeKit の一方向にする。
 - アニメーションの図は、渡された `SceneMoment` だけから決める。図の中に状態やタイマーを持たせない。再生位置の移動と段階送りが、この前提で動いている。
 - 広告は、画面の下のバナーと、一覧からテーマを開くときの全画面広告だけにする。出す条件は仕様の「広告」に従い、本文の途中には置かない。読んでいるテーマや節を、広告のリクエストに渡さない。
-- `Config/Local.xcconfig` と、Xcode が `project.pbxproj` に書き込む `DEVELOPMENT_TEAM` の値をコミットしない。
-- Google Mobile Ads・User Messaging Platform の版は、Xcode のプロジェクトで固定している。上げるときは公開から7日以上たった版を選び、`Apps/Shared/ThirdPartyLicenses.txt` と、`Config/Software-Info.plist` の `SKAdNetworkItems` も確かめる。
+- 計測のイベントを増やす・変えるときは [docs/analytics.md](docs/analytics.md) も直す。何を判断するために使うかを書けない値は送らない。
+- `Config/Local.xcconfig`、`GoogleService-Info.plist` と、Xcode が `project.pbxproj` に書き込む `DEVELOPMENT_TEAM` の値をコミットしない。
+- Google Mobile Ads・User Messaging Platform・Firebase の版は、Xcode のプロジェクトで固定している。上げるときは公開から7日以上たった版を選び、`Apps/Shared/ThirdPartyLicenses.txt` と、`Config/Software-Info.plist` の `SKAdNetworkItems` も確かめる。
 
 ## 検証
 

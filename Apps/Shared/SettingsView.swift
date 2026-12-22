@@ -19,6 +19,14 @@ struct SettingsView: View {
                         guide: "表示された広告の内容（広告主・商品など）と、表示された日時を書いてください。広告の画面のスクリーンショットがあれば添付してください。"
                     )
                 }
+                Section {
+                    Toggle(PolicyText.analyticsTitle, isOn: Binding(
+                        get: { AppAnalytics.shared.isEnabled },
+                        set: { AppAnalytics.shared.setEnabled($0) }
+                    ))
+                } footer: {
+                    Text("開いたテーマや、読んだ節、再生したアニメーションを、個人を特定しない形で Google Analytics に送り、解説の改善に使います。")
+                }
                 Section("このアプリについて") {
                     NavigationLink(PolicyText.privacyTitle) {
                         PolicyView(title: PolicyText.privacyTitle, sections: PolicyText.privacy)

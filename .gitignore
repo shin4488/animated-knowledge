@@ -10,6 +10,7 @@ build/
 
 # 公開前に入れる値（Team ID・運営者名・連絡先・AdMob の ID）は git で管理しない
 Config/Local.xcconfig
+GoogleService-Info.plist
 
 # 手元の作業メモは git で管理しない
 /tmp/

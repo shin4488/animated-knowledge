@@ -5,6 +5,7 @@ import SwiftUI
 public struct KnowledgeRootView<Banner: View, Settings: View>: View {
     private let title: String
     private let topics: [KnowledgeTopic]
+    private let onEvent: @MainActor (KnowledgeEvent) -> Void
     private let beforeOpeningTopic: @MainActor () async -> Void
     private let banner: () -> Banner
     private let settings: () -> Settings
@@ -14,10 +15,12 @@ public struct KnowledgeRootView<Banner: View, Settings: View>: View {
     @State private var showsSettings = false
     @State private var showsOrder = false
 
+    /// `onEvent` は、利用者の読み方を受け取る処理。
     /// `beforeOpeningTopic` は、一覧からテーマを選んだ後、ページを開く前に終わるのを待つ処理
     public init(
         title: String,
         topics: [KnowledgeTopic],
+        onEvent: @escaping @MainActor (KnowledgeEvent) -> Void = { _ in },
         beforeOpeningTopic: @escaping @MainActor () async -> Void = {},
         @ViewBuilder banner: @escaping () -> Banner,
         @ViewBuilder settings: @escaping () -> Settings
@@ -30,6 +33,7 @@ public struct KnowledgeRootView<Banner: View, Settings: View>: View {
                 symbolName: topic.symbolName, scenes: topic.scenes
             )
         }
+        self.onEvent = onEvent
         self.beforeOpeningTopic = beforeOpeningTopic
         self.banner = banner
         self.settings = settings
@@ -42,14 +46,16 @@ public struct KnowledgeRootView<Banner: View, Settings: View>: View {
             banner()
         }
         .sheet(isPresented: $showsSettings) { settings() }
-        .sheet(isPresented: $showsOrder) { TopicOrderView(topics: topics, order: order) }
+        .sheet(isPresented: $showsOrder) { TopicOrderView(topics: topics, order: order, onEvent: onEvent) }
     }
 
     private func open(_ topic: KnowledgeTopic) {
         Task {
             await beforeOpeningTopic()
             // 続けて押されても、ページを重ねて開かない
-            if path.isEmpty { path = [TopicRoute(topicID: topic.id, resumes: true)] }
+            guard path.isEmpty else { return }
+            path = [TopicRoute(topicID: topic.id, resumes: true)]
+            onEvent(.topicOpened(topicID: topic.id, source: .list))
         }
     }
 
@@ -70,13 +76,15 @@ public struct KnowledgeRootView<Banner: View, Settings: View>: View {
                 .frame(maxWidth: ReadingLayout.maxWidth)
                 .frame(maxWidth: .infinity)
             }
+            .onAppear { onEvent(.listShown) }
             .navigationTitle(title)
             .navigationDestination(for: TopicRoute.self) { route in
                 if let topic = topics.first(where: { $0.id == route.topicID }) {
-                    ArticleView(topic: topic, positions: positions, resumes: route.resumes)
+                    ArticleView(topic: topic, positions: positions, resumes: route.resumes, onEvent: onEvent)
                         .environment(\.openURL, OpenURLAction { url in
                             guard let id = TopicLink.topicID(in: url) else { return .systemAction }
                             path.append(TopicRoute(topicID: id, resumes: false))
+                            onEvent(.topicOpened(topicID: id, source: .link))
                             return .handled
                         })
                 }

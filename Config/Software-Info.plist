@@ -6,6 +6,19 @@
 	<string>$(OPERATOR_NAME)</string>
 	<key>AKContactEmail</key>
 	<string>$(CONTACT_EMAIL)</string>
+	<!-- 計測は、送ってよいと確かめてからコードで始める。広告のための利用、広告識別子と IDFV の収集、画面の自動の記録はしない -->
+	<key>FIREBASE_ANALYTICS_COLLECTION_ENABLED</key>
+	<false/>
+	<key>GOOGLE_ANALYTICS_DEFAULT_ALLOW_AD_STORAGE</key>
+	<false/>
+	<key>GOOGLE_ANALYTICS_DEFAULT_ALLOW_AD_USER_DATA</key>
+	<false/>
+	<key>GOOGLE_ANALYTICS_DEFAULT_ALLOW_AD_PERSONALIZATION_SIGNALS</key>
+	<false/>
+	<key>GOOGLE_ANALYTICS_IDFV_COLLECTION_ENABLED</key>
+	<false/>
+	<key>FirebaseAutomaticScreenReportingEnabled</key>
+	<false/>
 	<key>GADApplicationIdentifier</key>
 	<string>$(ADMOB_APP_ID)</string>
 	<key>AKAdMobBannerUnitID</key>

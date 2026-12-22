@@ -46,6 +46,8 @@ final class AppAds {
             applyConsent()
             return
         }
+        // 同意が必要な地域に移ったときは、同意の画面を閉じるのを待たずに計測を止める
+        AppAnalytics.shared.consentUpdated()
         // 同意が要らない地域や同意済みのときは、画面を出さずに終わる
         ConsentForm.loadAndPresentIfRequired(from: nil) { @Sendable _ in
             Task { @MainActor in AppAds.shared.applyConsent() }
@@ -55,6 +57,7 @@ final class AppAds {
     private func applyConsent() {
         let consent = ConsentInformation.shared
         requiresPrivacyOptions = consent.privacyOptionsRequirementStatus == .required
+        AppAnalytics.shared.consentUpdated()
         defer { InterstitialAds.shared.prepareIfNeeded() }
         guard consent.canRequestAds else {
             canLoadAds = false

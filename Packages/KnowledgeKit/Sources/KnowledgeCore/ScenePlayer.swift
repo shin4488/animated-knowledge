@@ -54,6 +54,13 @@ public final class ScenePlayer: Identifiable {
     }
 }
 
+/// アニメーションの再生の進み。1つのページの中で、1本ごとに1度だけ知らせる
+public enum ScenePlaybackEvent: Equatable, Sendable {
+    /// 目次やスクロールで通り過ぎたものを含めないよう、合計で2秒以上再生したときに知らせる
+    case started(id: String)
+    case finished(id: String)
+}
+
 /// 1つのページにある複数のアニメーションの再生。同時に再生するのは1本だけにする
 @MainActor
 public final class ArticlePlayback {
@@ -63,6 +70,11 @@ public final class ArticlePlayback {
         didSet { autoplayIfIdle() }
     }
 
+    public var onEvent: ((ScenePlaybackEvent) -> Void)?
+
+    private var playedTimes: [String: TimeInterval] = [:]
+    private var startedIDs: Set<String> = []
+    private var finishedIDs: Set<String> = []
     private var visibleIDs: Set<String> = []
     /// 利用者が操作したアニメーション。止めた位置から勝手に動き出さないよう、自動では再生しない
     private var touchedIDs: Set<String> = []
@@ -112,7 +124,15 @@ public final class ArticlePlayback {
     }
 
     public func advance(_ player: ScenePlayer, by interval: TimeInterval) {
+        let wasPlaying = player.isPlaying
         player.advance(by: interval)
+        if wasPlaying {
+            playedTimes[player.id, default: 0] += interval
+            if playedTimes[player.id, default: 0] >= 2 || player.isFinished, startedIDs.insert(player.id).inserted {
+                onEvent?(.started(id: player.id))
+            }
+            if player.isFinished, finishedIDs.insert(player.id).inserted { onEvent?(.finished(id: player.id)) }
+        }
         // 最後まで終わったら、同じ画面に見えている次のアニメーションへ進む
         if player.isFinished { autoplayIfIdle() }
     }
