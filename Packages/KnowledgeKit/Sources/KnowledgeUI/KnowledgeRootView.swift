@@ -10,7 +10,9 @@ public struct KnowledgeRootView<Banner: View, Settings: View>: View {
     private let settings: () -> Settings
     @State private var path: [TopicRoute] = []
     @State private var positions = ReadingPositionStore()
+    @State private var order = TopicOrderStore()
     @State private var showsSettings = false
+    @State private var showsOrder = false
 
     /// `beforeOpeningTopic` は、一覧からテーマを選んだ後、ページを開く前に終わるのを待つ処理
     public init(
@@ -40,6 +42,7 @@ public struct KnowledgeRootView<Banner: View, Settings: View>: View {
             banner()
         }
         .sheet(isPresented: $showsSettings) { settings() }
+        .sheet(isPresented: $showsOrder) { TopicOrderView(topics: topics, order: order) }
     }
 
     private func open(_ topic: KnowledgeTopic) {
@@ -54,7 +57,7 @@ public struct KnowledgeRootView<Banner: View, Settings: View>: View {
         NavigationStack(path: $path) {
             ScrollView {
                 VStack(spacing: 12) {
-                    ForEach(topics) { topic in
+                    ForEach(topics.sorted(by: order)) { topic in
                         Button {
                             open(topic)
                         } label: {
@@ -79,7 +82,10 @@ public struct KnowledgeRootView<Banner: View, Settings: View>: View {
                 }
             }
             .toolbar {
-                ToolbarItem(placement: .primaryAction) {
+                ToolbarItemGroup(placement: .primaryAction) {
+                    if topics.count > 1 {
+                        Button("並び替え", systemImage: "arrow.up.arrow.down") { showsOrder = true }
+                    }
                     Button("設定", systemImage: "gearshape") { showsSettings = true }
                 }
             }
