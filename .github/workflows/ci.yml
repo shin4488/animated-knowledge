@@ -15,9 +15,9 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # macOS の実行機は割り当てを待つ時間が長く、15分ほどで打ち切られることがある。待つ台数を減らすため、検査を1つのジョブにまとめる
+  # arm64 の macOS の実行機は不足していて、15分割り当てられないと失敗になる。別に用意されている Intel の実行機を使い、台数も1台にまとめる
   test-and-build:
-    runs-on: macos-26
+    runs-on: macos-26-intel
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
