@@ -3,7 +3,7 @@ import Foundation
 // アプリと同じ文面（PolicyText）から、公開する Web ページと app-ads.txt を作る。
 // 運営者名・問い合わせ先・AdMob の ID は git で管理しない Config/Local.xcconfig から読み、出力先も git で管理しない
 
-let siteName = "ソフトウェア図解"
+let siteName = "動くソフトウェア図解"
 let summary = "ソフトウェアの仕組みを、短いアニメーションと文章で学べる iPhone アプリです。"
 
 func fail(_ message: String) -> Never {
