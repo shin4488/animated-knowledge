@@ -128,10 +128,9 @@ private struct SequenceDiagramView: View {
                 color: tone.color, isLost: isLost, progress: progress
             )
         case .note(let index, let text, let tone):
-            NoteBox(
-                text: text, color: tone.color, centerOffset: x(index, width) - width / 2,
-                edge: index == 0 ? .leading : index == participants.count - 1 ? .trailing : .center
-            )
+            NoteLayout(lineX: x(index, width)) {
+                NoteBox(text: text, color: tone.color)
+            }
             .opacity(progress.part(0, 0.4))
         case .marker(let text):
             HStack(spacing: 6) {
@@ -213,23 +212,35 @@ private struct MessageArrow: View {
 private struct NoteBox: View {
     let text: String
     let color: Color
-    /// 端以外の参加者の縦線が、図の中央からどれだけ離れているか
-    let centerOffset: CGFloat
-    let edge: HorizontalAlignment
 
     var body: some View {
-        // 縦線に重ね、図の外にはみ出さない側へ伸ばす
         Text(text)
             .font(.system(size: 11, weight: .medium))
-            .multilineTextAlignment(edge == .leading ? .leading : edge == .trailing ? .trailing : .center)
+            .multilineTextAlignment(.center)
             .padding(.horizontal, 7)
             .padding(.vertical, 4)
             .background(color.opacity(0.2), in: .rect(cornerRadius: 5))
             .background(StageBackground(), in: .rect(cornerRadius: 5))
             .overlay { RoundedRectangle(cornerRadius: 5).strokeBorder(color.opacity(0.7)) }
             .fixedSize()
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: Alignment(horizontal: edge, vertical: .center))
-            .offset(x: edge == .center ? centerOffset : 0)
+    }
+}
+
+/// 注記の中央を縦線に合わせる。図の外にはみ出すときだけ、収まる位置までずらす
+private struct NoteLayout: Layout {
+    /// 参加者の縦線の位置
+    let lineX: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        proposal.replacingUnspecifiedDimensions()
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        for subview in subviews {
+            let halfWidth = subview.sizeThatFits(.unspecified).width / 2
+            let x = max(halfWidth, min(lineX, bounds.width - halfWidth))
+            subview.place(at: CGPoint(x: bounds.minX + x, y: bounds.midY), anchor: .center, proposal: .unspecified)
+        }
     }
 }
 
