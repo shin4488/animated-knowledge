@@ -13,6 +13,8 @@ struct ArticleView: View {
     @State private var readSectionIDs: Set<String> = []
     @State private var isFinished = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// 設定アプリの「アニメーション画像自動再生」
+    @Environment(\.accessibilityPlayAnimatedImages) private var playsAnimatedImages
 
     init(
         topic: KnowledgeTopic, positions: ReadingPositionStore, resumes: Bool,
@@ -67,7 +69,7 @@ struct ArticleView: View {
                     // スクロール後の表示位置に基づいて、再生するアニメーションを決める
                     try? await Task.sleep(for: .milliseconds(200))
                 }
-                playback.allowsAutoplay = !reduceMotion
+                playback.allowsAutoplay = playsAnimatedImages
             }
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
@@ -95,7 +97,7 @@ struct ArticleView: View {
             }
         }
         .task(id: currentSectionID) { await reportReading() }
-        .onChange(of: reduceMotion) { _, reduceMotion in playback.allowsAutoplay = !reduceMotion }
+        .onChange(of: playsAnimatedImages) { _, playsAnimatedImages in playback.allowsAutoplay = playsAnimatedImages }
     }
 
     private var header: some View {

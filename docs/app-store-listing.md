@@ -98,12 +98,12 @@ HTTP、DNS、TLS、データベースなどの仕組みを、アニメーショ�
 
 ```text
 ログインは不要です。すべてのテーマを、最初から読めます。
-アニメーションは画面に入ると自動で再生します。「視差効果を減らす」がオンのときは、自動では再生しません。
+アニメーションは画面に入ると自動で再生します。iPhoneの設定の「アニメーション画像自動再生」がオフのときは、自動では再生しません。
 利用状況の送信は、一覧の右上の歯車から開く設定の「利用状況を送る」でオフにできます。
 広告は、画面の下のバナーと、一覧からテーマを開くときの全画面広告（10回に1回）です。
 
 No login is required. All topics are available from the start.
-Animations play automatically when they scroll into view, unless Reduce Motion is on.
+Animations play automatically when they scroll into view, unless Auto-Play Animated Images is off in the iOS Accessibility settings.
 Usage analytics can be turned off in Settings (the gear icon at the top right of the topic list) with the "利用状況を送る" switch.
 Ads: a banner at the bottom of the screen, and a full-screen ad once every 10 times a topic is opened from the list.
 ```
