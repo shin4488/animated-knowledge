@@ -18,7 +18,6 @@ public enum SoftwareCatalog {
             try topic("xss", symbolName: "chevron.left.forwardslash.chevron.right", scenes: XSSScenes.all),
             try topic("csrf", symbolName: "person.fill.questionmark", scenes: CSRFScenes.all),
             try topic("ssrf", symbolName: "server.rack", scenes: SSRFScenes.all),
-            try topic("web-security", symbolName: "shield.lefthalf.filled", scenes: WebSecurityScenes.all),
             try topic("async-js", symbolName: "timer", scenes: AsyncJSScenes.all),
             try topic("database-index", symbolName: "list.number", scenes: DatabaseIndexScenes.all),
             try topic("transaction", symbolName: "cylinder.split.1x2", scenes: TransactionScenes.all),

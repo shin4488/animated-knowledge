@@ -44,7 +44,7 @@ ph.verify(saved, "sakura123")
 
 ## セッションとトークン
 
-ログインした後は、パスワードの代わりに、ログイン済みであることを示す値をリクエストごとに送ります。方式は、セッションとトークンの2つです。Cookieの動きと、セッションの保存場所は[HTTP](topic:http)の記事で扱っています。
+ログインした後は、パスワードの代わりに、ログイン済みであることを示す値をリクエストごとに送ります。方式は、セッションとトークンの2つです。Cookieの動きは[Cookie](topic:cookie)、セッションの保存場所は[HTTP](topic:http)の記事で扱っています。
 
 ![セッションはIDで共有ストアを検索し、署名付きのトークンはAPIが公開鍵で検証すること、ログアウトしてもトークンは期限まで使えることを比べた図](scene:auth-session-token)
 
@@ -65,7 +65,7 @@ ph.verify(saved, "sakura123")
 > | --- | --- | --- |
 > | 書き換えたトークンが通る | 中身を読んだだけで、署名を検証していない | ライブラリの検証の関数を使い、[署名の方式も固定する](https://www.rfc-editor.org/rfc/rfc8725.html#section-3.1) |
 > | 別のサービス向けのトークンが通る | 宛先を確かめていない | [`aud`](https://www.rfc-editor.org/rfc/rfc7519.html#section-4.1.3) と `iss` も検証する |
-> | ログインの値を、ページに入り込んだスクリプトに盗まれる | [`localStorage`](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html) に置いた値は、JavaScriptで読める | `HttpOnly` のCookieに入れ、[CSRFとXSSの対策](topic:web-security)もする |
+> | ログインの値を、ページに入り込んだスクリプトに盗まれる | [`localStorage`](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html) に置いた値は、JavaScriptで読める | `HttpOnly` のCookieに入れ、[XSS](topic:xss)と[CSRF](topic:csrf)の対策もする |
 > | 他人が用意したセッションIDで、ログインさせられる | ログインの前と後で、同じIDを使っている | ログインに成功したら、IDを作り直す |
 
 ## 期限と失効

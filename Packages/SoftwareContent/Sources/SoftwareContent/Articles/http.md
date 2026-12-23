@@ -122,7 +122,7 @@ HTTP/1.1以降は、[接続を閉じずに次のリクエストでも使う](htt
 
 ## ステートレスとCookie
 
-HTTPは[ステートレス](https://www.rfc-editor.org/rfc/rfc9110.html#section-3.3)なプロトコルで、サーバーは各リクエストを単独で解釈します。前のリクエストでログインに成功していても、次のリクエストが同じ利用者からのものだとは分かりません。そのため、利用者を識別する情報をリクエストごとに送ります。Webサイトでは主にCookieを使い、APIでは `Authorization` ヘッダーにトークンを入れることが多いです。
+HTTPは[ステートレス](https://www.rfc-editor.org/rfc/rfc9110.html#section-3.3)なプロトコルで、サーバーは各リクエストを単独で解釈します。前のリクエストでログインに成功していても、次のリクエストが同じ利用者からのものだとは分かりません。そのため、利用者を識別する情報をリクエストごとに送ります。Webサイトでは主に[Cookie](topic:cookie)を使い、APIでは `Authorization` ヘッダーにトークンを入れることが多いです。
 
 ![ログイン後にSet-CookieでセッションIDを受け取り、次のリクエストでCookieとして送ると利用者を特定でき、Cookieがないと401になることを示した図](scene:cookie)
 
@@ -136,15 +136,10 @@ HTTPは[ステートレス](https://www.rfc-editor.org/rfc/rfc9110.html#section-
 > Set-Cookie: session_id=k3v9; Path=/; HttpOnly; Secure; SameSite=Lax
 > ```
 >
-> | 属性 | 効果 |
-> | --- | --- |
-> | `HttpOnly` | JavaScriptから読めなくする |
-> | `Secure` | HTTPSのときだけ送る |
-> | `SameSite=Lax` | 別サイトから送信されたPOSTなどには付けない（[CSRF](topic:web-security)の対策） |
+> 属性の働き、Cookieが保存されない条件、ログインが切れるときの調べ方は、[Cookie](topic:cookie)の記事で扱っています。
 >
 > | 起きること | 原因 | 直し方 |
 > | --- | --- | --- |
-> | ログインできない | Cookieが、届いていないか送られていない | Networkタブで、レスポンスの `Set-Cookie`、次のリクエストの `Cookie` の順に見る |
 > | ときどきログアウトされる | セッションがサーバーごとのメモリにあり、台数の変更や再起動で失われる | 共有ストアに置く |
 
 ## 別オリジンへのリクエスト（CORS）
