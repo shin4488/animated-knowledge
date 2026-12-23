@@ -1,18 +1,20 @@
 import Foundation
 
-/// アニメーションの1段階。`motion` の間に図が動き、その後は説明文を読み終えるまで止まる
+/// アニメーションの1段階。`motion` の間に図が動き、その後は少しだけ止まって次の段階へ進む
 public struct SceneStep: Sendable, Equatable {
     public let caption: String
+    /// 図が動く時間
     public let motion: TimeInterval
+    /// 説明文を読む時間（1秒に10文字）と、動き終わった図を見る時間を確保した長さ
+    public let duration: TimeInterval
 
+    /// `motion` には、図の動きを目で追うのに必要な、最も短い時間を渡す。
+    /// 説明文を読む時間のほうが長いときは、図が途中で止まって見えないよう、3倍までの範囲で動きをゆっくりにする
     public init(_ caption: String, motion: TimeInterval = 1.2) {
+        let pause = 0.8
         self.caption = caption
-        self.motion = motion
-    }
-
-    /// 説明文を読む時間（1秒に9文字）と、動き終わった図を見る時間を確保した長さ
-    public var duration: TimeInterval {
-        max(motion + 0.8, Double(caption.count) / 9)
+        duration = max(motion + pause, Double(caption.count) / 10)
+        self.motion = min(duration - pause, motion * 3)
     }
 }
 
