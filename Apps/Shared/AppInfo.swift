@@ -3,7 +3,7 @@ import UIKit
 
 /// 公開前に Config/Local.xcconfig で設定する運営者情報・広告 ID と、アプリの名前・バージョン
 enum AppInfo {
-    static var name: String { infoValue("CFBundleDisplayName") ?? "" }
+    static var name: String { infoValue("AKAppName") ?? "" }
     static var operatorName: String? { infoValue("AKOperatorName") }
     static var contactEmail: String? { infoValue("AKContactEmail") }
     /// AdMob のアプリ ID と、バナー・全画面広告の広告ユニット ID。Debug ビルドでは常に Google のテスト用の ID になる

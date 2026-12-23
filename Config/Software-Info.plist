@@ -2,6 +2,9 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<!-- アプリ内と問い合わせメールに出す名前。ホーム画面では長い名前が省略されるため、CFBundleDisplayName には短い名前を入れる -->
+	<key>AKAppName</key>
+	<string>動くソフトウェア図解</string>
 	<key>AKOperatorName</key>
 	<string>$(OPERATOR_NAME)</string>
 	<key>AKContactEmail</key>
