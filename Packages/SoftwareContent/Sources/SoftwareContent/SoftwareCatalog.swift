@@ -11,6 +11,7 @@ public enum SoftwareCatalog {
             try topic("tcp", symbolName: "point.3.connected.trianglepath.dotted", scenes: TCPScenes.all),
             try topic("tls", symbolName: "lock", scenes: TLSScenes.all),
             try topic("proxy", symbolName: "arrow.triangle.branch", scenes: ProxyScenes.all),
+            try topic("cdn", symbolName: "globe.asia.australia", scenes: CDNScenes.all),
             try topic("vpc", symbolName: "network", scenes: VPCScenes.all),
             try topic("cookie", symbolName: "tag", scenes: CookieScenes.all),
             try topic("auth", symbolName: "person.badge.key", scenes: AuthScenes.all),
@@ -19,6 +20,7 @@ public enum SoftwareCatalog {
             try topic("csrf", symbolName: "person.fill.questionmark", scenes: CSRFScenes.all),
             try topic("ssrf", symbolName: "server.rack", scenes: SSRFScenes.all),
             try topic("async-js", symbolName: "timer", scenes: AsyncJSScenes.all),
+            try topic("react-rendering", symbolName: "square.stack.3d.up", scenes: ReactRenderingScenes.all),
             try topic("database-index", symbolName: "list.number", scenes: DatabaseIndexScenes.all),
             try topic("transaction", symbolName: "cylinder.split.1x2", scenes: TransactionScenes.all),
             try topic("cache", symbolName: "memorychip", scenes: CacheScenes.all),
@@ -26,6 +28,7 @@ public enum SoftwareCatalog {
             try topic("git", symbolName: "arrow.triangle.merge", scenes: GitScenes.all),
             try topic("docker", symbolName: "shippingbox", scenes: DockerScenes.all),
             try topic("ai-agent", symbolName: "arrow.triangle.2.circlepath", scenes: AIAgentScenes.all),
+            try topic("rag", symbolName: "text.magnifyingglass", scenes: RAGScenes.all),
             try topic("formal-methods", symbolName: "checkmark.seal", scenes: FormalMethodsScenes.all),
         ]
     }
