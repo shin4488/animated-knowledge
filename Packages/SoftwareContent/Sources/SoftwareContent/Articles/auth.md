@@ -39,7 +39,7 @@ ph.verify(saved, "sakura123")
 
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
-> | 正しいパスワードで、他人にログインされる | [ほかのサービスから漏れた組み合わせ](https://cheatsheetseries.owasp.org/cheatsheets/Credential_Stuffing_Prevention_Cheat_Sheet.html)を試された | 多要素認証やパスキーを使えるようにし、失敗の回数を制限する |
+> | 正しいパスワードで、他人にログインされる | [ほかのサービスから漏れた組み合わせ](https://cheatsheetseries.owasp.org/cheatsheets/Credential_Stuffing_Prevention_Cheat_Sheet.html)を試された | 多要素認証や[パスキー](topic:passkey)を使えるようにし、失敗の回数を制限する |
 > | 古い方式のハッシュが残り続ける | 元のパスワードが分からず、まとめて変換できない | ログインに成功したときに、新しい方式で計算し直す |
 
 ## セッションとトークン
@@ -48,7 +48,7 @@ ph.verify(saved, "sakura123")
 
 ![セッションはIDで共有ストアを検索し、署名付きのトークンはAPIが公開鍵で検証すること、ログアウトしてもトークンは期限まで使えることを比べた図](scene:auth-session-token)
 
-トークンの形式には、JWT（JSON Web Token）が広く使われています。
+トークンの形式には、JWT（JSON Web Token）が広く使われています。検証する項目と、鍵の入れ替えは、[JWT](topic:jwt)の記事で扱っています。
 
 ![JWTのヘッダー、ペイロード、署名の内容と、利用者の番号を書き換えると署名の検証に失敗することを示した図](scene:auth-jwt)
 
@@ -63,8 +63,6 @@ ph.verify(saved, "sakura123")
 
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
-> | 書き換えたトークンが通る | 中身を読んだだけで、署名を検証していない | ライブラリの検証の関数を使い、[署名の方式も固定する](https://www.rfc-editor.org/rfc/rfc8725.html#section-3.1) |
-> | 別のサービス向けのトークンが通る | 宛先を確かめていない | [`aud`](https://www.rfc-editor.org/rfc/rfc7519.html#section-4.1.3) と `iss` も検証する |
 > | ログインの値を、ページに入り込んだスクリプトに盗まれる | [`localStorage`](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html) に置いた値は、JavaScriptで読める | `HttpOnly` のCookieに入れ、[XSS](topic:xss)と[CSRF](topic:csrf)の対策もする |
 > | 他人が用意したセッションIDで、ログインさせられる | ログインの前と後で、同じIDを使っている | ログインに成功したら、IDを作り直す |
 
@@ -94,21 +92,7 @@ APIに送る期限の短いトークンをアクセストークン、それを�
 
 ![ブラウザが認可サーバーで本人確認を受け、認可コードを自分のアプリに渡し、アプリのサーバーがIDトークンに交換してセッションを始める図](scene:auth-code-flow)
 
-`state` を比べるのは、他人のログインの結果を、自分のブラウザに送り込まれないようにするためです。
-
-コードを横取りされても使えないようにする仕組みを、[PKCE](https://www.rfc-editor.org/rfc/rfc7636.html)と呼びます。
-
-![認可コードを横取りした別のアプリがトークンを取れること、PKCEでは元の値を知らないため交換を断られることを示した図](scene:auth-pkce)
-
-PKCEは、スマートフォンやブラウザだけで動くアプリでは[必須、サーバーのあるアプリでも推奨](https://www.rfc-editor.org/rfc/rfc9700.html#section-2.1.1)です。
-
-> 「ログインできない」と言われたら、認可サーバーから戻った直後のURLと、エラーの名前を見ます。
->
-> | 起きること | 原因 | 直し方 |
-> | --- | --- | --- |
-> | `redirect_uri` が違うと表示される | 戻り先は、登録した値と[完全に一致](https://www.rfc-editor.org/rfc/rfc9700.html#section-2.1)する必要がある。末尾の `/` の有無でも違う | 環境ごとに、使うURLをそのまま登録する |
-> | 戻った後、`state` が一致しない | `state` を入れたCookieが `SameSite=Strict` で、別のサイトから戻るときに送られない | ログインの途中だけ使うCookieは、`Lax` にする |
-> | `invalid_grant` が返る | [コードが使用済みか、期限切れ](https://www.rfc-editor.org/rfc/rfc6749.html#section-5.2)。戻り先の画面を再読み込みしても起きる | 交換が終わったら、別のURLへ移動させる |
+`state` とPKCEで防げる攻撃、`scope` による範囲の指定、エラーの調べ方は、[OAuthとOpenID Connect](topic:oauth)の記事で扱っています。
 
 ## データごとの権限
 

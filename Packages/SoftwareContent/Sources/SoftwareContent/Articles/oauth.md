@@ -154,8 +154,10 @@ CREATE TABLE logins (
 
 | エラー | 原因 |
 | --- | --- |
+| 認可サーバーの画面に、`redirect_uri` が違うと出る | 戻り先のURLが、登録した値と[完全に一致](https://www.rfc-editor.org/rfc/rfc9700.html#section-2.1)していない。末尾の `/` の有無でも違う |
+| 戻った後、`state` が一致しない | `state` を入れたCookieが `SameSite=Strict` で、戻るときに送られない。`Lax` にする |
 | `invalid_client` | アプリのIDか、秘密の値が違う。別の環境の値を使っている |
-| `invalid_grant` | コードが使用済みか期限切れ。PKCEの値か `redirect_uri` が、始めたときと違う |
+| `invalid_grant` | コードが使用済みか期限切れ（戻った画面の再読み込みでも起きる）。PKCEの値か `redirect_uri` が、始めたときと違う |
 | `invalid_token` | アクセストークンの期限切れ。宛先が違う、IDトークンを送っている |
 | `insufficient_scope` | 許可した範囲が足りない |
 

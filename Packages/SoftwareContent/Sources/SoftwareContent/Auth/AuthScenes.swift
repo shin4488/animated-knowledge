@@ -1,7 +1,7 @@
 import KnowledgeUI
 import SwiftUI
 
-/// 認証と認可の記事に差し込むアニメーション。ハッシュ、JWT、PKCE の値は、実際に計算したもの
+/// 認証と認可の記事に差し込むアニメーション。ハッシュと JWT の値は、実際に計算したもの
 enum AuthScenes {
     static let all: [KnowledgeScene] = [
         twoChecks.scene(id: "auth-two-checks"),
@@ -11,7 +11,6 @@ enum AuthScenes {
         revocation.scene(id: "auth-revocation"),
         refreshRace.scene(id: "auth-refresh-race"),
         codeFlow.scene(id: "auth-code-flow"),
-        pkce.scene(id: "auth-pkce"),
         ownership.scene(id: "auth-ownership"),
         troubleshooting.scene(id: "auth-troubleshooting"),
     ]
@@ -270,36 +269,6 @@ enum AuthScenes {
                 .note(at: 1, "IDトークンを検証", tone: .response),
                 .message(from: 1, to: 0, "Set-Cookie", tone: .response),
             ]),
-        ]
-    )
-
-    private static let pkce = SequenceDiagram(
-        participants: ["アプリ", "認可サーバー", "別のアプリ"],
-        steps: [
-            .init(caption: "スマートフォンでは、同じ戻り先のURLを登録した別のアプリに、認可コードが渡ることがあります。コードだけで交換できると、トークンを取られます。", events: [
-                .message(from: 0, to: 1, "ログイン", tone: .request),
-                .message(from: 1, to: 2, "code", tone: .failure),
-                .message(from: 2, to: 1, "code", tone: .failure),
-                .message(from: 1, to: 2, "トークン", tone: .failure),
-            ], secondsPerEvent: 0.7),
-            .init(caption: "PKCEでは、アプリがランダムな値を作り、ログインを始めるときに、その値のハッシュだけを送ります。", events: [
-                .note(at: 0, "dBjftJeZ…を作る"),
-                .message(from: 0, to: 1, "ログイン", detail: "E9Melhoa…", tone: .request),
-                .note(at: 1, "ハッシュを保存"),
-            ], startsNewPage: true),
-            .init(caption: "別のアプリがコードを受け取っても、元の値を知らないため、交換を断られます。", events: [
-                .message(from: 1, to: 2, "code", tone: .failure),
-                .message(from: 2, to: 1, "code", tone: .failure),
-                .message(from: 1, to: 2, "invalid_grant", tone: .failure),
-            ], secondsPerEvent: 0.7),
-            .init(caption: "正しいアプリは、コードと一緒に元の値を送ります。計算したハッシュが保存した値と一致すると、トークンが返ります。", events: [
-                .note(at: 0, "dBjftJeZ…を作る"),
-                .message(from: 0, to: 1, "ログイン", detail: "E9Melhoa…", tone: .request),
-                .message(from: 1, to: 0, "code", tone: .response),
-                .message(from: 0, to: 1, "code", detail: "dBjftJeZ…", tone: .request),
-                .note(at: 1, "ハッシュが一致", tone: .response),
-                .message(from: 1, to: 0, "トークン", tone: .response),
-            ], startsNewPage: true, secondsPerEvent: 0.7),
         ]
     )
 
