@@ -27,9 +27,15 @@ struct BlockDiagram {
     struct Step {
         var caption: String
         var events: [Event]
-        /// それまでの色・矢印・文字の変更を消してから始める
+        /// それまでの色・矢印・文字の変更を消してから始める。先頭に並べた文字の変更は、はじめから表示しておく
         var startsNewPage = false
         var secondsPerEvent = 0.7
+
+        fileprivate var initialTexts: ArraySlice<Event> {
+            startsNewPage ? events.prefix { if case .text = $0 { true } else { false } } : []
+        }
+
+        fileprivate var timedEvents: ArraySlice<Event> { events.dropFirst(initialTexts.count) }
     }
 
     var blocks: [Block]
@@ -43,7 +49,7 @@ struct BlockDiagram {
         KnowledgeScene(
             id: id,
             height: (blocks.map(\.y).max() ?? 0) + Self.blockHeight,
-            steps: steps.map { SceneStep($0.caption, motion: max(Double($0.events.count) * $0.secondsPerEvent, 0.8)) }
+            steps: steps.map { SceneStep($0.caption, motion: max(Double($0.timedEvents.count) * $0.secondsPerEvent, 0.8)) }
         ) { moment in
             BlockDiagramView(diagram: self, moment: moment)
         }
@@ -53,8 +59,8 @@ struct BlockDiagram {
     func startedEvents(at moment: SceneMoment) -> [(event: Event, progress: Double)] {
         let firstStep = steps[...moment.step].lastIndex(where: \.startsNewPage) ?? 0
         return (firstStep ... moment.step).flatMap { index in
-            let events = steps[index].events
-            return events.enumerated().compactMap { offset, event in
+            let events = steps[index].timedEvents
+            return steps[index].initialTexts.map { ($0, 1) } + events.enumerated().compactMap { offset, event in
                 let progress = moment.progress(of: index)
                     .part(Double(offset) / Double(events.count), Double(offset + 1) / Double(events.count))
                 return progress > 0 ? (event, progress) : nil
