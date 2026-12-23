@@ -20,6 +20,7 @@ public enum SoftwareCatalog {
             try topic("cache", symbolName: "memorychip", scenes: CacheScenes.all),
             try topic("message-queue", symbolName: "tray.full", scenes: MessageQueueScenes.all),
             try topic("git", symbolName: "arrow.triangle.merge", scenes: GitScenes.all),
+            try topic("docker", symbolName: "shippingbox", scenes: DockerScenes.all),
             try topic("formal-methods", symbolName: "checkmark.seal", scenes: FormalMethodsScenes.all),
         ]
     }
