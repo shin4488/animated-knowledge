@@ -18,6 +18,7 @@ public enum SoftwareCatalog {
             try topic("auth", symbolName: "person.badge.key", scenes: AuthScenes.all),
             try topic("oauth", symbolName: "person.crop.circle.badge.checkmark", scenes: OAuthScenes.all),
             try topic("jwt", symbolName: "text.badge.checkmark", scenes: JWTScenes.all),
+            try topic("passkey", symbolName: "key.horizontal", scenes: PasskeyScenes.all),
             try topic("sql-injection", symbolName: "character.cursor.ibeam", scenes: SQLInjectionScenes.all),
             try topic("xss", symbolName: "chevron.left.forwardslash.chevron.right", scenes: XSSScenes.all),
             try topic("csrf", symbolName: "person.fill.questionmark", scenes: CSRFScenes.all),
