@@ -36,13 +36,14 @@ HTTP、DNS、TLS、データベースなどの仕組みを、アニメーショ�
 1つのテーマを1ページにまとめています。リクエストがどこを通り、どこで待ち、どこで失敗するのかを、図の動きで順に確かめられます。
 
 【テーマ】
-・HTTP
-・DNS
-・TLS
-・プロキシとロードバランサー
-・データベースのインデックス
-・トランザクション
-・形式手法
+・ネットワーク：HTTP、DNS、TCP、TLS、プロキシとロードバランサー、CDN、VPCの経路と通信の許可
+・Webとログイン：Cookie、CORS、認証と認可、OAuthとOpenID Connect、JWT、パスキー
+・攻撃と対策：SQLインジェクション、XSS、CSRF、SSRF
+・暗号：共通鍵暗号（AES）、公開鍵暗号と電子署名
+・フロントエンド：JavaScriptの非同期処理、Reactの描画
+・データ：データベースのインデックス、トランザクション、キャッシュ、メッセージキュー
+・開発の道具と手法：Git、コンテナ（Docker）、形式手法
+・AI：AIエージェントの仕組み、RAG（検索拡張生成）
 
 【特徴】
 ・アニメーションは段階ごとに止めたり、戻したりできます
@@ -118,4 +119,6 @@ iPhone 17 のシミュレータで撮った 1206 × 2622 の画像（[スクリ�
 | [2-http.png](app-store/2-http.png) | HTTP のアニメーション |
 | [3-index.png](app-store/3-index.png) | データベースのインデックスのアニメーション |
 | [4-practice.png](app-store/4-practice.png) | デッドロックを防ぐアニメーションと、実務で使う対策 |
-| [5-dark.png](app-store/5-dark.png) | ダーク表示 |
+| [5-react.png](app-store/5-react.png) | Reactの `key` のアニメーション |
+| [6-passkey.png](app-store/6-passkey.png) | パスキーのアニメーション |
+| [7-dark.png](app-store/7-dark.png) | ダーク表示 |
