@@ -21,6 +21,7 @@ public enum SoftwareCatalog {
             try topic("message-queue", symbolName: "tray.full", scenes: MessageQueueScenes.all),
             try topic("git", symbolName: "arrow.triangle.merge", scenes: GitScenes.all),
             try topic("docker", symbolName: "shippingbox", scenes: DockerScenes.all),
+            try topic("ai-agent", symbolName: "arrow.triangle.2.circlepath", scenes: AIAgentScenes.all),
             try topic("formal-methods", symbolName: "checkmark.seal", scenes: FormalMethodsScenes.all),
         ]
     }
