@@ -8,7 +8,7 @@ import SoftwareContent
 @MainActor
 struct SoftwareCatalogTests {
     /// 記事からリンクしているが、まだページのない用語。ページを追加したら、ここから消す
-    private let plannedTopicIDs: Set = ["jwt", "property-based-testing", "quic"]
+    private let plannedTopicIDs: Set = ["property-based-testing", "public-key", "quic"]
 
     /// ID を書き間違えるとリンクにならないだけで画面では気付けないため、ここで検出する
     @Test func 用語のリンク先はページがあるか追加予定の用語である() throws {
