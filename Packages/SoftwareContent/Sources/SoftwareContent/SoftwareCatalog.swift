@@ -8,6 +8,7 @@ public enum SoftwareCatalog {
         [
             try topic("http", symbolName: "arrow.left.arrow.right", scenes: HTTPScenes.all),
             try topic("dns", symbolName: "magnifyingglass", scenes: DNSScenes.all),
+            try topic("tcp", symbolName: "point.3.connected.trianglepath.dotted", scenes: TCPScenes.all),
             try topic("tls", symbolName: "lock", scenes: TLSScenes.all),
             try topic("proxy", symbolName: "arrow.triangle.branch", scenes: ProxyScenes.all),
             try topic("database-index", symbolName: "list.number", scenes: DatabaseIndexScenes.all),
