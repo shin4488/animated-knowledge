@@ -14,6 +14,7 @@ public enum SoftwareCatalog {
             try topic("vpc", symbolName: "network", scenes: VPCScenes.all),
             try topic("auth", symbolName: "person.badge.key", scenes: AuthScenes.all),
             try topic("web-security", symbolName: "shield.lefthalf.filled", scenes: WebSecurityScenes.all),
+            try topic("async-js", symbolName: "timer", scenes: AsyncJSScenes.all),
             try topic("database-index", symbolName: "list.number", scenes: DatabaseIndexScenes.all),
             try topic("transaction", symbolName: "cylinder.split.1x2", scenes: TransactionScenes.all),
             try topic("formal-methods", symbolName: "checkmark.seal", scenes: FormalMethodsScenes.all),
