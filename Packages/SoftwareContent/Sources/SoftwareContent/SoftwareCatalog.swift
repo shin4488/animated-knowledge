@@ -14,6 +14,7 @@ public enum SoftwareCatalog {
             try topic("cdn", symbolName: "globe.asia.australia", scenes: CDNScenes.all),
             try topic("vpc", symbolName: "network", scenes: VPCScenes.all),
             try topic("cookie", symbolName: "tag", scenes: CookieScenes.all),
+            try topic("cors", symbolName: "macwindow.on.rectangle", scenes: CORSScenes.all),
             try topic("auth", symbolName: "person.badge.key", scenes: AuthScenes.all),
             try topic("oauth", symbolName: "person.crop.circle.badge.checkmark", scenes: OAuthScenes.all),
             try topic("jwt", symbolName: "text.badge.checkmark", scenes: JWTScenes.all),
