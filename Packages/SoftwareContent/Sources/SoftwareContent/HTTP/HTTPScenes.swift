@@ -24,24 +24,24 @@ enum HTTPScenes {
     private static let connection = SequenceDiagram(
         participants: ["ブラウザ", "DNSリゾルバー", "Webサーバー"],
         steps: [
-            .init(caption: "DNSリゾルバーにホスト名を問い合わせ、WebサーバーのIPアドレスを受け取る。", events: [
+            .init(caption: "DNSリゾルバーにホスト名を問い合わせ、WebサーバーのIPアドレスを受け取ります。", events: [
                 .message(from: 0, to: 1, "example.com", tone: .request),
                 .message(from: 1, to: 0, "203.0.113.10", tone: .response),
                 .marker("time_namelookup 20ms"),
             ]),
-            .init(caption: "そのIPアドレスの443番ポートへ、SYN・SYN-ACK・ACKの順に送り合い、TCP接続を作る。", events: [
+            .init(caption: "そのIPアドレスの443番ポートへ、SYN・SYN-ACK・ACKの順に送り合い、TCP接続を作ります。", events: [
                 .message(from: 0, to: 2, "SYN", tone: .request),
                 .message(from: 2, to: 0, "SYN-ACK", tone: .response),
                 .message(from: 0, to: 2, "ACK", tone: .request),
                 .marker("time_connect 70ms"),
             ]),
-            .init(caption: "TLSハンドシェイクで、サーバー証明書を検証し、暗号化に使う鍵を決める。TLS 1.3では1往復で済む。", events: [
+            .init(caption: "TLSハンドシェイクで、サーバー証明書を検証し、暗号化に使う鍵を決めます。TLS 1.3では1往復で済みます。", events: [
                 .message(from: 0, to: 2, "ClientHello", tone: .request),
                 .message(from: 2, to: 0, "ServerHello, 証明書, Finished", tone: .response),
                 .message(from: 0, to: 2, "Finished", tone: .request),
                 .marker("time_appconnect 120ms"),
             ], startsNewPage: true),
-            .init(caption: "ここで初めてHTTPリクエストを送る。サーバーの処理が終わると、レスポンスが届き始める。", events: [
+            .init(caption: "ここで初めてHTTPリクエストを送ります。サーバーの処理が終わると、レスポンスが届き始めます。", events: [
                 .message(from: 0, to: 2, "GET /products", tone: .request),
                 .note(at: 2, "処理 80ms"),
                 .message(from: 2, to: 0, "200 OK", tone: .response),
@@ -67,8 +67,8 @@ enum HTTPScenes {
             ], result: "130ms"),
         ],
         steps: [
-            .init(caption: "1回目のリクエストは、DNS・TCP・TLSの準備に120msかかり、HTTPのやり取りと合わせて250msになる。", group: 0, until: 250, motion: 3),
-            .init(caption: "接続を閉じずに2回目を送ると、準備の120msがなくなり、HTTPのやり取りの130msだけで終わる。", group: 1, until: 130, motion: 1.6),
+            .init(caption: "1回目のリクエストは、DNS・TCP・TLSの準備に120msかかり、HTTPのやり取りと合わせて250msになります。", group: 0, until: 250, motion: 3),
+            .init(caption: "接続を閉じずに2回目を送ると、準備の120msがなくなり、HTTPのやり取りの130msだけで終わります。", group: 1, until: 130, motion: 1.6),
         ],
         end: 260,
         axisLabel: "経過時間"
@@ -92,12 +92,12 @@ enum HTTPScenes {
             ]),
         ],
         steps: [
-            .init(caption: "1行目はリクエスト行で、メソッド・対象のパス・HTTPのバージョンを並べる。", message: 0, parts: [0]),
-            .init(caption: "ヘッダーは「名前: 値」の形で付加情報を渡す。Content-Typeはボディの形式、Content-Lengthはボディのバイト数を示す。", message: 0, parts: [1]),
-            .init(caption: "空行でヘッダーが終わり、その後にボディが続く。ボディは送るデータの本体で、この例では24バイトのJSON。", message: 0, parts: [2, 3]),
-            .init(caption: "レスポンスの1行目はステータス行で、処理の結果を3桁のステータスコードで返す。", message: 1, parts: [0]),
-            .init(caption: "Locationヘッダーは、作成した注文のURLを示す。", message: 1, parts: [1]),
-            .init(caption: "リクエストと同じように、空行の後にボディが続く。作成した注文のIDが入っている。", message: 1, parts: [2, 3]),
+            .init(caption: "1行目はリクエスト行で、メソッド・対象のパス・HTTPのバージョンを並べます。", message: 0, parts: [0]),
+            .init(caption: "ヘッダーは「名前: 値」の形で付加情報を渡します。Content-Typeはボディの形式、Content-Lengthはボディのバイト数を示します。", message: 0, parts: [1]),
+            .init(caption: "空行でヘッダーが終わり、その後にボディが続きます。ボディは送るデータの本体で、この例では24バイトのJSONです。", message: 0, parts: [2, 3]),
+            .init(caption: "レスポンスの1行目はステータス行で、処理の結果を3桁のステータスコードで返します。", message: 1, parts: [0]),
+            .init(caption: "Locationヘッダーは、作成した注文のURLを示します。", message: 1, parts: [1]),
+            .init(caption: "リクエストと同じように、空行の後にボディが続きます。作成した注文のIDが入っています。", message: 1, parts: [2, 3]),
         ]
     )
 
@@ -106,24 +106,24 @@ enum HTTPScenes {
     private static let retry = SequenceDiagram(
         participants: ["クライアント", "注文API"],
         steps: [
-            .init(caption: "注文は作成されたが、201のレスポンスが途中で失われた。クライアントからは、成功したかどうか分からない。", events: [
+            .init(caption: "注文は作成されましたが、201のレスポンスが途中で失われました。クライアントからは、成功したかどうか分かりません。", events: [
                 .message(from: 0, to: 1, "POST /orders", tone: .request),
                 .note(at: 1, "注文1001を作成"),
                 .message(from: 1, to: 0, "201 Created", tone: .response, isLost: true),
                 .note(at: 0, "タイムアウト", tone: .failure),
             ]),
-            .init(caption: "そのまま再送すると、サーバーは別の注文として処理し、注文が2件できる。", events: [
+            .init(caption: "そのまま再送すると、サーバーは別の注文として処理し、注文が2件できます。", events: [
                 .message(from: 0, to: 1, "POST /orders", detail: "再送", tone: .request),
                 .note(at: 1, "注文1002を作成（重複）", tone: .failure),
                 .message(from: 1, to: 0, "201 Created", tone: .response),
             ]),
-            .init(caption: "リクエストにIdempotency-Keyを付け、サーバーは処理結果をキーと一緒に保存する。", events: [
+            .init(caption: "リクエストにIdempotency-Keyを付け、サーバーは処理結果をキーと一緒に保存します。", events: [
                 .message(from: 0, to: 1, "POST /orders", detail: "Idempotency-Key: 7f3a", tone: .request),
                 .note(at: 1, "注文1001を作成し、7f3aを保存"),
                 .message(from: 1, to: 0, "201 Created", tone: .response, isLost: true),
                 .note(at: 0, "タイムアウト", tone: .failure),
             ], startsNewPage: true),
-            .init(caption: "同じキーで再送すると、サーバーは保存した結果を返す。注文は1件のまま。", events: [
+            .init(caption: "同じキーで再送すると、サーバーは保存した結果を返します。注文は1件のままです。", events: [
                 .message(from: 0, to: 1, "POST /orders", detail: "Idempotency-Key: 7f3a", tone: .request),
                 .note(at: 1, "7f3aは処理済み", tone: .response),
                 .message(from: 1, to: 0, "201 Created", detail: "注文1001", tone: .response),
@@ -136,33 +136,33 @@ enum HTTPScenes {
     private static let statusCodes = SequenceDiagram(
         participants: ["ブラウザ", "プロキシ", "アプリ"],
         steps: [
-            .init(caption: "200：アプリが処理を終え、結果を返した。プロキシはそのまま中継する。", events: [
+            .init(caption: "200：アプリが処理を終え、結果を返しました。プロキシはそのまま中継します。", events: [
                 .message(from: 0, to: 1, "GET", detail: "/orders/1", tone: .request),
                 .message(from: 1, to: 2, "GET", detail: "/orders/1", tone: .request),
                 .message(from: 2, to: 1, "200", tone: .response),
                 .message(from: 1, to: 0, "200", tone: .response),
             ], secondsPerEvent: 0.7),
-            .init(caption: "404：リクエストはアプリまで届いたが、対象のデータやURLがなかった。", events: [
+            .init(caption: "404：リクエストはアプリまで届きましたが、対象のデータやURLがありませんでした。", events: [
                 .message(from: 0, to: 1, "GET", detail: "/orders/999", tone: .request),
                 .message(from: 1, to: 2, "GET", detail: "/orders/999", tone: .request),
                 .note(at: 2, "注文999がない"),
                 .message(from: 2, to: 1, "404", tone: .failure),
                 .message(from: 1, to: 0, "404", tone: .failure),
             ], startsNewPage: true, secondsPerEvent: 0.7),
-            .init(caption: "500：アプリの処理中に例外が起き、アプリ自身がエラーを返した。", events: [
+            .init(caption: "500：アプリの処理中に例外が起き、アプリ自身がエラーを返しました。", events: [
                 .message(from: 0, to: 1, "GET", detail: "/orders/1", tone: .request),
                 .message(from: 1, to: 2, "GET", detail: "/orders/1", tone: .request),
                 .note(at: 2, "例外が発生", tone: .failure),
                 .message(from: 2, to: 1, "500", tone: .failure),
                 .message(from: 1, to: 0, "500", tone: .failure),
             ], startsNewPage: true, secondsPerEvent: 0.7),
-            .init(caption: "502：プロキシがアプリに接続できない、または正しいレスポンスを受け取れない。エラーを返すのはプロキシ。", events: [
+            .init(caption: "502：プロキシがアプリに接続できないか、正しいレスポンスを受け取れません。エラーを返すのはプロキシです。", events: [
                 .message(from: 0, to: 1, "GET", detail: "/orders/1", tone: .request),
                 .message(from: 1, to: 2, "GET", tone: .request, isLost: true),
                 .note(at: 1, "接続を拒否された", tone: .failure),
                 .message(from: 1, to: 0, "502", tone: .failure),
             ], startsNewPage: true, secondsPerEvent: 0.7),
-            .init(caption: "504：アプリの応答が、プロキシの待ち時間の上限までに届かない。アプリ側では処理が続いていることがある。", events: [
+            .init(caption: "504：アプリの応答が、プロキシの待ち時間の上限までに届きません。アプリ側では処理が続いていることがあります。", events: [
                 .message(from: 0, to: 1, "GET", detail: "/orders/1", tone: .request),
                 .message(from: 1, to: 2, "GET", detail: "/orders/1", tone: .request),
                 .note(at: 2, "処理に90秒"),
@@ -177,18 +177,18 @@ enum HTTPScenes {
     private static let cookie = SequenceDiagram(
         participants: ["ブラウザ", "サーバー"],
         steps: [
-            .init(caption: "ログインに成功すると、サーバーはセッションを作り、そのIDをSet-Cookieヘッダーで渡す。ブラウザはCookieとして保存する。", events: [
+            .init(caption: "ログインに成功すると、サーバーはセッションを作り、そのIDをSet-Cookieヘッダーで渡します。ブラウザはCookieとして保存します。", events: [
                 .message(from: 0, to: 1, "POST /login", tone: .request),
                 .note(at: 1, "k3v9 = 利用者42 を保存"),
                 .message(from: 1, to: 0, "200 OK", detail: "Set-Cookie: session_id=k3v9", tone: .response),
                 .note(at: 0, "Cookieを保存"),
             ]),
-            .init(caption: "次のリクエストには、ブラウザがCookieを自動で付ける。サーバーはIDからセッションを探し、利用者を特定する。", events: [
+            .init(caption: "次のリクエストには、ブラウザがCookieを自動で付けます。サーバーはIDからセッションを探し、利用者を特定します。", events: [
                 .message(from: 0, to: 1, "GET /orders", detail: "Cookie: session_id=k3v9", tone: .request),
                 .note(at: 1, "k3v9 → 利用者42", tone: .response),
                 .message(from: 1, to: 0, "200 OK", tone: .response),
             ]),
-            .init(caption: "Cookieがないと、直前にログインした利用者からのリクエストでも、サーバーには区別できない。", events: [
+            .init(caption: "Cookieがないと、直前にログインした利用者からのリクエストでも、サーバーには区別できません。", events: [
                 .message(from: 0, to: 1, "GET /orders", detail: "Cookieなし", tone: .request),
                 .note(at: 1, "利用者を特定できない", tone: .failure),
                 .message(from: 1, to: 0, "401 Unauthorized", tone: .failure),
@@ -199,22 +199,22 @@ enum HTTPScenes {
     private static let sessionStore = SequenceDiagram(
         participants: ["ブラウザ", "サーバーA", "サーバーB"],
         steps: [
-            .init(caption: "サーバーが2台あり、ログインをサーバーAが処理した。セッションはサーバーAのメモリにだけある。", events: [
+            .init(caption: "サーバーが2台あり、ログインをサーバーAが処理しました。セッションはサーバーAのメモリにだけあります。", events: [
                 .message(from: 0, to: 1, "POST /login", tone: .request),
                 .note(at: 1, "メモリにk3v9を保存"),
                 .message(from: 1, to: 0, "200 OK", tone: .response),
             ]),
-            .init(caption: "次のリクエストがサーバーBに振り分けられると、k3v9が見つからず、ログインしていない扱いになる。", events: [
+            .init(caption: "次のリクエストがサーバーBに振り分けられると、k3v9が見つからず、ログインしていない扱いになります。", events: [
                 .message(from: 0, to: 2, "GET /orders", detail: "Cookie: session_id=k3v9", tone: .request),
                 .note(at: 2, "k3v9がない", tone: .failure),
                 .message(from: 2, to: 0, "401 Unauthorized", tone: .failure),
             ]),
-            .init(caption: "セッションを、すべてのサーバーから読めるRedisなどの共有ストアに保存する。", events: [
+            .init(caption: "セッションを、すべてのサーバーから読めるRedisなどの共有ストアに保存します。", events: [
                 .message(from: 0, to: 1, "POST /login", tone: .request),
                 .note(at: 1, "共有ストアにk3v9を保存"),
                 .message(from: 1, to: 0, "200 OK", tone: .response),
             ], startsNewPage: true),
-            .init(caption: "サーバーBも共有ストアからk3v9を取得できるため、どのサーバーに振り分けられても利用者を特定できる。", events: [
+            .init(caption: "サーバーBも共有ストアからk3v9を取得できるため、どのサーバーに振り分けられても利用者を特定できます。", events: [
                 .message(from: 0, to: 2, "GET /orders", detail: "Cookie: session_id=k3v9", tone: .request),
                 .note(at: 2, "共有ストアからk3v9を取得", tone: .response),
                 .message(from: 2, to: 0, "200 OK", tone: .response),
@@ -227,22 +227,22 @@ enum HTTPScenes {
     private static let cors = SequenceDiagram(
         participants: ["ブラウザ", "API"],
         steps: [
-            .init(caption: "app.example.comのページが、api.example.comへJSONをPOSTする。ブラウザは先にOPTIONSを送り、許可されているかを確認する。これをプリフライトと呼ぶ。", events: [
+            .init(caption: "app.example.comのページが、api.example.comへJSONをPOSTします。ブラウザは先にOPTIONSを送り、許可されているかを確認します。これをプリフライトと呼びます。", events: [
                 .message(from: 0, to: 1, "OPTIONS /orders", detail: "プリフライト", tone: .request),
                 .note(at: 1, "app.example.comからのPOSTを許可"),
                 .message(from: 1, to: 0, "204 No Content", detail: "許可のヘッダーあり", tone: .response),
             ]),
-            .init(caption: "許可を確認できると、ブラウザはPOSTを送る。レスポンスにも許可のヘッダーが付いているため、JavaScriptが内容を読める。", events: [
+            .init(caption: "許可を確認できると、ブラウザはPOSTを送ります。レスポンスにも許可のヘッダーが付いているため、JavaScriptが内容を読めます。", events: [
                 .message(from: 0, to: 1, "POST /orders", tone: .request),
                 .message(from: 1, to: 0, "201 Created", detail: "許可のヘッダーあり", tone: .response),
                 .note(at: 0, "JavaScriptに渡す", tone: .response),
             ]),
-            .init(caption: "許可のヘッダーが返らないと、ブラウザはPOSTを送らない。サーバーのログに残るのはOPTIONSだけになる。", events: [
+            .init(caption: "許可のヘッダーが返らないと、ブラウザはPOSTを送りません。サーバーのログに残るのはOPTIONSだけになります。", events: [
                 .message(from: 0, to: 1, "OPTIONS /orders", detail: "プリフライト", tone: .request),
                 .message(from: 1, to: 0, "204 No Content", detail: "許可のヘッダーなし", tone: .failure),
                 .note(at: 0, "CORSのエラー（POSTは送らない）", tone: .failure),
             ], startsNewPage: true),
-            .init(caption: "追加のヘッダーがないGETなどでは、プリフライトを行わない。サーバーは処理を終えているが、ブラウザはレスポンスをJavaScriptに渡さない。", events: [
+            .init(caption: "追加のヘッダーがないGETなどでは、プリフライトを行いません。サーバーは処理を終えていますが、ブラウザはレスポンスをJavaScriptに渡しません。", events: [
                 .message(from: 0, to: 1, "GET /orders", tone: .request),
                 .note(at: 1, "処理を行う"),
                 .message(from: 1, to: 0, "200 OK", detail: "許可のヘッダーなし", tone: .failure),
@@ -256,22 +256,22 @@ enum HTTPScenes {
     private static let cache = SequenceDiagram(
         participants: ["ブラウザ", "サーバー"],
         steps: [
-            .init(caption: "1回目はサーバーから取得し、レスポンスを保存する。max-age=60は、60秒間は再利用してよいという指定。", events: [
+            .init(caption: "1回目はサーバーから取得し、レスポンスを保存します。max-age=60は、60秒間は再利用してよいという指定です。", events: [
                 .message(from: 0, to: 1, "GET /app.css", tone: .request),
                 .message(from: 1, to: 0, "200 OK", detail: #"max-age=60, ETag: "v1""#, tone: .response),
                 .note(at: 0, "レスポンスを保存"),
             ]),
-            .init(caption: "30秒後は期限内なので、サーバーに問い合わせず、保存したレスポンスを使う。", events: [
+            .init(caption: "30秒後は期限内なので、サーバーに問い合わせず、保存したレスポンスを使います。", events: [
                 .marker("30秒後"),
                 .note(at: 0, "保存済みを使う（通信なし）", tone: .response),
             ]),
-            .init(caption: "90秒後は期限切れなので、ETagの値を送って変更の有無を確認する。変更がなければ、ボディのない304が返る。", events: [
+            .init(caption: "90秒後は期限切れなので、ETagの値を送って変更の有無を確認します。変更がなければ、ボディのない304が返ります。", events: [
                 .marker("90秒後"),
                 .message(from: 0, to: 1, "GET /app.css", detail: #"If-None-Match: "v1""#, tone: .request),
                 .message(from: 1, to: 0, "304 Not Modified", detail: "ボディなし", tone: .response),
                 .note(at: 0, "保存済みを使う", tone: .response),
             ]),
-            .init(caption: "サーバーのファイルが変わっていれば、200と新しいボディ、新しいETagが返る。ブラウザは保存した内容を置き換える。", events: [
+            .init(caption: "サーバーのファイルが変わっていれば、200と新しいボディ、新しいETagが返ります。ブラウザは保存した内容を置き換えます。", events: [
                 .marker("ファイルの更新後、期限が切れたとき"),
                 .message(from: 0, to: 1, "GET /app.css", detail: #"If-None-Match: "v1""#, tone: .request),
                 .message(from: 1, to: 0, "200 OK", detail: #"新しいボディ, ETag: "v2""#, tone: .response),
@@ -283,23 +283,23 @@ enum HTTPScenes {
     private static let cacheDeploy = SequenceDiagram(
         participants: ["ブラウザ", "サーバー"],
         steps: [
-            .init(caption: "app.jsにmax-age=86400を付けて配信すると、ブラウザは1日間、保存したファイルをそのまま使う。", events: [
+            .init(caption: "app.jsにmax-age=86400を付けて配信すると、ブラウザは1日間、保存したファイルをそのまま使います。", events: [
                 .message(from: 0, to: 1, "GET /app.js", tone: .request),
                 .message(from: 1, to: 0, "200 OK", detail: "max-age=86400", tone: .response),
                 .note(at: 0, "app.jsを保存"),
             ]),
-            .init(caption: "デプロイでapp.jsの内容を変えても、URLは同じなので、ブラウザは期限が切れるまで古いファイルを使う。", events: [
+            .init(caption: "デプロイでapp.jsの内容を変えても、URLは同じなので、ブラウザは期限が切れるまで古いファイルを使います。", events: [
                 .marker("デプロイ後"),
                 .note(at: 1, "app.jsの内容を変更"),
                 .note(at: 0, "古いapp.jsを使う（通信なし）", tone: .failure),
             ]),
-            .init(caption: "ファイル名に内容のハッシュを入れて長く保存させ、HTMLには毎回確認するno-cacheを付ける。", events: [
+            .init(caption: "ファイル名に内容のハッシュを入れて長く保存させ、HTMLには毎回確認するno-cacheを付けます。", events: [
                 .message(from: 0, to: 1, "GET /", tone: .request),
                 .message(from: 1, to: 0, "200 OK（no-cache）", detail: "app.3f9a.jsを参照", tone: .response),
                 .message(from: 0, to: 1, "GET /app.3f9a.js", tone: .request),
                 .message(from: 1, to: 0, "200 OK", detail: "max-age=31536000", tone: .response),
             ], startsNewPage: true, secondsPerEvent: 0.8),
-            .init(caption: "デプロイするとファイル名が変わり、HTMLが新しい名前を参照する。URLが違うため古いキャッシュは使われず、新しいファイルを取得する。", events: [
+            .init(caption: "デプロイするとファイル名が変わり、HTMLが新しい名前を参照します。URLが違うため古いキャッシュは使われず、新しいファイルを取得します。", events: [
                 .marker("デプロイ後"),
                 .message(from: 0, to: 1, "GET /", tone: .request),
                 .message(from: 1, to: 0, "200 OK（no-cache）", detail: "app.8b21.jsを参照", tone: .response),
@@ -340,10 +340,10 @@ enum HTTPScenes {
                 }),
             ],
             steps: [
-                .init(caption: "HTTP/1.1では、CSSを受信し終えるまで、同じ接続でJSのレスポンスを受け取れない。点線は待ち時間を示す。", group: 0, until: 30, motion: 1.2),
-                .init(caption: "JS、画像の順に、前のレスポンスが終わってから次が始まる。リクエストの往復も毎回待つ。", group: 0, until: 110, motion: 3),
-                .init(caption: "HTTP/2では、3つのリクエストを同時に送る。レスポンスはフレームに分かれ、1つの接続の中で混ざって届く。", group: 1, until: 40, motion: 1.6),
-                .init(caption: "前のファイルの完了を待つ時間がなくなり、同じ回線の速さでも早く終わる。", group: 1, until: 90, motion: 2),
+                .init(caption: "HTTP/1.1では、CSSを受信し終えるまで、同じ接続でJSのレスポンスを受け取れません。点線は待ち時間を示します。", group: 0, until: 30, motion: 1.2),
+                .init(caption: "JS、画像の順に、前のレスポンスが終わってから次が始まります。リクエストの往復も毎回待ちます。", group: 0, until: 110, motion: 3),
+                .init(caption: "HTTP/2では、3つのリクエストを同時に送ります。レスポンスはフレームに分かれ、1つの接続の中で混ざって届きます。", group: 1, until: 40, motion: 1.6),
+                .init(caption: "前のファイルの完了を待つ時間がなくなり、同じ回線の速さでも早く終わります。", group: 1, until: 90, motion: 2),
             ],
             end: 114,
             axisLabel: "経過時間（模式図）"
@@ -372,10 +372,10 @@ enum HTTPScenes {
                 ]),
             ],
             steps: [
-                .init(caption: "3つのファイルのパケットを順に受信している途中で、JSのパケットが1つ失われた（赤い印）。", group: 0, until: 4, motion: 1.8),
-                .init(caption: "TCPは接続全体で順序を守る。後から届いたCSSと画像のデータも、JSの再送が届くまでブラウザに渡されない。", group: 0, until: 9, motion: 2.4),
-                .init(caption: "HTTP/3が使うQUICでも、JSのパケットが同じように失われたとする。", group: 1, until: 4, motion: 1.8),
-                .init(caption: "QUICはファイルごとのストリーム単位で順序を守る。待つのはJSだけで、CSSと画像は届いた時点で処理できる。", group: 1, until: 9, motion: 2.4),
+                .init(caption: "3つのファイルのパケットを順に受信している途中で、JSのパケットが1つ失われました（赤い印）。", group: 0, until: 4, motion: 1.8),
+                .init(caption: "TCPは接続全体で順序を守ります。後から届いたCSSと画像のデータも、JSの再送が届くまでブラウザに渡されません。", group: 0, until: 9, motion: 2.4),
+                .init(caption: "HTTP/3が使うQUICでも、JSのパケットが同じように失われたとします。", group: 1, until: 4, motion: 1.8),
+                .init(caption: "QUICはファイルごとのストリーム単位で順序を守ります。待つのはJSだけで、CSSと画像は届いた時点で処理できます。", group: 1, until: 9, motion: 2.4),
             ],
             end: 9.3,
             axisLabel: "経過時間（模式図）"
@@ -387,23 +387,23 @@ enum HTTPScenes {
     private static let troubleshooting = SequenceDiagram(
         participants: ["DNS", "curl", "プロキシ", "アプリ"],
         steps: [
-            .init(caption: "名前解決に失敗すると、接続先のIPアドレスが分からず、ここで終わる。", events: [
+            .init(caption: "名前解決に失敗すると、接続先のIPアドレスが分からず、ここで終わります。", events: [
                 .message(from: 1, to: 0, "問い合わせ", tone: .request),
                 .message(from: 0, to: 1, "該当なし", tone: .failure),
                 .note(at: 1, "Could not resolve host", tone: .failure),
             ]),
-            .init(caption: "TCP接続の失敗には2種類ある。Connection refusedは、そのポートで待ち受けるプロセスがないときなどに出る。タイムアウトは、ファイアウォールなどで通信が捨てられ、返事がないときに出る。", events: [
+            .init(caption: "TCP接続の失敗には2種類あります。Connection refusedは、そのポートで待ち受けるプロセスがないときなどに出ます。タイムアウトは、ファイアウォールなどで通信が捨てられ、返事がないときに出ます。", events: [
                 .marker("名前解決は成功"),
                 .message(from: 1, to: 2, "SYN", tone: .request, isLost: true),
                 .note(at: 1, "Connection refused / タイムアウト", tone: .failure),
             ], startsNewPage: true),
-            .init(caption: "接続できても、証明書の期限切れやホスト名の不一致があると、TLSで止まる。HTTPリクエストはまだ送られていない。", events: [
+            .init(caption: "接続できても、証明書の期限切れやホスト名の不一致があると、TLSで止まります。HTTPリクエストはまだ送られていません。", events: [
                 .marker("名前解決・TCP接続は成功"),
                 .message(from: 1, to: 2, "TLS開始", tone: .request),
                 .message(from: 2, to: 1, "証明書", tone: .response),
                 .note(at: 1, "certificate has expired", tone: .failure),
             ], startsNewPage: true),
-            .init(caption: "ステータスコードが返れば、通信の準備は成功している。5xxなら、アプリのログに同じ時刻のリクエストがあるかで、プロキシとアプリのどちらを調べるかを決める。", events: [
+            .init(caption: "ステータスコードが返れば、通信の準備は成功しています。5xxなら、アプリのログに同じ時刻のリクエストがあるかで、プロキシとアプリのどちらを調べるかを決めます。", events: [
                 .marker("名前解決・TCP接続・TLSは成功"),
                 .message(from: 1, to: 2, "GET /", tone: .request),
                 .message(from: 2, to: 3, "GET /", tone: .request),

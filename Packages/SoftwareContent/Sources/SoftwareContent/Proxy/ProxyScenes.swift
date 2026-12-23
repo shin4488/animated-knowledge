@@ -30,14 +30,14 @@ enum ProxyScenes {
             .init(id: "app2", text: "画像", x: 0.76, width: 0.24, y: 212),
         ],
         steps: [
-            .init(caption: "フォワードプロキシは、クライアント側に置く。社内のPCからの通信をまとめて外部へ中継し、接続先の制限や記録に使う。", events: [
+            .init(caption: "フォワードプロキシは、クライアント側に置きます。社内のPCからの通信をまとめて外部へ中継し、接続先の制限や記録に使います。", events: [
                 .link(from: "pc1", to: "forward", .request),
                 .link(from: "pc2", to: "forward", .request),
                 .mark(["forward"], .note),
                 .link(from: "forward", to: "site1", .request),
                 .link(from: "forward", to: "site2", .request),
             ]),
-            .init(caption: "リバースプロキシは、サーバー側に置く。利用者にはプロキシだけが見え、URLなどに応じて、内部のどのサーバーに送るかを決める。", events: [
+            .init(caption: "リバースプロキシは、サーバー側に置きます。利用者にはプロキシだけが見え、URLなどに応じて、内部のどのサーバーに送るかを決めます。", events: [
                 .link(from: "user1", to: "reverse", .request),
                 .link(from: "user2", to: "reverse", .request),
                 .mark(["reverse"], .note),
@@ -50,18 +50,18 @@ enum ProxyScenes {
     private static let headers = SequenceDiagram(
         participants: ["利用者\n198.51.100.7", "プロキシ\n10.0.0.5", "アプリ"],
         steps: [
-            .init(caption: "アプリに接続するのはプロキシなので、アプリから見た接続元は、どの利用者でもプロキシのIPアドレスになる。", events: [
+            .init(caption: "アプリに接続するのはプロキシなので、アプリから見た接続元は、どの利用者でもプロキシのIPアドレスになります。", events: [
                 .message(from: 0, to: 1, "GET /", tone: .request),
                 .message(from: 1, to: 2, "GET /", tone: .request),
                 .note(at: 2, "接続元は10.0.0.5", tone: .failure),
             ]),
-            .init(caption: "プロキシが、接続してきた利用者のIPアドレスをX-Forwarded-For（図ではXFF）に書くと、アプリで利用者を区別できる。", events: [
+            .init(caption: "プロキシが、接続してきた利用者のIPアドレスをX-Forwarded-For（図ではXFF）に書くと、アプリで利用者を区別できます。", events: [
                 .message(from: 0, to: 1, "GET /", tone: .request),
                 .note(at: 1, "ヘッダーを付ける"),
                 .message(from: 1, to: 2, "GET /", tone: .request),
                 .note(at: 2, "XFF: 198.51.100.7", tone: .response),
             ], startsNewPage: true),
-            .init(caption: "利用者が偽のX-Forwarded-Forを送ると、多くのプロキシは、その右に実際の接続元を書き足す。先頭の値は信用できない。", events: [
+            .init(caption: "利用者が偽のX-Forwarded-Forを送ると、多くのプロキシは、その右に実際の接続元を書き足します。先頭の値は信用できません。", events: [
                 .message(from: 0, to: 1, "GET /", detail: "XFF: 1.2.3.4", tone: .failure),
                 .note(at: 1, "右に書き足す"),
                 .message(from: 1, to: 2, "GET /", tone: .request),
@@ -82,18 +82,18 @@ enum ProxyScenes {
             .init(id: "nc", text: "処理中 0", x: 0.7, width: 0.3, y: 136, style: .label),
         ],
         steps: [
-            .init(caption: "ラウンドロビンは、A、B、Cの順に1件ずつ送る。処理時間がそろっていれば、負荷は均等になる。", events: [
+            .init(caption: "ラウンドロビンは、A、B、Cの順に1件ずつ送ります。処理時間がそろっていれば、負荷は均等になります。", events: [
                 .link(from: "lb", to: "a", .request), .text("na", "処理中 1"),
                 .link(from: "lb", to: "b", .request), .text("nb", "処理中 1"),
                 .link(from: "lb", to: "c", .request), .text("nc", "処理中 1"),
             ], secondsPerEvent: 0.4),
-            .init(caption: "Aに時間のかかる処理が残り、BとCは終わっている。それでも、順番が来るとAに次のリクエストを送る。", events: [
+            .init(caption: "Aに時間のかかる処理が残り、BとCは終わっています。それでも、順番が来るとAに次のリクエストを送ります。", events: [
                 .text("na", "処理中 1"),
                 .link(from: "lb", to: "a", .failure),
                 .text("na", "処理中 2"),
                 .mark(["a", "na"], .failure),
             ], startsNewPage: true),
-            .init(caption: "最少接続は、処理中の件数が最も少ないサーバーを選ぶ。同じ状況でも、Aを避けてBとCに送る。", events: [
+            .init(caption: "最少接続は、処理中の件数が最も少ないサーバーを選びます。同じ状況でも、Aを避けてBとCに送ります。", events: [
                 .text("title", "最少接続"),
                 .text("na", "処理中 1"),
                 .link(from: "lb", to: "b", .request), .text("nb", "処理中 1"),
@@ -106,23 +106,23 @@ enum ProxyScenes {
     private static let healthCheck = SequenceDiagram(
         participants: ["サーバーA", "ロードバランサー", "サーバーB"],
         steps: [
-            .init(caption: "ロードバランサーは、10秒ごとに確認用のURLへリクエストを送る。200が返る間は、両方のサーバーに振り分ける。", events: [
+            .init(caption: "ロードバランサーは、10秒ごとに確認用のURLへリクエストを送ります。200が返る間は、両方のサーバーに振り分けます。", events: [
                 .message(from: 1, to: 0, "/health", tone: .request),
                 .message(from: 1, to: 2, "/health", tone: .request),
                 .message(from: 0, to: 1, "200", tone: .response),
                 .message(from: 2, to: 1, "200", tone: .response),
             ], secondsPerEvent: 0.7),
-            .init(caption: "Bが止まった。1回の失敗では外さず、決めた回数だけ続けて失敗したときに、振り分け先から外す。ここでは2回とする。", events: [
+            .init(caption: "Bが止まりました。1回の失敗では外さず、決めた回数だけ続けて失敗したときに、振り分け先から外します。ここでは2回とします。", events: [
                 .note(at: 2, "停止", tone: .failure),
                 .message(from: 1, to: 2, "1回目", tone: .request, isLost: true),
                 .message(from: 1, to: 2, "2回目", tone: .request, isLost: true),
                 .note(at: 1, "Bを外す", tone: .failure),
             ], startsNewPage: true),
-            .init(caption: "外した後は、すべてのリクエストをAに送る。外すまでの間にBへ送ったリクエストは、失敗することがある。", events: [
+            .init(caption: "外した後は、すべてのリクエストをAに送ります。外すまでの間にBへ送ったリクエストは、失敗することがあります。", events: [
                 .message(from: 1, to: 0, "GET /", tone: .request),
                 .message(from: 1, to: 0, "GET /", tone: .request),
             ]),
-            .init(caption: "外した後も確認は続ける。Bが復旧し、決めた回数だけ成功すると、振り分け先に戻す。", events: [
+            .init(caption: "外した後も確認は続けます。Bが復旧し、決めた回数だけ成功すると、振り分け先に戻します。", events: [
                 .note(at: 2, "復旧", tone: .response),
                 .message(from: 1, to: 2, "/health", tone: .request),
                 .message(from: 2, to: 1, "200", tone: .response),
@@ -154,9 +154,9 @@ enum ProxyScenes {
                 ]),
             ],
             steps: [
-                .init(caption: "新しい版に入れ替えるため、サーバーAを停止する。処理中のリクエストがあると、途中で切れて利用者にエラーが返る。", group: 0, until: 60, motion: 3),
-                .init(caption: "先にAを振り分け先から外す。新しいリクエストはBに送られ、Aは処理中のリクエストだけを続ける。", group: 1, until: 40, motion: 2.2),
-                .init(caption: "処理中のリクエストが終わってからAを停止すると、エラーになるリクエストはない。", group: 1, until: 60, motion: 1.4),
+                .init(caption: "新しい版に入れ替えるため、サーバーAを停止します。処理中のリクエストがあると、途中で切れて利用者にエラーが返ります。", group: 0, until: 60, motion: 3),
+                .init(caption: "先にAを振り分け先から外します。新しいリクエストはBに送られ、Aは処理中のリクエストだけを続けます。", group: 1, until: 40, motion: 2.2),
+                .init(caption: "処理中のリクエストが終わってからAを停止すると、エラーになるリクエストはありません。", group: 1, until: 60, motion: 1.4),
             ],
             end: 60,
             axisLabel: "経過時間（模式図）"
@@ -166,19 +166,19 @@ enum ProxyScenes {
     private static let timeout = SequenceDiagram(
         participants: ["ブラウザ", "プロキシ", "アプリ"],
         steps: [
-            .init(caption: "プロキシは60秒で待つのをやめ、504を返す。アプリはそれを知らず、処理を続けて注文を登録する。", events: [
+            .init(caption: "プロキシは60秒で待つのをやめ、504を返します。アプリはそれを知らず、処理を続けて注文を登録します。", events: [
                 .message(from: 0, to: 1, "POST /orders", tone: .request),
                 .message(from: 1, to: 2, "POST /orders", tone: .request),
                 .marker("60秒"),
                 .message(from: 1, to: 0, "504", tone: .failure),
                 .note(at: 2, "90秒で注文を登録", tone: .failure),
             ]),
-            .init(caption: "利用者には失敗と表示されるため、もう一度送る。注文が2件になり、重い処理も重なってさらに遅くなる。", events: [
+            .init(caption: "利用者には失敗と表示されるため、もう一度送ります。注文が2件になり、重い処理も重なってさらに遅くなります。", events: [
                 .message(from: 0, to: 1, "POST /orders", detail: "再送", tone: .request),
                 .message(from: 1, to: 2, "POST /orders", tone: .request),
                 .note(at: 2, "2件目を登録", tone: .failure),
             ]),
-            .init(caption: "アプリの制限時間を、プロキシより短い50秒にする。アプリが自分で処理をやめ、登録を取り消してからエラーを返せる。", events: [
+            .init(caption: "アプリの制限時間を、プロキシより短い50秒にします。アプリが自分で処理をやめ、登録を取り消してからエラーを返せます。", events: [
                 .message(from: 0, to: 1, "POST /orders", tone: .request),
                 .message(from: 1, to: 2, "POST /orders", tone: .request),
                 .marker("50秒"),
