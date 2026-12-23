@@ -11,6 +11,7 @@ enum TransactionScenes {
         optimistic.scene(id: "tx-optimistic"),
         uniqueness.scene(id: "tx-uniqueness"),
         deadlock.scene(id: "tx-deadlock"),
+        deadlockPrevention.scene(id: "tx-deadlock-prevention"),
         longTransaction.scene(id: "tx-long"),
     ]
 
@@ -162,14 +163,28 @@ enum TransactionScenes {
                 .message(from: 1, to: 0, "deadlock", tone: .failure),
                 .message(from: 1, to: 2, "更新できた", tone: .response),
             ]),
-            .init(caption: "どの処理も口座の番号の小さい順に更新すると決めれば、後の処理は最初の行で待つだけになり、デッドロックは起きません。", events: [
-                .message(from: 0, to: 1, "口座1を更新", tone: .request),
-                .message(from: 2, to: 1, "口座1を更新", tone: .request),
+        ]
+    )
+
+    private static let deadlockPrevention = SequenceDiagram(
+        participants: ["処理A", "データベース", "処理B"],
+        steps: [
+            .init(caption: "どの処理も、口座の番号の小さい順にロックすると決めます。先に来た処理Aが、口座1をロックします。", events: [
+                .message(from: 0, to: 1, "口座1をロック", tone: .request),
+                .note(at: 1, "1 → 2 の順", tone: .response),
+            ]),
+            .init(caption: "口座2から1へ送金する処理Bも、口座1からロックします。最初の行で待つため、口座2はまだロックしていません。", events: [
+                .message(from: 2, to: 1, "口座1をロック", tone: .request),
                 .note(at: 2, "Aを待つ", tone: .waiting),
-                .message(from: 0, to: 1, "口座2を更新", tone: .request),
+            ]),
+            .init(caption: "処理Aは、だれにも邪魔されずに口座2もロックし、確定できます。", events: [
+                .message(from: 0, to: 1, "口座2をロック", tone: .request),
                 .message(from: 0, to: 1, "COMMIT", tone: .request),
+            ]),
+            .init(caption: "処理Aが終わると、処理Bが口座1、口座2の順にロックして進みます。待つ向きが1方向なので、互いに待つことはありません。", events: [
+                .message(from: 1, to: 2, "口座1、口座2", tone: .response),
                 .note(at: 2, "続きを実行", tone: .response),
-            ], startsNewPage: true, secondsPerEvent: 0.7),
+            ]),
         ]
     )
 
