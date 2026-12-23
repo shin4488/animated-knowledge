@@ -49,6 +49,30 @@ struct ArticleParserTests {
         #expect(items.map(plain) == ["一つ目", "二つ目"])
     }
 
+    @Test func 実務の枠の中の防ぎ方のある表を1行ごとのカードにする() throws {
+        let table = "| 起きること | 原因 | 防ぎ方 |\n| --- | --- | --- |\n| 二重に登録される | 再送した | 一意制約を付ける |\n| 遅い |  | 計測する |"
+        guard case .practice(let inner) = try blocks(table.split(separator: "\n").map { "> \($0)" }.joined(separator: "\n"))[0],
+              case .cards(let cards) = inner[0] else {
+            Issue.record("カードにならなかった")
+            return
+        }
+        #expect(cards.map { $0.items.map { plain($0.text) } } == [["二重に登録される", "再送した", "一意制約を付ける"], ["遅い", "計測する"]])
+        #expect(cards[0].items.map(\.role) == [.problem, .other, .solution])
+
+        guard case .table = try blocks(table)[0] else {
+            Issue.record("枠の外の表がカードになった")
+            return
+        }
+    }
+
+    @Test func 実務の枠の中でも防ぎ方のない表は表のまま残す() throws {
+        guard case .practice(let inner) = try blocks("> | コード | 見るもの |\n> | --- | --- |\n> | 502 | プロセス |")[0],
+              case .table = inner[0] else {
+            Issue.record("表にならなかった")
+            return
+        }
+    }
+
     @Test func 本文のコードとリンクの書式を残す() throws {
         guard case .paragraph(let text) = try blocks("`ETag` は [RFC 9110](https://example.com/rfc) を参照")[0] else {
             Issue.record("段落にならなかった")

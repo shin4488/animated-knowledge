@@ -50,6 +50,10 @@ extension ArticleBlock {
         case .list(let items, let isOrdered): .list(items: items.map(transform), isOrdered: isOrdered)
         case .table(let header, let rows): .table(header: header.map(transform), rows: rows.map { $0.map(transform) })
         case .practice(let blocks): .practice(blocks.map { $0.mappingText(transform) })
+        case .cards(let cards):
+            .cards(cards.map { card in
+                PracticeCard(items: card.items.map { PracticeCard.Item(label: $0.label, text: transform($0.text)) })
+            })
         case .code, .scene: self
         }
     }
