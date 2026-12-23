@@ -11,6 +11,7 @@ public enum SoftwareCatalog {
             try topic("tcp", symbolName: "point.3.connected.trianglepath.dotted", scenes: TCPScenes.all),
             try topic("tls", symbolName: "lock", scenes: TLSScenes.all),
             try topic("proxy", symbolName: "arrow.triangle.branch", scenes: ProxyScenes.all),
+            try topic("vpc", symbolName: "network", scenes: VPCScenes.all),
             try topic("database-index", symbolName: "list.number", scenes: DatabaseIndexScenes.all),
             try topic("transaction", symbolName: "cylinder.split.1x2", scenes: TransactionScenes.all),
             try topic("formal-methods", symbolName: "checkmark.seal", scenes: FormalMethodsScenes.all),
