@@ -117,5 +117,5 @@ iPhone 17 のシミュレータで撮った 1206 × 2622 の画像（[スクリ�
 | [1-list.png](app-store/1-list.png) | テーマの一覧 |
 | [2-http.png](app-store/2-http.png) | HTTP のアニメーション |
 | [3-index.png](app-store/3-index.png) | データベースのインデックスのアニメーション |
-| [4-practice.png](app-store/4-practice.png) | 実務で使うコマンドと調べ方 |
+| [4-practice.png](app-store/4-practice.png) | デッドロックを防ぐアニメーションと、実務で使う対策 |
 | [5-dark.png](app-store/5-dark.png) | ダーク表示 |
