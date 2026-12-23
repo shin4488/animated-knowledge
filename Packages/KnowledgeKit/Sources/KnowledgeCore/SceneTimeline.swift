@@ -31,9 +31,6 @@ public struct SceneMoment: Sendable, Equatable {
     public func progress(of step: Int) -> Double {
         if step < self.step { 1 } else if step > self.step { 0 } else { progress }
     }
-
-    /// 表示中の段階の動きが終わった状態
-    public var settled: SceneMoment { SceneMoment(step: step, progress: 1) }
 }
 
 public struct SceneTimeline: Sendable, Equatable {

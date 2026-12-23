@@ -7,7 +7,6 @@ struct SceneView: View {
     let description: String
     let player: ScenePlayer
     let playback: ArticlePlayback
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -19,18 +18,21 @@ struct SceneView: View {
         .background(StageBackground(), in: .rect(cornerRadius: 14))
         .overlay { RoundedRectangle(cornerRadius: 14).strokeBorder(Color.primary.opacity(0.15)) }
         .background { ticker }
-        // 説明文と図の両方が見えてから始め、少し動かしただけでは止めない
-        .onScrollVisibilityChange(threshold: 0.8) { isVisible in
-            if isVisible { playback.setVisible(true, id: player.id) }
-        }
-        .onScrollVisibilityChange(threshold: 0.4) { isVisible in
-            if !isVisible { playback.setVisible(false, id: player.id) }
+        .onGeometryChange(for: SceneVisibility.self) { proxy in
+            guard let viewport = proxy.bounds(of: .scrollView(axis: .vertical)) else { return .hidden }
+            return SceneVisibility(sceneHeight: proxy.size.height, viewport: viewport.minY...viewport.maxY)
+        } action: { visibility in
+            switch visibility {
+            case .shown: playback.setVisible(true, id: player.id)
+            case .partial: break
+            case .hidden: playback.setVisible(false, id: player.id)
+            }
         }
         .onDisappear { playback.setVisible(false, id: player.id) }
     }
 
     private var stage: some View {
-        scene.stage(at: reduceMotion ? player.moment.settled : player.moment)
+        scene.stage(at: player.moment)
             // 図の配置は文字の大きさに合わせて決めているため、図の中の文字は拡大しない。同じ内容を説明文で読める
             .dynamicTypeSize(.large)
             .accessibilityElement(children: .ignore)

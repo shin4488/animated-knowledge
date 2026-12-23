@@ -65,7 +65,7 @@ public enum ScenePlaybackEvent: Equatable, Sendable {
 @MainActor
 public final class ArticlePlayback {
     public let players: [ScenePlayer]
-    /// 前回読んだ節へ移動し終えるまでと、視差効果を減らす設定のときは、画面に入っても再生を始めない
+    /// 前回読んだ節へ移動し終えるまでと、アニメーションの自動再生をオフにする設定のときは、画面に入っても再生を始めない
     public var allowsAutoplay: Bool {
         didSet { autoplayIfIdle() }
     }
