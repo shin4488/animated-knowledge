@@ -5,7 +5,7 @@ struct ArticleView: View {
     private let topic: KnowledgeTopic
     private let positions: ReadingPositionStore
     private let onEvent: @MainActor (KnowledgeEvent) -> Void
-    /// 開いたときに移動する節。開いた後の移動で変わらないよう、最初の値を残す
+    /// 開いたときにスクロールする先の節。開いた後のスクロールで変わらないよう、最初の値を保持する
     @State private var initialSection: ArticleSection?
     @State private var playback: ArticlePlayback
     @State private var reachedSectionIDs: Set<String> = []
@@ -64,7 +64,7 @@ struct ArticleView: View {
             .task {
                 if let initialSection {
                     scroll.scrollTo(initialSection.id, anchor: .top)
-                    // 移動した後の表示位置で、再生するアニメーションを決める
+                    // スクロール後の表示位置に基づいて、再生するアニメーションを決める
                     try? await Task.sleep(for: .milliseconds(200))
                 }
                 playback.allowsAutoplay = !reduceMotion

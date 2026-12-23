@@ -54,7 +54,7 @@ public final class ScenePlayer: Identifiable {
     }
 }
 
-/// アニメーションの再生の進み。1つのページの中で、1本ごとに1度だけ知らせる
+/// アニメーションの再生開始・完了イベント。1回のページ表示につき、1本ごとに1度だけ通知する
 public enum ScenePlaybackEvent: Equatable, Sendable {
     /// 目次やスクロールで通り過ぎたものを含めないよう、合計で2秒以上再生したときに知らせる
     case started(id: String)

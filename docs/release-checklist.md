@@ -9,7 +9,7 @@ App Store に入れる文面と回答は [App Store に入れる内容](app-stor
 | 値 | 置く場所 | 使われる場所 |
 | --- | --- | --- |
 | Team ID | `Config/Local.xcconfig` の `DEVELOPMENT_TEAM` | 署名 |
-| 運営者名、問い合わせ先 | 同じファイルの `OPERATOR_NAME`、`CONTACT_EMAIL` | アプリの設定の画面、公開する Web ページ |
+| 運営者名、問い合わせ先 | 同じファイルの `OPERATOR_NAME`、`CONTACT_EMAIL` | アプリの設定画面、公開する Web ページ |
 | AdMob のアプリ ID、広告ユニット ID（バナー、全画面） | 同じファイルの `SOFTWARE_ADMOB_` で始まる3つ | 広告、`app-ads.txt` |
 | Firebase の設定ファイル | `Apps/Software/GoogleService-Info.plist` | 利用状況の計測 |
 
@@ -23,17 +23,17 @@ App Store に入れる文面と回答は [App Store に入れる内容](app-stor
 | 2 | 下の「Web ページの公開」で、プライバシーポリシーなどのページと `app-ads.txt` を公開する | [プライバシー](https://animated-knowledge.web.app/privacy)、[問い合わせ](https://animated-knowledge.web.app/support)、[app-ads.txt](https://animated-knowledge.web.app/app-ads.txt) が開ける |
 | 3 | AdMob の「プライバシーとメッセージ」で、欧州の規制に関するメッセージをこのアプリ用に作って公開する | Debug ビルドに `-UMPDebugGeographyEEA` を付けて起動すると、同意の画面が出る |
 | 4 | App Store Connect に、文面・回答・スクリーンショットを入れる | プライバシー、年齢制限、配信する国・地域、価格も入れた |
-| 5 | 下の「ビルドのアップロード」を行い、App Store Connect でビルドを選ぶ | 版とビルド番号が合っている |
+| 5 | 下の「ビルドのアップロード」を行い、App Store Connect でビルドを選ぶ | バージョンとビルド番号が合っている |
 | 6 | TestFlight で実機に入れ、一覧・記事・設定・広告を確かめる | 広告が下に出る。問い合わせのメールを作れる。自分の広告はタップしない |
 | 7 | 審査に提出し、承認されたら手動でリリースする | |
 | 8 | 公開した後、AdMob の「アプリの設定」で App Store のアプリとつなぐ | 審査が済み、`app-ads.txt` が確認済みになる。それまで広告の配信が制限される |
 | 9 | [利用状況の計測](analytics.md) のダッシュボードに数字が出ることを確かめる | |
 
-## 更新の版を出す
+## 更新版を出す
 
-1. `MARKETING_VERSION`（版）と `CURRENT_PROJECT_VERSION`（ビルド番号）を Debug・Release の両方で上げ、main にマージする。
+1. `MARKETING_VERSION`（バージョン）と `CURRENT_PROJECT_VERSION`（ビルド番号）を Debug・Release の両方で上げ、main にマージする。
 2. main で「ビルドのアップロード」を行う。
-3. App Store Connect で新しい版を作り、更新の内容を入れ、ビルドを選んで審査に提出する。画面が変わったときは、スクリーンショットも入れ替える。
+3. App Store Connect で新しいバージョンを作り、更新の内容を入れ、ビルドを選んで審査に提出する。画面が変わったときは、スクリーンショットも入れ替える。
 4. プライバシーの文面を変えたときは、Web ページも公開し直す。
 
 ## ビルドのアップロード

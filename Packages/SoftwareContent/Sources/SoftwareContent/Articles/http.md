@@ -71,12 +71,12 @@ HTTP/1.1以降は、[接続を閉じずに次のリクエストでも使う](htt
 | PATCH | 一部を更新する | 保証されない |
 | DELETE | 削除する | はい |
 
-タイムアウトしたとき、クライアントからは、処理が行われたかどうかが分からない。冪等でないPOSTをそのまま再送すると、処理が重複することがある。
+タイムアウトしたとき、クライアントからは処理が行われたかどうかが分からない。冪等でないPOSTをそのまま再送すると、処理が重複することがある。
 
 ![レスポンスが失われたPOSTを再送すると注文が2件になり、Idempotency-Keyを付けると1件のままになることを示した図](scene:retry)
 
 > - GETで更新や削除をしない。検索エンジンのクローラーやブラウザの先読みが、[利用者の操作なしにGETを送る](https://www.rfc-editor.org/rfc/rfc9110.html#section-9.2.1)ことがある。
-> - 注文や決済のAPIでは、図のようにキーで重複を防ぐ。[Stripe](https://docs.stripe.com/api/idempotent_requests)もこの方法を使う。サーバー側でキーの列に一意制約を付けると、同時に届いても二重に登録されない。
+> - 注文や決済のAPIでは、図のようにキーで重複を防ぐ。[Stripe](https://docs.stripe.com/api/idempotent_requests)もこの方法を採用している。サーバー側でキーの列に一意制約を付けると、同時に届いても二重に登録されない。
 > - 外部のAPIを呼ぶときは、必ずタイムアウトを設定する。Pythonのrequestsは、[指定しないと応答を待ち続ける](https://requests.readthedocs.io/en/latest/user/quickstart/#timeouts)。
 > - 再試行は回数に上限を付け、1秒、2秒、4秒のように間隔を延ばす。多数のクライアントが同時に再送しないよう、間隔にはランダムな時間を加える。[`Retry-After`](https://developer.mozilla.org/ja/docs/Web/HTTP/Reference/Headers/Retry-After) ヘッダーが返ったら、その時間だけ待つ。
 
@@ -145,7 +145,7 @@ HTTPは[ステートレス](https://www.rfc-editor.org/rfc/rfc9110.html#section-
 
 ![JSONのPOSTではブラウザが先にOPTIONSで許可を確認し、許可がなければPOSTを送らず、GETではサーバーが処理してもJavaScriptがレスポンスを読めないことを示した図](scene:cors)
 
-> CORSを検査するのはブラウザである。curlでは成功するのにブラウザだけで失敗するときは、CORSを疑う。許可のヘッダーは、APIのサーバー側で設定する。
+> CORSを検査するのはブラウザである。curlでは成功するのにブラウザだけで失敗するときは、CORSを疑う。CORSの許可ヘッダーは、APIのサーバー側で設定する。
 >
 > ```bash
 > curl -si -X OPTIONS https://api.example.com/orders \
@@ -156,11 +156,11 @@ HTTPは[ステートレス](https://www.rfc-editor.org/rfc/rfc9110.html#section-
 > ```
 >
 > - Cookieを送るリクエストでは、`Access-Control-Allow-Origin` に `*` を使えない。オリジンを具体的に指定し、`Access-Control-Allow-Credentials: true` も返す。
-> - プロキシが返した502や504に許可のヘッダーがないと、ブラウザにはCORSのエラーとして表示される。CORSの設定を直す前に、Networkタブでステータスコードを見る。
+> - プロキシが返した502や504にCORSの許可ヘッダーが付いていないと、ブラウザにはCORSのエラーとして表示される。CORSの設定を直す前に、Networkタブでステータスコードを見る。
 
 ## キャッシュ
 
-キャッシュは、一度受け取ったレスポンスを保存して再利用する仕組みである。サーバーは `Cache-Control` ヘッダーで、保存してよいか、何秒間そのまま使ってよいかを指定する。`ETag` は、レスポンスの内容の版を識別する値である。
+キャッシュは、一度受け取ったレスポンスを保存して再利用する仕組みである。サーバーは `Cache-Control` ヘッダーで、保存してよいか、何秒間そのまま使ってよいかを指定する。`ETag` は、レスポンスの内容のバージョンを識別する値である。
 
 ![CSSファイルを取得して保存し、30秒後は通信せずに使い、90秒後はETagで確認して304を受け取り、更新後は200で新しい内容を受け取る図](scene:cache)
 
@@ -175,7 +175,7 @@ HTTPは[ステートレス](https://www.rfc-editor.org/rfc/rfc9110.html#section-
 > | 利用者ごとに違う内容 | `private` | ブラウザだけが保存する |
 > | 残してはいけない内容 | `no-store` | どこにも保存しない |
 >
-> [CDN](topic:cdn)を使うと、ブラウザとCDNの両方にキャッシュがある。利用者ごとに違うレスポンスに [`private`](https://www.rfc-editor.org/rfc/rfc9111.html#section-5.2.2.7) か `no-store` を付けないと、CDNが保存し、別の利用者に表示する事故につながる。
+> [CDN](topic:cdn)を使う構成では、ブラウザだけでなくCDNもレスポンスをキャッシュする。利用者ごとに違うレスポンスに [`private`](https://www.rfc-editor.org/rfc/rfc9111.html#section-5.2.2.7) か `no-store` を付けないと、CDNに保存された内容が別の利用者に返る事故につながる。
 >
 > 「デプロイしたのに画面が変わらない」ときは、HTMLのヘッダーを確認する。`Age` があれば、CDNなど途中のキャッシュから返されている。
 >

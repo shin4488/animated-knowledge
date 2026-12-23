@@ -19,7 +19,7 @@ let icons: [(file: String, background: UInt32, line: UInt32, request: UInt32, re
     ("AppIcon-Tinted.png", 0x000000, 0x7A7A7A, 0xFFFFFF, 0xC0C0C0),
 ]
 
-/// シーケンス図の、2本の縦線の間を往復する矢印
+/// シーケンス図の2本の縦線の間を往復する矢印
 for icon in icons {
     let context = CGContext(
         data: nil, width: Int(size), height: Int(size), bitsPerComponent: 8, bytesPerRow: 0, space: space,

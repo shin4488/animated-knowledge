@@ -10,9 +10,9 @@
 - 広告は、画面の下のバナーと、一覧からテーマを開くときの全画面広告だけにする。出す条件は仕様の「広告」に従い、本文の途中には置かない。読んでいるテーマや節を、広告のリクエストに渡さない。
 - 計測のイベントを増やす・変えるときは [docs/analytics.md](docs/analytics.md) も直す。何を判断するために使うかを書けない値は送らない。
 - `Config/Local.xcconfig`、`GoogleService-Info.plist` と、Xcode が `project.pbxproj` に書き込む `DEVELOPMENT_TEAM` の値をコミットしない。
-- Google Mobile Ads・User Messaging Platform・Firebase の版は、Xcode のプロジェクトで固定している。上げるときは公開から7日以上たった版を選び、`Apps/Shared/ThirdPartyLicenses.txt` と、`Config/Software-Info.plist` の `SKAdNetworkItems` も確かめる。
+- Google Mobile Ads・User Messaging Platform・Firebase のバージョンは、Xcode プロジェクトで固定している。上げるときは公開から7日以上たったバージョンを選び、`Apps/Shared/ThirdPartyLicenses.txt` と、`Config/Software-Info.plist` の `SKAdNetworkItems` も確かめる。
 
 ## 検証
 
-- パッケージを変えたら、README のテストのうち、変えたパッケージとそれを使うパッケージのものを実行する。
+- パッケージを変えたら、README のテストのうち、変えたパッケージとそれを使うパッケージのテストを実行する。
 - 画面やアニメーションを変えたら、シミュレータで iPhone SE（第3世代）の幅と、明るい表示・ダーク表示の両方を確かめる。

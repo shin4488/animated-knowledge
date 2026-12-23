@@ -19,7 +19,7 @@ public struct SceneStep: Sendable, Equatable {
 /// ある時点での進み具合
 public struct SceneMoment: Sendable, Equatable {
     public let step: Int
-    /// 表示中の段階の動きの進み具合。0 で動き始め、1 で動き終わり
+    /// 表示中の段階における動きの進み具合。0 で動き始め、1 で動き終わり
     public let progress: Double
 
     public init(step: Int, progress: Double) {

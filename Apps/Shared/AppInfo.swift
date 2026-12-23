@@ -1,7 +1,7 @@
 import Foundation
 import UIKit
 
-/// 公開前に Config/Local.xcconfig で設定する運営者の情報・広告の ID と、アプリの名前・版
+/// 公開前に Config/Local.xcconfig で設定する運営者情報・広告 ID と、アプリの名前・バージョン
 enum AppInfo {
     static var name: String { infoValue("CFBundleDisplayName") ?? "" }
     static var operatorName: String? { infoValue("AKOperatorName") }

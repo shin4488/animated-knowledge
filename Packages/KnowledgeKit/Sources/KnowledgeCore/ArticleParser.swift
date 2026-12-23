@@ -6,7 +6,7 @@ public enum ArticleParserError: Error, Equatable {
     case missingSection
     case duplicateSection(String)
     case duplicateScene(String)
-    /// 表示の方法を決めていない記法
+    /// 表示に対応していない記法
     case unsupported(String)
 }
 

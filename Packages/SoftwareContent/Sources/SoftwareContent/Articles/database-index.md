@@ -55,7 +55,7 @@ CREATE INDEX ON orders (user_id, created_at);
 
 > - `(user_id, created_at)` があれば、`user_id` だけの検索にも使える。`user_id` だけのインデックスは、重複していて不要なことが多い。
 > - 列ごとに1つずつ作っても、複合インデックスの代わりにはならない。実際に使うSQLの `WHERE` と `ORDER BY` を並べ、それに合わせて作る。
-> - 先頭の列の条件がないときに、値の種類を順にたどって使う方法もある。PostgreSQLでは[版18から対応した](https://www.postgresql.org/docs/18/indexes-multicolumn.html)が、先頭の列の値の種類が少ない場合に限って効果がある。
+> - 先頭の列の条件がないときに、値の種類を順にたどって使う方法もある。[PostgreSQL 18から対応した](https://www.postgresql.org/docs/18/indexes-multicolumn.html)が、先頭の列の値の種類が少ない場合に限って効果がある。
 
 ## インデックスが使われない条件
 
@@ -80,7 +80,7 @@ CREATE INDEX ON orders (user_id, created_at);
 > WHERE status = 'pending';
 > ```
 >
-> - 前方一致の `LIKE 'abc%'` でも、PostgreSQLでは、文字の並び順の設定によって使われない。その場合は、[`text_pattern_ops`](https://www.postgresql.org/docs/16/indexes-opclass.html) を付けたインデックスを作る。
+> - 前方一致の `LIKE 'abc%'` でも、PostgreSQLでは文字の並び順（ロケール）の設定によってはインデックスが使われない。その場合は、[`text_pattern_ops`](https://www.postgresql.org/docs/16/indexes-opclass.html) を付けたインデックスを作る。
 
 ## 更新の負担
 
@@ -107,7 +107,7 @@ CREATE INDEX ON orders (user_id, created_at);
 > ON orders (user_id, created_at);
 > ```
 >
-> `CONCURRENTLY` を付けると、書き込みを止めずに作れる。[トランザクション](topic:transaction)の中では実行できないため、マイグレーションのツールでは、トランザクションを使わない設定にする。途中で失敗すると、使えない状態のインデックスが残るので、消してから作り直す。
+> `CONCURRENTLY` を付けると、書き込みを止めずに作れる。[トランザクション](topic:transaction)の中では実行できないため、マイグレーションツールでは、トランザクションを使わない設定にする。途中で失敗すると、使えない状態のインデックスが残るので、消してから作り直す。
 
 ## 実行計画を読む
 

@@ -15,7 +15,7 @@ final class AppAnalytics {
 
     /// 利用者が設定で選んだ値。選んでいないときは nil で、地域の決まりに従う
     private var choice = UserDefaults.standard.object(forKey: choiceKey) as? Bool
-    /// 同意がなくても計測してよい地域だと、UMP が確かめた
+    /// 同意なしでも計測してよい地域だと UMP で確認できたか
     private var isConsentNotRequired = false
     @ObservationIgnored private var isConfigured = false
 
@@ -39,7 +39,7 @@ final class AppAnalytics {
         choice = isEnabled
         UserDefaults.standard.set(isEnabled, forKey: Self.choiceKey)
         apply()
-        // やめたときは、それまでの利用と結び付く端末ごとの番号も消す
+        // オフにしたときは、それまでの利用と結び付く端末ごとの番号（アプリインスタンス ID）も消す
         if !isEnabled, isConfigured { Analytics.resetAnalyticsData() }
     }
 

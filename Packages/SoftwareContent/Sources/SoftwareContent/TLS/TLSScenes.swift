@@ -84,7 +84,7 @@ enum TLSScenes {
                 .text("rootNote", "信頼できる"),
                 .mark(["rootNote"], .response),
             ]),
-            .init(caption: "サーバーに中間証明書を設定し忘れると、サーバー証明書とルート証明書をつなげず、検証に失敗する。", events: [
+            .init(caption: "サーバーに中間証明書を設定し忘れると、サーバー証明書からルート証明書までたどれず、検証に失敗する。", events: [
                 .text("middle", ""),
                 .text("middleNote", "送られていない"),
                 .mark(["middleNote"], .failure),
@@ -137,7 +137,7 @@ enum TLSScenes {
                 .message(from: 2, to: 1, "200 OK", tone: .response),
                 .message(from: 1, to: 0, "200 OK", detail: "HTTPS", tone: .response),
             ]),
-            .init(caption: "アプリがこのヘッダーを見ないと、HTTPで届いたと判断し、HTTPSのURLへ移動するよう返す。", events: [
+            .init(caption: "アプリがこのヘッダーを見ないと、HTTPで届いたと判断し、HTTPSのURLへのリダイレクトを返す。", events: [
                 .message(from: 0, to: 1, "GET /", detail: "HTTPS", tone: .request),
                 .message(from: 1, to: 2, "GET /", detail: "HTTP", tone: .request),
                 .note(at: 2, "HTTPと判断", tone: .failure),

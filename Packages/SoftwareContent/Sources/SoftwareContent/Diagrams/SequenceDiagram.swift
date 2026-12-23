@@ -213,7 +213,7 @@ private struct MessageArrow: View {
 private struct NoteBox: View {
     let text: String
     let color: Color
-    /// 端にない参加者の縦線の、図の中央からの距離
+    /// 端以外の参加者の縦線が、図の中央からどれだけ離れているか
     let centerOffset: CGFloat
     let edge: HorizontalAlignment
 

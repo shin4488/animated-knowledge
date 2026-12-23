@@ -2,7 +2,7 @@ import KnowledgeCore
 import KnowledgeUI
 import SwiftUI
 
-/// 表の行、索引のノード、サーバーなどを四角で並べ、処理が進む順に色と矢印を付ける図
+/// テーブルの行、インデックスのノード、サーバーなどを四角で並べ、処理が進む順に色と矢印を付ける図
 struct BlockDiagram {
     struct Block {
         enum Style { case box, label }

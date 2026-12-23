@@ -104,7 +104,7 @@ struct SceneView: View {
     }
 }
 
-/// 段階ごとに区切った再生位置の棒。触れた位置へ移動する
+/// 段階ごとに区切ったシークバー。タップやドラッグした位置へ移動する
 private struct StepScrubber: View {
     let timeline: SceneTimeline
     let time: TimeInterval

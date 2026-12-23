@@ -1,6 +1,6 @@
 import Foundation
 
-/// 決めた回数に1回だけ行うことの、間隔を数える。アプリを終了しても続きから数える
+/// 一定の回数ごとに1回だけ行う処理の間隔を数える。アプリを終了しても続きから数える
 @MainActor
 public final class IntervalCounter {
     private let key: String

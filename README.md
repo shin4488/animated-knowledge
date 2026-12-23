@@ -33,8 +33,8 @@ flowchart TD
 | --- | --- |
 | `Packages/KnowledgeKit/` | どの分野のアプリでも使う仕組み。分野の用語や記事を入れない |
 | `Packages/SoftwareContent/` | ソフトウェア分野の記事（`Articles/`）、図の部品（`Diagrams/`）、テーマごとのアニメーション（`HTTP/` など） |
-| `Apps/Shared/` | どのアプリにも入れる、広告・同意の管理・利用状況の計測・設定画面・利用条件とプライバシーの文面 |
-| `Apps/Software/` | ソフトウェアエンジニア向けのアプリの起動処理とアイコン |
+| `Apps/Shared/` | 各アプリで共通して使う、広告・同意の管理・利用状況の計測・設定画面・利用条件とプライバシーの文面 |
+| `Apps/Software/` | ソフトウェアエンジニア向けアプリの起動処理とアイコン |
 | `Config/` | ビルド設定と Info.plist。git で管理しない値は `Config/Local.xcconfig` に書く |
 | `tools/app-icon/` | アプリのアイコンを描くスクリプト |
 | `web/` | プライバシーポリシーなどの Web ページを、アプリと同じ文面から作るスクリプト |

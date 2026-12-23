@@ -6,7 +6,7 @@
 	<string>$(OPERATOR_NAME)</string>
 	<key>AKContactEmail</key>
 	<string>$(CONTACT_EMAIL)</string>
-	<!-- 計測は、送ってよいと確かめてからコードで始める。広告のための利用、広告識別子と IDFV の収集、画面の自動の記録はしない -->
+	<!-- 計測は、送ってよいと確かめてからコードで始める。広告のための利用、広告識別子と IDFV の収集、画面の自動記録はしない -->
 	<key>FIREBASE_ANALYTICS_COLLECTION_ENABLED</key>
 	<false/>
 	<key>GOOGLE_ANALYTICS_DEFAULT_ALLOW_AD_STORAGE</key>
@@ -25,7 +25,7 @@
 	<string>$(ADMOB_BANNER_UNIT_ID)</string>
 	<key>AKAdMobInterstitialUnitID</key>
 	<string>$(ADMOB_INTERSTITIAL_UNIT_ID)</string>
-	<!-- Google と、Google が選んだ他社の広告の購入者の SKAdNetwork の ID。https://developers.google.com/admob/ios/quick-start の一覧に合わせる -->
+	<!-- Google および Google が選定した第三者広告バイヤーの SKAdNetwork ID。https://developers.google.com/admob/ios/quick-start の一覧に合わせる -->
 	<key>SKAdNetworkItems</key>
 	<array>
 		<dict>
