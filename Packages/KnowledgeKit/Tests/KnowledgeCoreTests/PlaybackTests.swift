@@ -14,8 +14,11 @@ struct SceneTimelineTests {
         #expect(timeline.moment(at: 100) == SceneMoment(step: 1, progress: 1))
     }
 
-    @Test func 長い説明文は読む時間を確保する() {
-        #expect(SceneStep(String(repeating: "あ", count: 45), motion: 1).duration == 5)
+    @Test func 長い説明文は読む時間を確保し図が止まって見えないよう動きを3倍までゆっくりにする() {
+        let step = SceneStep(String(repeating: "あ", count: 30), motion: 1)
+        #expect(step.duration == 3 && step.motion == 2.2)
+        let longStep = SceneStep(String(repeating: "あ", count: 60), motion: 1)
+        #expect(longStep.duration == 6 && longStep.motion == 3)
     }
 
     @Test func 過ぎた段階は終わった状態になる() {
@@ -68,6 +71,15 @@ struct ArticlePlaybackTests {
         playback.setVisible(false, id: "a")
         playback.setVisible(true, id: "a")
         #expect(!a.isPlaying)
+    }
+
+    @Test func 段階や位置を移しただけのアニメーションは戻ると続きから再生する() {
+        playback.setVisible(true, id: "a")
+        playback.stepForward(a)
+        playback.seek(a, to: 0.5)
+        playback.setVisible(false, id: "a")
+        playback.setVisible(true, id: "a")
+        #expect(a.isPlaying && a.time == 0.5)
     }
 
     @Test func 二本見えていれば上から順に1本ずつ再生する() {
@@ -135,7 +147,21 @@ struct ArticlePlaybackTests {
         #expect(a.isFinished && events.isEmpty)
     }
 
-    @Test func 次の段階だけを再生して止まる() {
+    @Test func 段階を送ると続けて最後まで再生する() {
+        playback.setVisible(true, id: "a")
+        playback.stepForward(a)
+        #expect(a.moment == SceneMoment(step: 1, progress: 0))
+        playback.advance(a, by: 100)
+        #expect(a.isFinished)
+        playback.stepBackward(a)
+        #expect(a.moment.step == 1 && a.isPlaying)
+        playback.advance(a, by: 100)
+        #expect(a.isFinished)
+    }
+
+    @Test func 一時停止しているときは送った段階だけを再生して止まる() {
+        playback.togglePlay(a)
+        playback.togglePlay(a)
         playback.stepForward(a)
         playback.advance(a, by: 100)
         #expect(a.moment == SceneMoment(step: 1, progress: 1))
@@ -145,9 +171,11 @@ struct ArticlePlaybackTests {
         #expect(a.moment == SceneMoment(step: 0, progress: 1))
     }
 
-    @Test func 段階を送った後に再生すると最後まで進む() {
-        playback.stepForward(a)
+    @Test func 一時停止して段階を送った後に再生すると最後まで進む() {
         playback.togglePlay(a)
+        playback.togglePlay(a)
+        playback.stepForward(a)
+        playback.advance(a, by: 100)
         playback.togglePlay(a)
         playback.advance(a, by: 100)
         #expect(a.isFinished)
@@ -160,12 +188,22 @@ struct ArticlePlaybackTests {
         #expect(a.time == 0 && a.isPlaying)
     }
 
-    @Test func 位置の指定は範囲に収めて止まる() {
+    @Test func 位置の指定は範囲に収め再生中か終わった後ならそこから再生する() {
         playback.togglePlay(a)
+        playback.seek(a, to: 1)
+        #expect(a.time == 1 && a.isPlaying)
         playback.seek(a, to: 999)
         #expect(a.time == a.timeline.duration && !a.isPlaying)
         playback.seek(a, to: -1)
-        #expect(a.time == 0)
+        #expect(a.time == 0 && a.isPlaying)
+    }
+
+    @Test func 一時停止しているときに位置を指定しても再生しない() {
+        playback.togglePlay(a)
+        playback.togglePlay(a)
+        playback.seek(a, to: 999)
+        playback.seek(a, to: 1)
+        #expect(a.time == 1 && !a.isPlaying)
     }
 }
 

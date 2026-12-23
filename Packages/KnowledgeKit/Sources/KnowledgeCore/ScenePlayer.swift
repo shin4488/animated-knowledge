@@ -34,16 +34,18 @@ public final class ScenePlayer: Identifiable {
         stopTime = nil
     }
 
-    /// 指定した段階だけを再生し、動きが終わったところで止まる
-    func play(step: Int) {
+    /// 指定した段階から再生する。`stopsAfterStep` なら、その段階の動きが終わったところで止まる
+    func play(step: Int, stopsAfterStep: Bool) {
         time = timeline.start(of: step)
-        stopTime = timeline.settledTime(of: step)
+        stopTime = stopsAfterStep ? timeline.settledTime(of: step) : nil
         isPlaying = true
     }
 
-    func seek(to time: TimeInterval) {
+    /// 再生する位置を移す。`plays` なら、そこから最後まで再生する
+    func seek(to time: TimeInterval, plays: Bool) {
         pause()
         self.time = min(max(time, 0), timeline.duration)
+        isPlaying = plays && !isFinished
     }
 
     func advance(by interval: TimeInterval) {
@@ -76,8 +78,8 @@ public final class ArticlePlayback {
     private var startedIDs: Set<String> = []
     private var finishedIDs: Set<String> = []
     private var visibleIDs: Set<String> = []
-    /// 利用者が操作したアニメーション。止めた位置から勝手に動き出さないよう、自動では再生しない
-    private var touchedIDs: Set<String> = []
+    /// 利用者が一時停止したアニメーション。再生ボタンを押すまで、自動では再生しない
+    private var pausedIDs: Set<String> = []
 
     public init(players: [ScenePlayer], allowsAutoplay: Bool) {
         self.players = players
@@ -98,29 +100,29 @@ public final class ArticlePlayback {
 
     public func togglePlay(_ player: ScenePlayer) {
         if player.isPlaying {
-            touchedIDs.insert(player.id)
+            pausedIDs.insert(player.id)
             player.pause()
         } else {
-            takeOver(player)
+            pausedIDs.remove(player.id)
+            pauseOthers(player)
             player.play()
         }
     }
 
     public func stepForward(_ player: ScenePlayer) {
         guard player.canStepForward else { return }
-        takeOver(player)
-        player.play(step: player.moment.step + 1)
+        play(player, step: player.moment.step + 1)
     }
 
     public func stepBackward(_ player: ScenePlayer) {
         guard player.canStepBackward else { return }
-        takeOver(player)
-        player.play(step: player.moment.step - 1)
+        play(player, step: player.moment.step - 1)
     }
 
     public func seek(_ player: ScenePlayer, to time: TimeInterval) {
-        takeOver(player)
-        player.seek(to: time)
+        let plays = !pausedIDs.contains(player.id) && (player.isPlaying || player.isFinished)
+        pauseOthers(player)
+        player.seek(to: time, plays: plays)
     }
 
     public func advance(_ player: ScenePlayer, by interval: TimeInterval) {
@@ -137,13 +139,18 @@ public final class ArticlePlayback {
         if player.isFinished { autoplayIfIdle() }
     }
 
-    private func takeOver(_ player: ScenePlayer) {
-        touchedIDs.insert(player.id)
+    /// 一時停止しているときに段階を送ると、1段階ずつ確かめられるよう、その段階だけを再生する
+    private func play(_ player: ScenePlayer, step: Int) {
+        pauseOthers(player)
+        player.play(step: step, stopsAfterStep: pausedIDs.contains(player.id))
+    }
+
+    private func pauseOthers(_ player: ScenePlayer) {
         for other in players where other !== player { other.pause() }
     }
 
     private func autoplayIfIdle() {
         guard allowsAutoplay, !players.contains(where: \.isPlaying) else { return }
-        players.first { visibleIDs.contains($0.id) && !touchedIDs.contains($0.id) && !$0.isFinished }?.play()
+        players.first { visibleIDs.contains($0.id) && !pausedIDs.contains($0.id) && !$0.isFinished }?.play()
     }
 }
