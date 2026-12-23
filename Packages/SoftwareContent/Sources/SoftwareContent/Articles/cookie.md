@@ -40,7 +40,7 @@ Cookie: session=k3v9
 
 ## サイトとオリジンの違い
 
-次の `SameSite` は、「サイト」が同じかどうかで決まります。[CORS](topic:http)で使う「オリジン」より、広い範囲です。
+次の `SameSite` は、「サイト」が同じかどうかで決まります。[CORS](topic:cors)で使う「オリジン」より、広い範囲です。
 
 ![shop.example.comを基準に、パス、サブドメイン、ポート、ドメイン、スキームが違うURLを並べ、オリジンとサイトがそれぞれ同じかどうかを示した図](scene:cookie-site-origin)
 

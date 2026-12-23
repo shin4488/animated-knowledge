@@ -148,12 +148,8 @@ HTTPは[ステートレス](https://www.rfc-editor.org/rfc/rfc9110.html#section-
 
 ![JSONのPOSTではブラウザが先にOPTIONSで許可を確認し、許可がなければPOSTを送らず、GETではサーバーが処理してもJavaScriptがレスポンスを読めないことを示した図](scene:cors)
 
-> | 起きること | 原因 | 直し方 |
-> | --- | --- | --- |
-> | curlでは成功し、ブラウザだけで失敗する | CORSを検査するのは、ブラウザだけ | APIのサーバー側で、許可ヘッダーを返す |
-> | Cookieを送るリクエストだけ失敗する | `Access-Control-Allow-Origin` に `*` は使えない | オリジンを具体的に書き、`Access-Control-Allow-Credentials: true` も返す |
-> | サーバーの障害が、CORSのエラーと表示される | プロキシが返した502や504に、許可ヘッダーがない | 設定を直す前に、Networkタブでステータスコードを見る |
->
+先に許可を確かめる条件、Cookieを送るときの設定、エラーの文ごとの原因は、[CORS](topic:cors)の記事で扱っています。
+
 > 許可ヘッダーが返るかは、次のコマンドで確かめます。
 >
 > ```bash
