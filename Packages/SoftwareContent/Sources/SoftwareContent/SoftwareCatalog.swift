@@ -12,6 +12,7 @@ public enum SoftwareCatalog {
             try topic("tls", symbolName: "lock", scenes: TLSScenes.all),
             try topic("proxy", symbolName: "arrow.triangle.branch", scenes: ProxyScenes.all),
             try topic("vpc", symbolName: "network", scenes: VPCScenes.all),
+            try topic("cookie", symbolName: "tag", scenes: CookieScenes.all),
             try topic("auth", symbolName: "person.badge.key", scenes: AuthScenes.all),
             try topic("sql-injection", symbolName: "character.cursor.ibeam", scenes: SQLInjectionScenes.all),
             try topic("xss", symbolName: "chevron.left.forwardslash.chevron.right", scenes: XSSScenes.all),
