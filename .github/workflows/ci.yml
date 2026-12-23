@@ -36,11 +36,29 @@ jobs:
       - name: SoftwareContent のテスト
         if: ${{ !cancelled() }}
         run: swift test --package-path Packages/SoftwareContent
-      - name: アプリのビルド
+      # 広告などの依存パッケージは大きく、配布元の応答が遅いと取得が時間切れになる。取得したものを保存し、版が変わったときだけダウンロードする
+      - name: 依存パッケージのキャッシュ
         if: ${{ !cancelled() }}
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: build/SourcePackages
+          key: source-packages-${{ runner.os }}-${{ hashFiles('AnimatedKnowledge.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
+      - name: 依存パッケージの取得
+        id: packages
+        if: ${{ !cancelled() }}
+        timeout-minutes: 15
+        run: |
+          for attempt in 1 2 3; do
+            xcodebuild -resolvePackageDependencies -project AnimatedKnowledge.xcodeproj -scheme Software -clonedSourcePackagesDirPath build/SourcePackages && exit 0
+            echo "::warning::依存パッケージの取得に失敗しました（${attempt}回目）"
+          done
+          exit 1
+      - name: アプリのビルド
+        if: ${{ !cancelled() && steps.packages.outcome == 'success' }}
         run: >-
           xcodebuild build
           -project AnimatedKnowledge.xcodeproj
           -scheme Software
+          -clonedSourcePackagesDirPath build/SourcePackages
           -destination 'generic/platform=iOS Simulator'
           CODE_SIGNING_ALLOWED=NO
