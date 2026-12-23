@@ -19,6 +19,7 @@ public enum SoftwareCatalog {
             try topic("transaction", symbolName: "cylinder.split.1x2", scenes: TransactionScenes.all),
             try topic("cache", symbolName: "memorychip", scenes: CacheScenes.all),
             try topic("message-queue", symbolName: "tray.full", scenes: MessageQueueScenes.all),
+            try topic("git", symbolName: "arrow.triangle.merge", scenes: GitScenes.all),
             try topic("formal-methods", symbolName: "checkmark.seal", scenes: FormalMethodsScenes.all),
         ]
     }
