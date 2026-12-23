@@ -39,12 +39,6 @@ flowchart TD
 | `tools/app-icon/` | アプリのアイコンを描くスクリプト |
 | `web/` | プライバシーポリシーなどの Web ページを、アプリと同じ文面から作るスクリプト |
 
-### テーマを追加する
-
-1. `Packages/SoftwareContent/Sources/SoftwareContent/Articles/` に、テーマの ID をファイル名にした Markdown を置く。
-2. `HTTP/HTTPScenes.swift` のように、記事に差し込むアニメーションを定義する。`Diagrams/` の部品にデータを渡して作り、足りなければ `KnowledgeScene` に SwiftUI の図を直接渡す。
-3. `SoftwareCatalog.topics()` に1行足す。ほかの記事に、この ID への用語のリンク（`topic:ID`）があれば、ここで有効になる。
-
 ### 別の分野のアプリを追加する
 
 1. `Packages/` に、その分野の記事とアニメーションのパッケージを作る。
