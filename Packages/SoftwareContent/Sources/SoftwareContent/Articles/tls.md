@@ -17,7 +17,7 @@ HTTPSでも、すべての情報が隠れるわけではない。
 | 接続先のホスト名 | 見えることが多い |
 
 > - クエリ文字列は通信中は暗号化されるが、サーバーのアクセスログやブラウザの履歴には残る。URLにトークンやパスワードを入れない。
-> - HTTPで開かれたときにHTTPSへ移動させるだけでは、最初の1回はHTTPで送られる。[`Strict-Transport-Security`](https://developer.mozilla.org/ja/docs/Web/HTTP/Reference/Headers/Strict-Transport-Security) ヘッダーを返すと、ブラウザは次回から最初にHTTPSを使う。指定した期間はHTTPに戻せないため、短い期間から始める。
+> - HTTPで開かれたときにHTTPSへ移動させるだけでは、最初の1回はHTTPで送られる。[`Strict-Transport-Security`](https://developer.mozilla.org/ja/docs/Web/HTTP/Reference/Headers/Strict-Transport-Security) ヘッダーを返すと、ブラウザは次回以降、最初からHTTPSで接続する。指定した期間はHTTPに戻せないため、短い期間から始める。
 
 ## ハンドシェイク
 
@@ -65,7 +65,7 @@ HTTPSでも、すべての情報が隠れるわけではない。
 
 ## 証明書の更新
 
-証明書には有効期間がある。[Let's Encrypt](https://letsencrypt.org/docs/faq/)の標準の証明書は90日で、60日ごとの更新を勧めている。期間は、2027年2月に64日、[2028年2月に45日へ短くなる予定](https://letsencrypt.org/2025/12/02/from-90-to-45)である。手作業では更新を忘れやすいため、自動化する。
+証明書には有効期間がある。[Let's Encrypt](https://letsencrypt.org/docs/faq/)の標準の証明書は90日で、60日ごとの更新が推奨されている。この有効期間は、2027年2月に64日、[2028年2月に45日へ短くなる予定](https://letsencrypt.org/2025/12/02/from-90-to-45)である。手作業では更新を忘れやすいため、自動化する。
 
 ![証明書のファイルを60日目に更新しても、サーバーに読み込ませないと、90日目に配信中の証明書が期限切れになることを示した図](scene:tls-renewal)
 
@@ -82,7 +82,7 @@ HTTPSでも、すべての情報が隠れるわけではない。
 > | 確認の方法 | 失敗につながる変更の例 |
 > | --- | --- |
 > | 決まったURLのファイルを読む | 80番ポートを閉じた、プロキシの転送先を変えた |
-> | [DNS](topic:dns)のTXTレコードを読む | DNSの事業者を移した、APIのキーが無効になった |
+> | [DNS](topic:dns)のTXTレコードを読む | DNS事業者を切り替えた、APIキーが無効になった |
 
 ## TLSを終端する場所
 
@@ -92,7 +92,7 @@ HTTPSでも、すべての情報が隠れるわけではない。
 
 図の `Proto` は、`X-Forwarded-Proto` ヘッダーを略したものである。
 
-> - 「リダイレクトが多すぎる」というエラーが出たら、プロキシが `X-Forwarded-Proto` を付けているか、アプリがそれを使う設定かを確かめる。Djangoでは [`SECURE_PROXY_SSL_HEADER`](https://docs.djangoproject.com/en/stable/ref/settings/#secure-proxy-ssl-header) がこの設定にあたる。
+> - 「リダイレクトが多すぎる」というエラーが出たら、プロキシが `X-Forwarded-Proto` を付けているか、アプリ側でそれを参照する設定になっているかを確かめる。Djangoでは [`SECURE_PROXY_SSL_HEADER`](https://docs.djangoproject.com/en/stable/ref/settings/#secure-proxy-ssl-header) がこの設定にあたる。
 > - このヘッダーは、利用者も自由に付けて送れる。プロキシ側で必ず上書きし、アプリにはプロキシからしか接続できないようにする。
 > - プロキシからアプリまでは暗号化されない。同じ内部ネットワークに収まるか、扱うデータの規則で暗号化が必要かを確認し、必要ならこの区間でもTLSを使う。
 

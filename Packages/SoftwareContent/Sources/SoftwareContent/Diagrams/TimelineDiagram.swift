@@ -56,7 +56,7 @@ struct TimelineDiagram {
         }
     }
 
-    /// グループを描き終えた時刻
+    /// 現時点でそのグループをどこまで描くかを表す時刻
     func playhead(group: Int, moment: SceneMoment) -> Double {
         var time = 0.0
         for index in 0 ... moment.step where steps[index].group == group {

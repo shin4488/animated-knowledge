@@ -1,7 +1,7 @@
 import Foundation
 import Observation
 
-/// テーマごとの、前回読んだ節
+/// テーマごとに前回読んだ節を保持する
 @MainActor
 @Observable
 public final class ReadingPositionStore {

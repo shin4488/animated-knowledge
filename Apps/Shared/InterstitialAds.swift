@@ -23,7 +23,7 @@ final class InterstitialAds: NSObject, FullScreenContentDelegate {
     /// 次にテーマを開くときが10回目なら、先に読み込む
     func prepareIfNeeded() {
         guard AppAds.shared.canLoadAds, let unitID = AppInfo.adMobInterstitialUnitID else {
-            // 同意を変えて広告を求められなくなったときは、読み込んだ広告も捨てる
+            // 同意の設定変更で広告をリクエストできなくなったときは、読み込んだ広告も破棄する
             loadedAd = nil
             return
         }
@@ -39,7 +39,7 @@ final class InterstitialAds: NSObject, FullScreenContentDelegate {
         }
     }
 
-    /// テーマを開くことを数え、10回目なら広告を出して、閉じるまで待つ
+    /// テーマを開いた回数を数え、10回目なら広告を出して閉じるまで待つ
     func presentIfDue() async {
         counter.increment()
         if counter.isDue, AppAds.shared.canLoadAds, let loadedAd, !loadedAd.isExpired, dismissal == nil,

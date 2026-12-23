@@ -37,7 +37,7 @@ struct AdBannerView: View {
 
     private func prepareBanner() async {
         guard AppAds.shared.canLoadAds, width > 0, let unitID = AppInfo.adMobBannerUnitID else {
-            // 同意を変えて広告を求められなくなったときは、読み込んだ広告も捨てる
+            // 同意の設定変更で広告をリクエストできなくなったときは、読み込んだ広告も破棄する
             banner = nil
             return
         }
@@ -72,7 +72,7 @@ private final class BannerAd: NSObject, BannerViewDelegate, AdSizeDelegate {
         load()
     }
 
-    /// 本文を広く見せるため、Google が画面の幅と向きから決める高さ（largeAnchoredAdaptiveBanner）の45%を、高さの上限にする。
+    /// 本文を広く見せるため、Google が画面の幅と向きから決める高さ（largeAnchoredAdaptiveBanner）の45%を高さの上限にする。
     /// 高さの上限を指定できるのは inlineAdaptiveBanner だけで、幅は画面の幅のまま、上限までの高さの広告が返る
     private static func adSize(width: CGFloat) -> AdSize {
         let standardHeight = largeAnchoredAdaptiveBanner(width: width).size.height

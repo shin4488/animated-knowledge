@@ -1,7 +1,7 @@
 import KnowledgeCore
 import SwiftUI
 
-/// アニメーション以外の、記事の部品
+/// アニメーション以外の記事の部品
 struct BlockView: View {
     let block: ArticleBlock
 

@@ -7,7 +7,7 @@ DEVELOPMENT_TEAM =
 OPERATOR_NAME =
 CONTACT_EMAIL =
 
-// ソフトウェアエンジニア向けのアプリの、AdMob のアプリ ID（ca-app-pub-…~… の形）、バナーの広告ユニット ID（ca-app-pub-…/… の形）、全画面広告（インタースティシャル）の広告ユニット ID。Release ビルドで使う
+// ソフトウェアエンジニア向けアプリの AdMob アプリ ID（ca-app-pub-…~… の形）、バナーの広告ユニット ID（ca-app-pub-…/… の形）、全画面広告（インタースティシャル）の広告ユニット ID。Release ビルドで使う
 SOFTWARE_ADMOB_APP_ID =
 SOFTWARE_ADMOB_BANNER_UNIT_ID =
 SOFTWARE_ADMOB_INTERSTITIAL_UNIT_ID =

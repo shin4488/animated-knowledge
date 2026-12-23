@@ -392,7 +392,7 @@ enum HTTPScenes {
                 .message(from: 0, to: 1, "該当なし", tone: .failure),
                 .note(at: 1, "Could not resolve host", tone: .failure),
             ]),
-            .init(caption: "TCP接続の失敗には2種類ある。refusedは、そのポートで待ち受けるプロセスがないときなどに出る。タイムアウトは、ファイアウォールなどで通信が捨てられ、返事がないときに出る。", events: [
+            .init(caption: "TCP接続の失敗には2種類ある。Connection refusedは、そのポートで待ち受けるプロセスがないときなどに出る。タイムアウトは、ファイアウォールなどで通信が捨てられ、返事がないときに出る。", events: [
                 .marker("名前解決は成功"),
                 .message(from: 1, to: 2, "SYN", tone: .request, isLost: true),
                 .note(at: 1, "Connection refused / タイムアウト", tone: .failure),

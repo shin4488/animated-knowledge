@@ -3,7 +3,7 @@ import GoogleMobileAds
 import UserMessagingPlatform
 
 /// AdMob の広告と、UMP（Google User Messaging Platform）による同意の管理。
-/// 同意の確認が済み、広告を求められる（canRequestAds）ときだけ SDK を開始する
+/// 同意の確認が済み、広告をリクエストできる（canRequestAds）ときだけ SDK を開始する
 @MainActor
 @Observable
 final class AppAds {
@@ -11,7 +11,7 @@ final class AppAds {
 
     /// 広告を読み込める。同意の確認が済み、SDK を開始した後に true になる
     private(set) var canLoadAds = false
-    /// 同意の選択を変える入口を UMP が求めている。設定に「広告の同意の設定」を表示する
+    /// 同意の選択を変える導線が UMP で必要とされているか。設定に「広告の同意の設定」を表示する
     private(set) var requiresPrivacyOptions = false
 
     @ObservationIgnored private var hasRequestedConsent = false
@@ -65,9 +65,9 @@ final class AppAds {
         }
         if !hasStartedSDK {
             hasStartedSDK = true
-            // 他社のアプリやサイトでの行動に基づく広告を出さないよう、パーソナライズしない広告を求める
+            // 他社のアプリやサイトでの行動に基づく広告を出さないよう、広告のパーソナライズを無効にする
             MobileAds.shared.requestConfiguration.publisherPrivacyPersonalizationState = .disabled
-            // App Store の年齢制限（4+）に合う、一般向けの広告だけを求める
+            // App Store の年齢制限（4+）に合わせ、一般向けの広告だけをリクエストする
             MobileAds.shared.requestConfiguration.maxAdContentRating = .general
             MobileAds.shared.start()
         }

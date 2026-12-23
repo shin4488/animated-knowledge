@@ -15,8 +15,8 @@ public struct KnowledgeRootView<Banner: View, Settings: View>: View {
     @State private var showsSettings = false
     @State private var showsOrder = false
 
-    /// `onEvent` は、利用者の読み方を受け取る処理。
-    /// `beforeOpeningTopic` は、一覧からテーマを選んだ後、ページを開く前に終わるのを待つ処理
+    /// `onEvent` は、利用者の閲覧操作を受け取る処理。
+    /// `beforeOpeningTopic` は、一覧からテーマを選んだ後、ページを開く前に実行して完了を待つ処理
     public init(
         title: String,
         topics: [KnowledgeTopic],

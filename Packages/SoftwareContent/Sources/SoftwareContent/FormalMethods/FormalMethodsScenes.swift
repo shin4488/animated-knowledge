@@ -94,7 +94,7 @@ enum FormalMethodsScenes {
             ]),
         ],
         steps: [
-            .init(caption: "状態を、変数で表す。holderはロックの持ち主、tokenは発行した最後の番号、mineは各自の番号、storedは保存済みの番号である。", message: 0, parts: [0]),
+            .init(caption: "状態を変数で表す。holderはロックの持ち主、tokenは発行した最後の番号、mineは各自の番号、storedは保存済みの番号である。", message: 0, parts: [0]),
             .init(caption: "操作には、実行できる条件を書く。ロックを取れるのは、持ち主がいないときに限る。", message: 0, parts: [1]),
             .init(caption: "変数名に ' を付けると、操作の後の値を表す。ロックを取るたびに、番号を1つ増やす。", message: 0, parts: [2]),
             .init(caption: "起こりうる操作を「または」で並べる。順序は書かない。どの操作がいつ起きるかは、検査ツールがすべて試す。", message: 0, parts: [3]),
@@ -136,7 +136,7 @@ enum FormalMethodsScenes {
                 .note(at: 3, "1 < 2 で拒否"),
                 .message(from: 3, to: 0, "エラー", tone: .failure),
             ]),
-            .init(caption: "仕様に、この条件を1行足して検査し直す。2つの処理と、3回までのロックの取得では、起こりうる81の状態のすべてで違反がなかった。", events: [
+            .init(caption: "仕様にこの条件を1行足して検査し直す。処理が2つ、ロック取得が3回までの範囲では、起こりうる81状態のすべてで違反がなかった。", events: [
                 .note(at: 3, "違反なし", tone: .response),
             ]),
         ]

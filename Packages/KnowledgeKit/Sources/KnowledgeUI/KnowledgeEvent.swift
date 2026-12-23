@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// 利用者の読み方を表すできごと。何に使うか、どこへ送るかはアプリが決める
+/// 利用者の閲覧操作を表すイベント。何に使うか、どこへ送るかはアプリが決める
 public enum KnowledgeEvent: Equatable, Sendable {
     public enum Source: String, Sendable {
         case list, link

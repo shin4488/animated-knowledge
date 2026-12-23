@@ -9,13 +9,13 @@ on:
 permissions:
   contents: read
 
-# 同じ PR に続けて push したときは、古い差分の検査をやめて実行機を空ける
+# 同じ PR に続けて push したときは、実行中の古いジョブを止めてランナーを空ける
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: true
 
 jobs:
-  # arm64 の macOS の実行機は不足していて、15分割り当てられないと失敗になる。別に用意されている Intel の実行機を使い、台数も1台にまとめる
+  # arm64 の macOS ランナーは不足しており、15分間割り当てられないと失敗になる。別枠の Intel ランナーを使い、ジョブも1つにまとめる
   test-and-build:
     runs-on: macos-26-intel
     timeout-minutes: 30
@@ -24,10 +24,10 @@ jobs:
         with:
           persist-credentials: false
       - name: プロジェクトのファイルに Team ID がないことの確認
-        # Team ID は Config/Local.xcconfig だけに置く。公開のログに出さないよう、見つけた行は表示しない
+        # Team ID は Config/Local.xcconfig だけに置く。公開ログに出ないよう、一致した行は表示しない
         run: |
           if grep -qE 'DEVELOPMENT_TEAM = [A-Z0-9]+;' AnimatedKnowledge.xcodeproj/project.pbxproj; then
-            echo "::error::AnimatedKnowledge.xcodeproj/project.pbxproj に DEVELOPMENT_TEAM の値があります。チームは Config/Local.xcconfig に入れてください"
+            echo "::error::AnimatedKnowledge.xcodeproj/project.pbxproj に DEVELOPMENT_TEAM の値があります。Team ID は Config/Local.xcconfig に入れてください"
             exit 1
           fi
       - name: KnowledgeKit のテスト

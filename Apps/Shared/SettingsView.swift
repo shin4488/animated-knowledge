@@ -10,7 +10,7 @@ struct SettingsView: View {
         NavigationStack {
             List {
                 Section("広告") {
-                    // 同意が必要な地域で、UMP が変更の入口を求めているときだけ出す
+                    // 同意が必要な地域で、UMP が設定変更の導線を求めているときだけ出す
                     if AppAds.shared.requiresPrivacyOptions {
                         Button(PolicyText.adConsentTitle) { AppAds.shared.presentPrivacyOptions() }
                     }
@@ -25,7 +25,7 @@ struct SettingsView: View {
                         set: { AppAnalytics.shared.setEnabled($0) }
                     ))
                 } footer: {
-                    Text("開いたテーマや、読んだ節、再生したアニメーションを、個人を特定しない形で Google Analytics に送り、解説の改善に使います。")
+                    Text("開いたテーマ、読んだ節、再生したアニメーションを、個人を特定しない形で Google Analytics に送り、解説の改善に使います。")
                 }
                 Section("このアプリについて") {
                     NavigationLink(PolicyText.privacyTitle) {

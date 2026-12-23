@@ -106,16 +106,16 @@ enum TransactionScenes {
     private static let optimistic = SequenceDiagram(
         participants: ["担当者A", "データベース", "担当者B"],
         steps: [
-            .init(caption: "2人が同じ商品の編集画面を開いた。画面には、内容と一緒に、行の版の番号を持たせておく。", events: [
+            .init(caption: "2人が同じ商品の編集画面を開いた。画面には、内容と一緒に行のバージョン番号（version）を持たせておく。", events: [
                 .message(from: 1, to: 0, "version 1", tone: .response),
                 .message(from: 1, to: 2, "version 1", tone: .response),
             ]),
-            .init(caption: "担当者Aが保存する。版が1のままなら更新し、版を2に進める。条件に合う行が1件あり、保存できた。", events: [
-                .message(from: 0, to: 1, "版が1なら", tone: .request),
+            .init(caption: "担当者Aが保存する。versionが1のままなら更新し、2に進める。条件に合う行が1件あり、保存できた。", events: [
+                .message(from: 0, to: 1, "version=1なら", tone: .request),
                 .note(at: 1, "更新 1件、version 2", tone: .response),
             ]),
-            .init(caption: "担当者Bも、版が1ならという条件で保存する。版はもう2なので、更新は0件になる。アプリは競合を検出し、Bに知らせる。", events: [
-                .message(from: 2, to: 1, "版が1なら", tone: .request),
+            .init(caption: "担当者Bも、versionが1ならという条件で保存する。すでに2になっているため、更新は0件になる。アプリは競合を検出し、Bに知らせる。", events: [
+                .message(from: 2, to: 1, "version=1なら", tone: .request),
                 .note(at: 1, "更新 0件", tone: .failure),
                 .message(from: 1, to: 2, "競合", tone: .failure),
             ]),
