@@ -110,6 +110,7 @@ public enum ArticleParser {
             let blocks = try items(from: inner).map { item in
                 switch item {
                 case .block(.scene(let id, _)): throw ArticleParserError.unsupported("引用の中のアニメーション: \(id)")
+                case .block(.table(let header, let rows)): return cards(header: header, rows: rows) ?? .table(header: header, rows: rows)
                 case .block(let block): return block
                 case .heading(_, let text): throw ArticleParserError.unsupported("引用の中の見出し: \(plain(text))")
                 }
@@ -162,6 +163,15 @@ public enum ArticleParser {
             (0 ..< columnCount).map { cells[$0] ?? AttributedString() }
         }
         return .table(header: filled(header), rows: rows.keys.sorted().map { filled(rows[$0]!) })
+    }
+
+    /// 防ぎ方などの列がある表を、1行ごとのカードにする。空のセルは項目を作らない
+    private static func cards(header: [AttributedString], rows: [[AttributedString]]) -> ArticleBlock? {
+        let labels = header.map(plain)
+        guard labels.contains(where: { PracticeCard.Role(label: $0) == .solution }) else { return nil }
+        return .cards(rows.map { row in
+            PracticeCard(items: zip(labels, row).filter { !$1.characters.isEmpty }.map { PracticeCard.Item(label: $0, text: $1) })
+        })
     }
 
     private static func plain(_ text: AttributedString) -> String { String(text.characters) }

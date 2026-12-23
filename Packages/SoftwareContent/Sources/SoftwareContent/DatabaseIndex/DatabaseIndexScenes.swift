@@ -10,7 +10,32 @@ enum DatabaseIndexScenes {
         selectivity.scene(id: "index-selectivity"),
         write.scene(id: "index-write"),
         plan.scene(id: "index-plan"),
+        nPlusOne.scene(id: "index-n-plus-one"),
     ]
+
+    private static let nPlusOne = SequenceDiagram(
+        participants: ["アプリ", "データベース"],
+        steps: [
+            .init(caption: "注文の一覧に、利用者の名前も表示します。まず、注文を100件取得します。", events: [
+                .message(from: 0, to: 1, "注文を100件", tone: .request),
+                .message(from: 1, to: 0, "100件", tone: .response),
+            ]),
+            .init(caption: "注文ごとに利用者を取得すると、同じ往復を100回繰り返します。1回が速くても、件数に比例して遅くなります。", events: [
+                .message(from: 0, to: 1, "利用者 8", tone: .failure),
+                .message(from: 0, to: 1, "利用者 15", tone: .failure),
+                .message(from: 0, to: 1, "利用者 22", tone: .failure),
+                .marker("あと97回"),
+                .note(at: 0, "SQLは合計 101回", tone: .failure),
+            ], secondsPerEvent: 0.6),
+            .init(caption: "必要な利用者のIDを集め、1つのSQLでまとめて取得します。SQLは2回で済み、件数が増えても回数は変わりません。", events: [
+                .message(from: 0, to: 1, "注文を100件", tone: .request),
+                .message(from: 1, to: 0, "100件", tone: .response),
+                .message(from: 0, to: 1, "利用者 8, 15, 22 …", tone: .request),
+                .message(from: 1, to: 0, "まとめて返す", tone: .response),
+                .note(at: 0, "SQLは合計 2回", tone: .response),
+            ], startsNewPage: true),
+        ]
+    )
 
     private static let fullScan: BlockDiagram = {
         let users = [17, 42, 8, 63, 25, 42, 91, 30]

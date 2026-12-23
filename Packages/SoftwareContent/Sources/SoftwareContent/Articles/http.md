@@ -16,7 +16,7 @@ TCPとTLSの準備にかかる時間は、サーバーまでの往復時間に�
 
 HTTP/1.1以降は、[接続を閉じずに次のリクエストでも使う](https://www.rfc-editor.org/rfc/rfc9112.html#section-9.3)のが標準の動作です。
 
-> 応答が遅いときは、どの段階に時間がかかっているかを先に調べます。
+> 応答が遅いときは、どの区間に時間がかかっているかを先に計ります。
 >
 > ```bash
 > curl -s -o /dev/null -w '
@@ -36,7 +36,9 @@ HTTP/1.1以降は、[接続を閉じずに次のリクエストでも使う](htt
 > | appconnect → starttransfer | アプリやデータベースの処理 |
 > | starttransfer → total | レスポンスの大きさ、圧縮の有無 |
 >
-> サーバーから外部のAPIを呼ぶときも、HTTPクライアントをリクエストごとに作らず、使い回して接続を再利用します。Pythonのrequestsなら、[`Session`](https://requests.readthedocs.io/en/latest/user/advanced/#session-objects) を使います。
+> | 避ける | すること |
+> | --- | --- |
+> | 外部のAPIを呼ぶたびに、HTTPクライアントを作る | 1つを使い回し、接続を再利用する。Pythonのrequestsなら [`Session`](https://requests.readthedocs.io/en/latest/user/advanced/#session-objects) を使う |
 
 ## メッセージの構造
 
@@ -55,9 +57,10 @@ HTTP/1.1以降は、[接続を閉じずに次のリクエストでも使う](htt
 > | ヘッダー | 認証情報、データの形式 | `Authorization` |
 > | ボディ | 作成・更新するデータ | JSON |
 >
-> [URLはサーバーやプロキシのログに残る](https://www.rfc-editor.org/rfc/rfc9110.html#section-17.9)ため、パスワードやトークンをクエリ文字列に入れません。
->
-> 実際に送受信した内容は `curl -v` で確認できます。`>` で始まる行がリクエスト、`<` で始まる行がレスポンスです。JSONを送ったのに400や415が返るときは、リクエストの `Content-Type` が `application/json` になっているかを見ます。
+> | 起きること | 原因 | 防ぎ方 |
+> | --- | --- | --- |
+> | URLに入れたトークンが漏れる | [URLはサーバーやプロキシのログに残る](https://www.rfc-editor.org/rfc/rfc9110.html#section-17.9) | パスワードやトークンは、ヘッダーかボディに入れる |
+> | JSONを送ったのに、400や415が返る | `Content-Type` が違う | `curl -v` で、`>` で始まる行に `application/json` があるかを見る |
 
 ## メソッドと再送
 
@@ -75,10 +78,12 @@ HTTP/1.1以降は、[接続を閉じずに次のリクエストでも使う](htt
 
 ![レスポンスが失われたPOSTを再送すると注文が2件になり、Idempotency-Keyを付けると1件のままになることを示した図](scene:retry)
 
-> - GETで更新や削除をしません。検索エンジンのクローラーやブラウザの先読みが、[利用者の操作なしにGETを送る](https://www.rfc-editor.org/rfc/rfc9110.html#section-9.2.1)ことがあります。
-> - 注文や決済のAPIでは、図のようにキーで重複を防ぎます。[Stripe](https://docs.stripe.com/api/idempotent_requests)もこの方法を採用しています。サーバー側でキーの列に一意制約を付けると、同時に届いても二重に登録されません。
-> - 外部のAPIを呼ぶときは、必ずタイムアウトを設定します。Pythonのrequestsは、[指定しないと応答を待ち続けます](https://requests.readthedocs.io/en/latest/user/quickstart/#timeouts)。
-> - 再試行は回数に上限を付け、1秒、2秒、4秒のように間隔を延ばします。多数のクライアントが同時に再送しないよう、間隔にはランダムな時間を加えます。[`Retry-After`](https://developer.mozilla.org/ja/docs/Web/HTTP/Reference/Headers/Retry-After) ヘッダーが返ったら、その時間だけ待ちます。
+> | 起きること | 原因 | 防ぎ方 |
+> | --- | --- | --- |
+> | 注文や決済が、二重に登録される | 応答が届かず、POSTを再送した | キーを受け取り、キーの列に一意制約を付ける。[Stripe](https://docs.stripe.com/api/idempotent_requests)も同じ方法 |
+> | 操作していないのに、データが消える | [クローラーや先読みがGETを送った](https://www.rfc-editor.org/rfc/rfc9110.html#section-9.2.1) | GETで更新や削除をしない |
+> | 応答のないAPIを、待ち続ける | タイムアウトがない。Pythonのrequestsは[指定しないと待ち続ける](https://requests.readthedocs.io/en/latest/user/quickstart/#timeouts) | タイムアウトを必ず設定する |
+> | 一斉の再試行で、相手がさらに遅くなる | 同じ間隔で、何度も再送した | 回数に上限を付け、1秒、2秒、4秒と延ばし、ランダムな時間を足す。[`Retry-After`](https://developer.mozilla.org/ja/docs/Web/HTTP/Reference/Headers/Retry-After) があれば、その時間だけ待つ |
 
 ## ステータスコード
 
@@ -100,6 +105,8 @@ HTTP/1.1以降は、[接続を閉じずに次のリクエストでも使う](htt
 
 ![ブラウザ、プロキシ、アプリの間で、200、404、500、502、504がそれぞれどこで決まるかを順に示した図](scene:status-codes)
 
+> 一般的な構成では、コードごとに次の場所から調べます。
+>
 > | コード | 返した場所 | 最初に見るもの |
 > | --- | --- | --- |
 > | 500 | アプリ | アプリのエラーログ |
@@ -107,11 +114,11 @@ HTTP/1.1以降は、[接続を閉じずに次のリクエストでも使う](htt
 > | 503 | どちらもある | 過負荷、メンテナンス、正常な転送先の有無 |
 > | 504 | プロキシ | 時間のかかるSQLや外部API、プロキシのタイムアウト設定 |
 >
-> 表は一般的な構成での目安です。アプリのログに同じ時刻のリクエストがなければ、アプリに届く前に失敗しています。
->
-> nginxがアプリの応答を待つ時間は [`proxy_read_timeout`](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_read_timeout) で決まり、初期値は60秒です。504が出たら、値を延ばす前に、処理を短くするか、非同期の処理に分けられないかを検討します。
->
-> 301はブラウザに保存されることがあり、転送先を直しても古い転送先へ移動し続ける場合があります。恒久的な移動だと確定するまでは302を使います。
+> | 起きること | 原因 | 直し方 |
+> | --- | --- | --- |
+> | アプリのログに、同じ時刻のリクエストがない | アプリに届く前に失敗した | プロキシのログを見る |
+> | 504が返る | nginxは、アプリの応答を[60秒](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_read_timeout)（初期値）で待つのをやめる | 時間を延ばす前に、処理を短くするか、非同期の処理に分ける |
+> | 転送先を直しても、古い転送先へ移動する | 301が、ブラウザに保存されている | 恒久的な移動だと確定するまで、302を使う |
 
 ## ステートレスとCookie
 
@@ -135,9 +142,10 @@ HTTPは[ステートレス](https://www.rfc-editor.org/rfc/rfc9110.html#section-
 > | `Secure` | HTTPSのときだけ送る |
 > | `SameSite=Lax` | 別サイトから送信されたPOSTなどには付けない |
 >
-> ログインできないときは、開発者ツールのNetworkタブで、レスポンスに `Set-Cookie` があるか、次のリクエストに `Cookie` が付いているかを順に見ます。
->
-> 「ときどきログアウトされる」ときは、サーバーの台数を増やした時期や再起動の時刻と、セッションの保存場所を確認します。
+> | 起きること | 原因 | 直し方 |
+> | --- | --- | --- |
+> | ログインできない | Cookieが、届いていないか送られていない | Networkタブで、レスポンスの `Set-Cookie`、次のリクエストの `Cookie` の順に見る |
+> | ときどきログアウトされる | セッションがサーバーごとのメモリにあり、台数の変更や再起動で失われる | 共有ストアに置く |
 
 ## 別オリジンへのリクエスト（CORS）
 
@@ -145,7 +153,13 @@ HTTPは[ステートレス](https://www.rfc-editor.org/rfc/rfc9110.html#section-
 
 ![JSONのPOSTではブラウザが先にOPTIONSで許可を確認し、許可がなければPOSTを送らず、GETではサーバーが処理してもJavaScriptがレスポンスを読めないことを示した図](scene:cors)
 
-> CORSを検査するのはブラウザです。curlでは成功するのにブラウザだけで失敗するときは、CORSを疑います。CORSの許可ヘッダーは、APIのサーバー側で設定します。
+> | 起きること | 原因 | 直し方 |
+> | --- | --- | --- |
+> | curlでは成功し、ブラウザだけで失敗する | CORSを検査するのは、ブラウザだけ | APIのサーバー側で、許可ヘッダーを返す |
+> | Cookieを送るリクエストだけ失敗する | `Access-Control-Allow-Origin` に `*` は使えない | オリジンを具体的に書き、`Access-Control-Allow-Credentials: true` も返す |
+> | サーバーの障害が、CORSのエラーと表示される | プロキシが返した502や504に、許可ヘッダーがない | 設定を直す前に、Networkタブでステータスコードを見る |
+>
+> 許可ヘッダーが返るかは、次のコマンドで確かめます。
 >
 > ```bash
 > curl -si -X OPTIONS https://api.example.com/orders \
@@ -154,9 +168,6 @@ HTTPは[ステートレス](https://www.rfc-editor.org/rfc/rfc9110.html#section-
 >   -H 'Access-Control-Request-Headers: content-type' \
 >   | grep -iE '^(HTTP|access-control-)'
 > ```
->
-> - Cookieを送るリクエストでは、`Access-Control-Allow-Origin` に `*` を使えません。オリジンを具体的に指定し、`Access-Control-Allow-Credentials: true` も返します。
-> - プロキシが返した502や504にCORSの許可ヘッダーが付いていないと、ブラウザにはCORSのエラーとして表示されます。CORSの設定を直す前に、Networkタブでステータスコードを見ます。
 
 ## キャッシュ
 
@@ -175,9 +186,12 @@ HTTPは[ステートレス](https://www.rfc-editor.org/rfc/rfc9110.html#section-
 > | 利用者ごとに違う内容 | `private` | ブラウザだけが保存する |
 > | 残してはいけない内容 | `no-store` | どこにも保存しない |
 >
-> [CDN](topic:cdn)を使う構成では、ブラウザだけでなくCDNもレスポンスをキャッシュします。利用者ごとに違うレスポンスに [`private`](https://www.rfc-editor.org/rfc/rfc9111.html#section-5.2.2.7) か `no-store` を付けないと、CDNに保存された内容が別の利用者に返る事故につながります。
+> | 起きること | 原因 | 防ぎ方 |
+> | --- | --- | --- |
+> | デプロイしたのに、画面が変わらない | 期限内の古いキャッシュを使っている | ファイル名にハッシュを入れ、HTMLは `no-cache` にする |
+> | 別の利用者の情報が表示される | 途中の[CDN](topic:cdn)が、利用者ごとのレスポンスを保存した | [`private`](https://www.rfc-editor.org/rfc/rfc9111.html#section-5.2.2.7) か `no-store` を付ける |
 >
-> 「デプロイしたのに画面が変わらない」ときは、HTMLのヘッダーを確認します。`Age` があれば、CDNなど途中のキャッシュから返されています。
+> 次のコマンドで `Age` が表示されれば、CDNなど途中のキャッシュから返されています。
 >
 > ```bash
 > curl -s -o /dev/null -D - https://example.com/ | grep -iE '^(cache-control|etag|age):'
@@ -197,14 +211,16 @@ HTTP/2にも、TCPに由来する制約が残ります。TCPは届いたデー�
 
 HTTP/3は、TCPの代わりにUDPの上で動く[QUIC](topic:quic)を使います。QUICは[接続の準備とTLSの鍵の交換を同時に行う](https://www.rfc-editor.org/rfc/rfc9000.html#section-7)ため、最初のリクエストまでの往復も減ります。
 
-> どのバージョンで応答したかは、次のコマンドで確認できます。`2` と表示されればHTTP/2です。
+> どのバージョンで応答したかを、次のコマンドで確かめます。`2` ならHTTP/2です。
 >
 > ```bash
 > curl -s -o /dev/null -w '%{http_version}\n' https://example.com/
 > ```
 >
-> - HTTP/2とHTTP/3は、プロキシやCDNの設定で有効にすることが多いです。アプリのコードを変えずに済むか、先に確認します。
-> - HTTP/3はUDPの443番ポートを使います。ファイアウォールで許可していないと、HTTP/2やHTTP/1.1で通信することになります。
+> | 場面 | すること |
+> | --- | --- |
+> | HTTP/2やHTTP/3を有効にしたい | アプリのコードより先に、プロキシやCDNの設定を見る |
+> | HTTP/3で接続されない | ファイアウォールで、UDPの443番ポートを許可する |
 
 ## 障害を調べる順序
 

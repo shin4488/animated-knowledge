@@ -14,13 +14,13 @@ struct BlockView: View {
                 .font(.headline)
                 .padding(.top, 4)
                 .accessibilityAddTraits(.isHeader)
-        case .list(let items, let isOrdered):
+        case .list(let items, isOrdered: true):
+            StepListView(items: items)
+        case .list(let items, isOrdered: false):
             VStack(alignment: .leading, spacing: 8) {
-                ForEach(Array(items.enumerated()), id: \.offset) { index, item in
+                ForEach(Array(items.enumerated()), id: \.offset) { _, item in
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
-                        Text(isOrdered ? "\(index + 1)." : "•")
-                            .foregroundStyle(.secondary)
-                            .monospacedDigit()
+                        Text("•").foregroundStyle(.secondary)
                         BodyText(item)
                     }
                 }
@@ -31,6 +31,10 @@ struct BlockView: View {
             TableView(header: header, rows: rows)
         case .practice(let blocks):
             PracticeView(blocks: blocks)
+        case .cards(let cards):
+            VStack(spacing: 10) {
+                ForEach(Array(cards.enumerated()), id: \.offset) { _, card in PracticeCardView(card: card) }
+            }
         case .scene:
             EmptyView()
         }
@@ -143,8 +147,87 @@ private struct PracticeView: View {
                 BlockView(block: block)
             }
         }
-        .padding(14)
+        .font(.subheadline)
+        .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(.tint.opacity(0.08), in: .rect(cornerRadius: 12))
+    }
+}
+
+/// 1つの問題とその防ぎ方を、上下に並べたカード
+private struct PracticeCardView: View {
+    let card: PracticeCard
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(Array(card.items.enumerated()), id: \.offset) { index, item in
+                itemView(item, isTitle: index == 0)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 9)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(item.role == .solution ? Color.green.opacity(0.13) : .clear)
+                    .accessibilityElement(children: .combine)
+            }
+        }
+        .background(StageBackground())
+        .clipShape(.rect(cornerRadius: 10))
+        .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(Color.primary.opacity(0.15)) }
+    }
+
+    private func itemView(_ item: PracticeCard.Item, isTitle: Bool) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            if let symbol = item.role.symbol {
+                Image(systemName: symbol.name)
+                    .foregroundStyle(symbol.color)
+                    .accessibilityLabel(item.label)
+            } else if !isTitle {
+                Text(item.label)
+                    .font(.caption.bold())
+                    .foregroundStyle(.secondary)
+            }
+            Text(item.text.highlightingCode())
+                .fontWeight(isTitle ? .semibold : .regular)
+                .lineSpacing(3)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+}
+
+extension PracticeCard.Role {
+    fileprivate var symbol: (name: String, color: Color)? {
+        switch self {
+        case .problem: ("exclamationmark.triangle.fill", .orange)
+        case .avoid: ("xmark.circle.fill", .red)
+        case .solution: ("checkmark.circle.fill", .green)
+        case .other: nil
+        }
+    }
+}
+
+/// 順に行う手順。番号を縦の線でつなぐ
+private struct StepListView: View {
+    let items: [AttributedString]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(Array(items.enumerated()), id: \.offset) { index, item in
+                HStack(alignment: .top, spacing: 10) {
+                    Text("\(index + 1)")
+                        .font(.caption.bold().monospacedDigit())
+                        .foregroundStyle(.white)
+                        .frame(width: 24, height: 24)
+                        .background(.tint, in: .circle)
+                    BodyText(item)
+                        .padding(.top, 1)
+                        .padding(.bottom, index == items.count - 1 ? 0 : 14)
+                }
+                .background(alignment: .topLeading) {
+                    if index < items.count - 1 {
+                        Rectangle().fill(.tint.opacity(0.35)).frame(width: 2).padding(.leading, 11)
+                    }
+                }
+                .accessibilityElement(children: .combine)
+            }
+        }
     }
 }
