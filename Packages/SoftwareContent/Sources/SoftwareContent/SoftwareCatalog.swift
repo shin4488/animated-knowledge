@@ -15,6 +15,7 @@ public enum SoftwareCatalog {
             try topic("auth", symbolName: "person.badge.key", scenes: AuthScenes.all),
             try topic("sql-injection", symbolName: "character.cursor.ibeam", scenes: SQLInjectionScenes.all),
             try topic("xss", symbolName: "chevron.left.forwardslash.chevron.right", scenes: XSSScenes.all),
+            try topic("ssrf", symbolName: "server.rack", scenes: SSRFScenes.all),
             try topic("web-security", symbolName: "shield.lefthalf.filled", scenes: WebSecurityScenes.all),
             try topic("async-js", symbolName: "timer", scenes: AsyncJSScenes.all),
             try topic("database-index", symbolName: "list.number", scenes: DatabaseIndexScenes.all),
