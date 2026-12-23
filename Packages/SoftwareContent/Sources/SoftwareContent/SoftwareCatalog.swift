@@ -20,6 +20,7 @@ public enum SoftwareCatalog {
             try topic("csrf", symbolName: "person.fill.questionmark", scenes: CSRFScenes.all),
             try topic("ssrf", symbolName: "server.rack", scenes: SSRFScenes.all),
             try topic("async-js", symbolName: "timer", scenes: AsyncJSScenes.all),
+            try topic("react-rendering", symbolName: "square.stack.3d.up", scenes: ReactRenderingScenes.all),
             try topic("database-index", symbolName: "list.number", scenes: DatabaseIndexScenes.all),
             try topic("transaction", symbolName: "cylinder.split.1x2", scenes: TransactionScenes.all),
             try topic("cache", symbolName: "memorychip", scenes: CacheScenes.all),
