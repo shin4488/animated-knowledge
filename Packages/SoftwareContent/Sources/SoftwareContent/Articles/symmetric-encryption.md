@@ -13,7 +13,7 @@
 | 暗号化する場所 | 防げること | 防げないこと |
 | --- | --- | --- |
 | ディスク（[RDSの暗号化](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Overview.Encryption.html)など） | ディスクやスナップショットの持ち出し | SQLを実行できる人による閲覧 |
-| アプリで、列ごと | SQLを実行できる人や、書き出したファイルからの閲覧 | アプリの乗っ取り |
+| アプリで、列ごと | SQLを実行できる人や、書き出したファイルを見た人による閲覧 | アプリの乗っ取り |
 
 ネットワークを通る間の暗号化は、[TLS](topic:tls)が受け持ちます。
 
@@ -99,7 +99,7 @@ Pythonの[cryptography](https://cryptography.io/en/latest/hazmat/primitives/aead
 
 ## 保存する形
 
-![暗号文とタグ、ノンス、鍵のバージョンを順に並べ、13バイトの電話番号が42バイトになることを示した図](scene:aes-format)
+![暗号文とタグ、ノンス、鍵の番号を順に並べ、13バイトの電話番号が42バイトになることを示した図](scene:aes-format)
 
 データベースには、バイト列の型（PostgreSQLなら `bytea`）で保存します。文字列型の列に入れるなら、Base64に変えます。長さは、約1.3倍になります。
 
