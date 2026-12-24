@@ -4,7 +4,7 @@ URLを受け取る機能を使って、攻撃者が選んだ接続先へ、サ�
 
 ## 利用者の代わりに、サーバーが接続する
 
-外から届かないサーバーにも、アプリからは届きます。攻撃者は、アプリに代わりに接続させます。
+外から届かないサーバーにも、アプリからは届きます。攻撃者は、アプリを使って代わりに接続させます。
 
 ![外からは接続できない社内の管理画面に、URLを受け取ったアプリが代わりに接続し、その内容が利用者に返ることを示した図](scene:ssrf-flow)
 
@@ -77,17 +77,17 @@ IPアドレスを確かめても、確認と接続の間に、ずれが残るこ
 
 ![1回目の名前解決で外部のIPを確かめた後、接続のための2回目で内部のIPが返り、内部のサーバーにつながることと、1回だけ調べて確かめたIPに接続する方法を、順に示した図](scene:ssrf-rebinding)
 
-DNSの応答には、保存してよい時間（TTL）があります。攻撃者が[自分のDNS](topic:dns)でこれを短くすると、続けて調べた2回の答えを変えられます。この攻撃を、DNSリバインディングと呼びます。
+DNSの応答には、保存してよい時間（TTL）があります。攻撃者が[自分のDNS](topic:dns)でこれを短くすると、アプリが続けて2回名前解決したときの応答を変えられます。この攻撃を、DNSリバインディングと呼びます。
 
-![外部のサーバーが内部のURLへの302を返し、自動で移動するライブラリが内部に接続することと、自動の移動を止めて移動先も確かめる方法を示した図](scene:ssrf-redirect)
+![外部のサーバーが内部のURLへの302を返し、自動でリダイレクトするライブラリが内部に接続することと、自動リダイレクトを止めて移動先も確かめる方法を示した図](scene:ssrf-redirect)
 
-Pythonの `urllib` と `requests`、Node.jsの `fetch` は、初期設定で移動先へ進みます。
+Pythonの `urllib` と `requests`、Node.jsの `fetch` は、初期設定でリダイレクト先へ自動で進みます。
 
 ### 確認の順番
 
-![方式とポート、名前解決、IPの範囲、接続、応答の順に確かめ、file、内部のIP、内部への302が、それぞれどこで止まるかを示した図](scene:ssrf-checks)
+![スキームとポート、名前解決、IPの範囲、接続、応答の順に確かめ、file、内部のIP、内部への302が、それぞれどこで止まるかを示した図](scene:ssrf-checks)
 
-次は、図の2から4を行う関数です。方式とポート、応答は、呼び出す側で確かめます。
+次は、図の2から4を行う関数です。スキームとポート、応答は、呼び出す側で確かめます。
 
 ```python
 import ipaddress, socket, ssl
@@ -108,14 +108,14 @@ def open_checked(host):
 
 返った接続を、`http.client` の `HTTPSConnection` の `sock` に入れて使うと、名前は調べ直されません。
 
-IPアドレスに接続しても、`server_hostname` に元の名前を渡せば、[証明書](topic:tls)は元の名前で確かめられます。
+IPアドレスに接続しても、`server_hostname` に元のホスト名を渡せば、[証明書](topic:tls)は元のホスト名で確かめられます。
 
 IPv4だけを使うのは、IPv6には、内部のIPv4アドレスを含む書き方があるためです。Python 3.13で試すと、10.0.3.8を含む `64:ff9b::a00:308` でも、`is_global` は真でした。
 
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
 > | Node.jsの `lookup` で確かめているのに、`127.0.0.1` に接続する | URLのホスト名がIPアドレスだと、`lookup` は呼ばれない | ホスト名がIPアドレスのときは、その値を先に確かめる |
-> | 接続に失敗した後、別のIPアドレスでつながる | 1つの名前に複数のIPアドレスがあり、2つ目を確かめていない | 接続する直前に、毎回確かめる。Goでは、[`net.Dialer` の `Control`](https://pkg.go.dev/net#Dialer) で行える |
+> | 接続に失敗した後、別のIPアドレスでつながる | 1つのホスト名に複数のIPアドレスがあり、2つ目を確かめていない | 接続する直前に、毎回確かめる。Goでは、[`net.Dialer` の `Control`](https://pkg.go.dev/net#Dialer) で行える |
 
 ## ネットワークでも止める
 
@@ -125,7 +125,7 @@ IPv4だけを使うのは、IPv6には、内部のIPv4アドレスを含む書�
 
 ### メタデータを守る
 
-![IMDSv1ではGETだけで認証情報が返り、IMDSv2だけを許可すると401で断られ、URLしか変えられない攻撃ではPUTを送れないことを示した図](scene:ssrf-metadata)
+![IMDSv1ではGETだけで認証情報が返り、IMDSv2だけを許可するとトークンのないGETが401で断られ、URLしか変えられない攻撃ではPUTを送れないことを示した図](scene:ssrf-metadata)
 
 設定は、EC2の[メタデータのオプション](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/configuring-IMDS-existing-instances.html)で変えます。Google CloudとAzureも、専用のヘッダー（[`Metadata-Flavor`](https://cloud.google.com/compute/docs/metadata/querying-metadata)、[`Metadata`](https://learn.microsoft.com/en-us/azure/virtual-machines/instance-metadata-service)）がないリクエストには答えません。
 
@@ -154,7 +154,7 @@ IPv4だけを使うのは、IPv6には、内部のIPv4アドレスを含む書�
 > git grep -nE "requests\.|urlopen|httpx|fetch\(|axios|http\.Get"
 > ```
 >
-> `connected` は、接続しようとしたIPアドレスを記録して例外を投げる関数に、`create_connection` を置き換えます。`answers` は、名前を調べるたびに、渡した値を順に返します。
+> `connected` は、`create_connection` を置き換えて、接続しようとしたIPアドレスを記録し `Connected` 例外を投げた結果の配列です。`answers` は、名前を調べるたびに、渡した値を順に返します。
 >
 > ```python
 > def test_内部を指す名前には接続しない(

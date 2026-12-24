@@ -121,13 +121,13 @@ enum SSRFScenes {
     private static let host = MessageDiagram(
         messages: [
             .init(title: "URLの例1", parts: [
-                .init(name: "方式", lines: ["https://"], color: .gray),
+                .init(name: "スキーム", lines: ["https://"], color: .gray),
                 .init(name: "ユーザー名", lines: ["img.example.com@"], color: .orange),
                 .init(name: "ホスト名", lines: ["evil.example"], color: .red),
                 .init(name: "パス", lines: ["/a.png"], color: .gray),
             ]),
             .init(title: "URLの例2", parts: [
-                .init(name: "方式", lines: ["https://"], color: .gray),
+                .init(name: "スキーム", lines: ["https://"], color: .gray),
                 .init(name: "ホスト名", lines: ["img.example.com.evil.example"], color: .red),
                 .init(name: "パス", lines: ["/a.png"], color: .gray),
             ]),
@@ -204,11 +204,11 @@ enum SSRFScenes {
                 .message(from: 0, to: 1, "GET /go", tone: .request),
                 .message(from: 1, to: 0, "302", detail: "→ 10.0.3.8", tone: .failure),
             ]),
-            .init(caption: "移動先へ自動で進むライブラリでは、移動先を確かめないまま、内部のサーバーに接続します。", events: [
+            .init(caption: "リダイレクト先へ自動で進むライブラリでは、移動先を確かめないまま、内部のサーバーに接続します。", events: [
                 .message(from: 0, to: 2, "GET /users", tone: .failure),
                 .message(from: 2, to: 0, "社内の情報", tone: .failure),
             ]),
-            .init(caption: "自動の移動を止めます。移動が必要な機能では、移動先のURLも、最初のURLと同じ確認を通してから接続します。", events: [
+            .init(caption: "自動リダイレクトを止めます。移動が必要な機能では、リダイレクト先のURLも、最初のURLと同じ確認を通してから接続します。", events: [
                 .message(from: 0, to: 1, "GET /go", tone: .request),
                 .message(from: 1, to: 0, "302", detail: "→ 10.0.3.8", tone: .failure),
                 .note(at: 0, "移動先も、最初から確かめる", tone: .response),
@@ -217,7 +217,7 @@ enum SSRFScenes {
     )
 
     private static let checks: BlockDiagram = {
-        let names = ["1 方式とポート", "2 名前を1回調べる", "3 外部のIPか", "4 そのIPに接続", "5 200の応答か"]
+        let names = ["1 スキームとポート", "2 名前を1回調べる", "3 外部のIPか", "4 そのIPに接続", "5 200の応答か"]
         let ids = names.indices.map { "check\($0)" }
         let links = names.indices.dropFirst().map { BlockDiagram.Event.link(from: "check\($0 - 1)", to: "check\($0)", .request) }
         /// 1から順に通り、`index` で止まる例
@@ -236,7 +236,7 @@ enum SSRFScenes {
             steps: [
                 .init(caption: "ふつうの画像のURLは、上から順に、5つの段階を通ります。名前を調べるのは2だけで、4では調べ直しません。", events:
                     [.text("url", "https://img.example.com/a.png"), .link(from: "url", to: ids[0], .request)] + links + [.mark(ids, .response)], secondsPerEvent: 0.45),
-                .init(caption: "1では、サーバーのファイルを指すfileなど、使わない方式を断ります。", events: stop(at: 0, url: "file:///etc/passwd", "file は使わない"), startsNewPage: true),
+                .init(caption: "1では、サーバーのファイルを指すfileなど、使わないスキームを断ります。", events: stop(at: 0, url: "file:///etc/passwd", "file は使わない"), startsNewPage: true),
                 .init(caption: "3では、整数で書いたIPアドレスも、内部を指すドメイン名も、変換した後の同じ値で断れます。", events: stop(at: 2, url: "https://167772936/users", "10.0.3.8 は内部"), startsNewPage: true),
                 .init(caption: "5では、内部へ移動させる302を、移動せずに失敗として扱います。", events: stop(at: 4, url: "https://moved.example.net/go", "302 → 10.0.3.8"), startsNewPage: true),
             ]

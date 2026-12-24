@@ -47,7 +47,7 @@ enum AsyncJSScenes {
         ],
         steps: [
             .init(caption: "コードを動かすスレッドは1つです。応答を待つ間もスレッドを止めると、クリックに反応できません。", group: 0, until: 88, motion: 3),
-            .init(caption: "非同期処理では、通信を頼んだら、応答を待たずに次へ進みます。空いた時間に、クリックの処理が動きます。", group: 1, until: 50, motion: 2),
+            .init(caption: "非同期処理では、通信を始めたら、応答を待たずに次へ進みます。空いた時間に、クリックの処理が動きます。", group: 1, until: 50, motion: 2),
             .init(caption: "応答が届いたら、続きのコードを動かします。待つ時間は同じでも、その間に画面が止まりません。", group: 1, until: 88, motion: 2),
         ],
         end: 90,
@@ -65,17 +65,17 @@ enum AsyncJSScenes {
             ],
             laneNames: ["実行中", "マイクロタスク", "タスク"],
             steps: [
-                .init(caption: "上から順に動き、Aを出力します。setTimeoutは0ミリ秒でも、Bの処理をタスクの列に入れるだけで、すぐには動かしません。", frames: [
+                .init(caption: "上から順に動き、Aを出力します。setTimeoutは0ミリ秒でも、Bの処理をタスクの待ち行列に入れるだけで、すぐには動かしません。", frames: [
                     .init(line: 0, lanes: [[logA], [], []], output: "A"),
                     .init(line: 1, lanes: [["setTimeout"], [], []]),
                     .init(line: 1, lanes: [["setTimeout"], [], [logB]]),
                 ]),
-                .init(caption: "Promiseのthenに渡した処理は、マイクロタスクの列に入ります。先に最後の行が動き、Dを出力します。", frames: [
+                .init(caption: "Promiseのthenに渡した処理は、マイクロタスクの待ち行列に入ります。先に最後の行が動き、Dを出力します。", frames: [
                     .init(line: 2, lanes: [["then"], [], [logB]]),
                     .init(line: 2, lanes: [["then"], [logC], [logB]]),
                     .init(line: 3, lanes: [[logD], [logC], [logB]], output: "D"),
                 ]),
-                .init(caption: "動いているコードがなくなると、まずマイクロタスクを、列が空になるまで動かします。Cが出力されます。", frames: [
+                .init(caption: "動いているコードがなくなると、まずマイクロタスクを、待ち行列が空になるまで動かします。Cが出力されます。", frames: [
                     .init(lanes: [[], [logC], [logB]]),
                     .init(line: 2, lanes: [[logC], [], [logB]], output: "C"),
                 ]),
@@ -108,7 +108,7 @@ enum AsyncJSScenes {
                 .init(line: 2, lanes: [[], ["load"], []]),
                 .init(line: 6, lanes: [["log(\"2\")"], ["load"], []], output: "2"),
             ]),
-            .init(caption: "応答が届くと、loadの続きがマイクロタスクの列に入ります。ほかに動いているコードがなければ、続きが動きます。", frames: [
+            .init(caption: "応答が届くと、loadの続きがマイクロタスクの待ち行列に入ります。ほかに動いているコードがなければ、続きが動きます。", frames: [
                 .init(lanes: [[], ["load"], []]),
                 .init(lanes: [[], [], ["load"]]),
                 .init(line: 3, lanes: [["load"], [], []], output: "3"),
@@ -178,7 +178,7 @@ enum AsyncJSScenes {
     private static let blockedServer = TimelineDiagram(
         groups: [
             .init(title: "pbkdf2Sync で計算する", lanes: [
-                .init(name: "重い処理", segments: [.init(start: 0, end: 220, label: "コードのスレッドで計算", color: busy)]),
+                .init(name: "重い処理", segments: [.init(start: 0, end: 220, label: "同じスレッドで計算", color: busy)]),
                 .init(name: "軽い処理", segments: [
                     .init(start: 20, end: 220, label: "待たされる", color: DiagramTone.waiting.color, style: .waiting),
                     .init(start: 220, end: 232, color: handled),

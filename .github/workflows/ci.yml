@@ -36,7 +36,7 @@ jobs:
       - name: SoftwareContent のテスト
         if: ${{ !cancelled() }}
         run: swift test --package-path Packages/SoftwareContent
-      # 広告などの依存パッケージは大きく、配布元の応答が遅いと取得が時間切れになる。取得したものを保存し、版が変わったときだけダウンロードする
+      # 広告などの依存パッケージは大きく、配布元の応答が遅いと取得が時間切れになる。取得したものを保存し、バージョンが変わったときだけダウンロードする
       - name: 依存パッケージのキャッシュ
         if: ${{ !cancelled() }}
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0

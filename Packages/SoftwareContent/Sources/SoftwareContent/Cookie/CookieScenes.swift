@@ -237,7 +237,7 @@ enum CookieScenes {
                 .init(title: "延ばすたびにSet-Cookie", lanes: [
                     operations, session,
                     .init(name: "Cookie", segments: [.init(start: 0, end: 60, label: "一緒に延びる", color: alive)]),
-                ], result: "使う間は切れない"),
+                ], result: "使っている間は切れない"),
             ],
             steps: [
                 .init(caption: "Cookieとセッションの期限は、どちらも30分です。操作のたびに、サーバー側のセッションは延びますが、Cookieの期限は延びません。", group: 0, until: 28, motion: 2.2),

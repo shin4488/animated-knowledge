@@ -265,7 +265,7 @@ enum CacheScenes {
                     .mark(["new"], .failure),
                     .text("result", "保存できない"), .mark(["result"], .failure),
                 ]),
-                .init(caption: "allkeys-lruは、しばらく使われていないキーから消します。期限のないセッションも対象になり、利用者がログアウトします。", events: [
+                .init(caption: "allkeys-lruは、しばらく使われていないキーから消します。期限のないセッションも対象になり、利用者のログインが切れます。", events: [
                     .text("policy", "allkeys-lru"), .mark(["policy"], .request),
                     .mark(["key0", "ttl0", "used0"], .failure),
                     .text("result", "session:8が消える"), .mark(["result"], .failure),

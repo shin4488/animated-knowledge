@@ -13,14 +13,14 @@
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
 > | 不具合の原因の変更だけを、取り消せない | 1つのコミットに、関係のない変更が混ざっている | 目的ごとに、コミットを分ける |
-> | どの変更で壊れたのか、分からない | 動いていた版との間に、多くのコミットがある | [`git bisect`](https://git-scm.com/docs/git-bisect) で半分ずつ試し、原因のコミットを見つける |
+> | どの変更で壊れたのか、分からない | 動いていた時点との間に、多くのコミットがある | [`git bisect`](https://git-scm.com/docs/git-bisect) で半分ずつ試し、原因のコミットを見つける |
 > | 後から読んでも、変えた理由が分からない | メッセージが「修正」だけになっている | 1行目に何をしたか、本文に理由を書く |
 
 ## 何が保存されるか
 
 コミットは、変更した箇所だけではなく、[その時点のすべてのファイル](https://git-scm.com/book/ja/v2/%E4%BD%BF%E3%81%84%E5%A7%8B%E3%82%81%E3%82%8B-Git%E3%81%AE%E5%9F%BA%E6%9C%AC)を記録します。
 
-![コミットA、B、Cが、それぞれすべてのファイルの版と、1つ前のコミットを親として記録することを示した図](scene:git-snapshot)
+![コミットA、B、Cが、それぞれその時点のすべてのファイルと、1つ前のコミットを親として記録することを示した図](scene:git-snapshot)
 
 コミットには、内容から計算した40桁のIDが付きます。中身は、次のコマンドで見られます。
 
@@ -61,7 +61,7 @@ git log --oneline --graph --all
 
 ![mainが進んでいなければ名前を動かすだけで済み、進んでいれば2つの親を持つコミットを作ることを示した図](scene:git-merge)
 
-rebaseは、自分のコミットを、相手の先に作り直します。
+rebaseは、自分のコミットを、取り込み先のブランチの先に作り直します。
 
 ![rebaseがCとDをmainの先にC′とD′として作り直し、別のIDのコミットになることを示した図](scene:git-rebase)
 
@@ -110,7 +110,7 @@ wait=60
 > | --- | --- | --- |
 > | どちらを残せばよいか、判断できない | 分かれる前の値が、見えていない | 上の設定を使う。[Git 2.35](https://github.blog/open-source/git/highlights-from-git-2-35/)から使える |
 > | 競合しなかったのに、動かない | 片方が関数の名前を変え、もう片方が古い名前で呼び出しを足した。別の場所なので、競合にならない | 合わせた後に、テストを実行する |
-> | rebaseで `--ours` を選ぶと、自分の変更が消えた | rebaseでは、[`--ours` と `--theirs` が入れ替わる](https://git-scm.com/docs/git-checkout)。mainの先に、自分のコミットを置くため | 名前ではなく、表示された中身を見て選ぶ |
+> | rebaseで `--ours` を選ぶと、自分の変更が消えた | rebaseでは、[`--ours` と `--theirs` が入れ替わる](https://git-scm.com/docs/git-checkout)。mainの先に、自分のコミットを置くため | オプション名だけで判断せず、表示された中身を見て選ぶ |
 > | 競合の記号が、残ったままになる | 消し忘れて、コミットした | コミットの前に、`git diff --staged --check` で探す |
 
 ## 取り消し方を選ぶ
@@ -127,9 +127,9 @@ wait=60
 | コミットを取り消す（共有前） | `git reset HEAD~1` |
 | コミットを取り消す（共有後） | `git revert ID` |
 
-`HEAD~1` は、今いるコミットの1つ前です。`git reset` は、[指定によって](https://git-scm.com/docs/git-reset)、編集中のファイルまで戻します。
+`HEAD~1` は、今いるコミットの1つ前です。`git reset` は、[オプションによって](https://git-scm.com/docs/git-reset)、編集中のファイルまで戻します。
 
-| 指定 | ステージ | 作業ツリー |
+| オプション | ステージ | 作業ツリー |
 | --- | --- | --- |
 | `--soft` | そのまま | そのまま |
 | なし（`--mixed`） | 戻す | そのまま |
@@ -139,7 +139,7 @@ wait=60
 > | --- | --- | --- |
 > | コミットしていない編集が消えた | `reset --hard` と `restore` は、作業ツリーを上書きする | 先にコミットするか、`git stash -u` で退避する |
 > | mainに、間違えてコミットした | 今いるブランチを、確かめていない | pushする前なら、`git branch 新しい名前` の後に、`git reset --keep HEAD~1` で戻す |
-> | mergeをrevertした後、もう一度mergeしても変更が入らない | 履歴では、[すでに取り込んだことになっている](https://github.com/git/git/blob/master/Documentation/howto/revert-a-faulty-merge.adoc) | 取り消したコミットを、さらにrevertする |
+> | mergeをrevertした後、もう一度mergeしても変更が入らない | 履歴では、[すでに取り込んだことになっている](https://github.com/git/git/blob/master/Documentation/howto/revert-a-faulty-merge.adoc) | revertで作った取り消しコミットを、さらにrevertする |
 
 ## 失敗から戻す
 
@@ -162,13 +162,13 @@ wait=60
 
 ## pushが拒否される理由
 
-pushは、相手のブランチを自分のコミットへ動かす操作です。相手のコミットが外れるときは、拒否されます。
+pushは、push先（リモート）のブランチを自分のコミットへ動かす操作です。push先のコミットが履歴から外れるときは、拒否されます。
 
 ![GitHubに同僚のコミットDがあるとpushが拒否され、Dを取り込んで自分のコミットを作り直すとpushできることを示した図](scene:git-push)
 
 ### 上書きが必要なとき
 
-![rebaseした後の上書きで、--forceは同僚の修正を消し、--force-with-leaseは相手が変わっていると拒否することを比べた図](scene:git-lease)
+![rebaseした後の上書きで、--forceは同僚の修正を消し、--force-with-leaseはpush先が変わっていると拒否することを比べた図](scene:git-lease)
 
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |

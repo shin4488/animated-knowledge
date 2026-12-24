@@ -48,7 +48,7 @@ enum JWTScenes {
         ],
         steps: [
             .init(caption: "JWTは、「.」で区切った3つの部分からなる文字列です。順に、ヘッダー、ペイロード、署名です。"),
-            .init(caption: "ヘッダーを戻すと、署名の方式（alg）、トークンの種類（typ）、使った鍵の名前（kid）が読めます。", part: 0, title: "ヘッダー", lines: [
+            .init(caption: "ヘッダーをBase64urlから戻すと、署名の方式（alg）、トークンの種類（typ）、使った鍵の名前（kid）が読めます。", part: 0, title: "ヘッダー", lines: [
                 #"{ "alg": "ES256","#,
                 #"  "typ": "at+jwt","#,
                 #"  "kid": "k1" }"#,

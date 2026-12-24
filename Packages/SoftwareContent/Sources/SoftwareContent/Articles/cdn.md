@@ -12,7 +12,7 @@
 
 拠点で返せば、オリジンに届くリクエストも減ります。
 
-![各地からの1,000件のリクエストが、CDNがなければすべてオリジンに届き、CDNがあれば拠点ごとの1件ずつ、合計3件になることを比べた図](scene:cdn-load)
+![各地からの1,000件のリクエストが、CDNがなければすべてオリジンに届き、CDNがあれば拠点ごとに1件ずつ、合計3件になることを比べた図](scene:cdn-load)
 
 | 応答 | 効果 |
 | --- | --- |
@@ -33,7 +33,7 @@ CDNを使うときは、[DNS](topic:dns)で、サイトのホスト名をCDNに�
 
 応答は、[リクエストが来た拠点](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/HowCloudFrontWorks.html)にだけ保存されます。拠点が多いほど、オリジンに届く件数も増えるため、間にもう1段のキャッシュを置くCDNがあります。
 
-![東京の拠点のミスで中間のキャッシュにも保存され、ロンドンと米国の拠点は中間から受け取るため、オリジンに届くのは1件になることを示した図](scene:cdn-tier)
+![東京の拠点にない（ミスの）ときに中間のキャッシュにも保存され、ロンドンと米国の拠点は中間から受け取るため、オリジンに届くのは1件になることを示した図](scene:cdn-tier)
 
 1か所にまとめるには、CloudFrontでは [Origin Shield](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/origin-shield.html)、Cloudflareでは [Tiered Cache](https://developers.cloudflare.com/cache/how-to/tiered-cache/) を有効にします。
 
@@ -91,7 +91,7 @@ CDNを使うときは、[DNS](topic:dns)で、サイトのホスト名をCDNに�
 > | 別の利用者の情報が表示される | CDNの設定で、ログイン後のパスまで保存の対象にしている | アプリで `private, no-store` を付け、CDNでもログイン後のパスを保存しない設定にする |
 > | トークンを付けて呼ぶAPIの応答が、別の利用者に返る | `public` や `s-maxage` を付けた。[認証付きの応答も、保存してよい](https://www.rfc-editor.org/rfc/rfc9111.html#section-3.5)という意味になる | 利用者ごとに違う応答には付けない |
 > | 別の利用者としてログインした状態になる | `Set-Cookie` を含む応答が保存された。CloudFrontは、Cookieを転送する設定だと[一緒に保存する](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Cookies.html) | Cookieを発行する応答は、保存しない |
-> | `/orders/a.css` を開かせて、内容を盗まれる | アプリは `/orders` と同じ内容を返し、CDNは[拡張子を見て保存した](https://developers.cloudflare.com/cache/cache-security/cache-deception-armor/) | 存在しないパスには、404を返す |
+> | `/orders/a.css` を開かされ、内容を盗まれる | アプリは `/orders` と同じ内容を返し、CDNは[拡張子を見て保存した](https://developers.cloudflare.com/cache/cache-security/cache-deception-armor/) | 存在しないパスには、404を返す |
 >
 > 起きてしまったら、次の順に対応します。
 >
@@ -115,7 +115,7 @@ CDNを使うときは、[DNS](topic:dns)で、サイトのホスト名をCDNに�
 > | --- | --- | --- |
 > | 削除したのに、古い内容に戻る | オリジンの更新が終わる前に削除し、古い内容がまた保存された | すべてのサーバーを更新した後に削除する |
 > | 一部のURLだけ、古いまま | クエリ文字列ごとに、別々に保存されている | CloudFrontでは [`/item*`](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/invalidation-specifying-objects.html) のように、まとめて指定する |
-> | デプロイの後、画面が崩れる | 保存された古いHTMLが、削除済みのCSSを読もうとした | 前の版のファイルも、しばらくオリジンに残す |
+> | デプロイの後、画面が崩れる | 保存された古いHTMLが、削除済みのCSSを読もうとした | 更新前のファイルも、しばらくオリジンに残す |
 
 ## オリジンへの集中を防ぐ
 
@@ -166,4 +166,4 @@ CDNを使うときは、[DNS](topic:dns)で、サイトのホスト名をCDNに�
 > | ミスのまま | `Cache-Control`、`Set-Cookie`、キーに入る値 |
 > | ヒットしたが、古い | オリジンの内容。新しければ、CDNから削除する |
 > | curlでは新しく、ブラウザでは古い | ブラウザに保存された応答 |
-> | 上のヘッダーが、何もない | DNSの向き先がCDNになっているか |
+> | 上のヘッダーが1つもない | DNSの向き先がCDNになっているか |

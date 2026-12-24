@@ -18,20 +18,20 @@ enum PublicKeyScenes {
     ]
 
     private static let why = SequenceDiagram(
-        participants: ["自分", "途中の人", "相手"],
+        participants: ["自分", "第三者", "相手"],
         steps: [
-            .init(caption: "共通鍵暗号では、相手にも同じ鍵が要ります。鍵を通信で送ると、途中で見た人も、データを読めます。", events: [
+            .init(caption: "共通鍵暗号では、相手にも同じ鍵が要ります。鍵を通信で送ると、途中で見た第三者も、データを読めます。", events: [
                 .message(from: 0, to: 2, "共通鍵", tone: .request),
-                .note(at: 1, "鍵を写す", tone: .failure),
+                .note(at: 1, "鍵をコピー", tone: .failure),
                 .message(from: 2, to: 0, "暗号文", tone: .response),
                 .note(at: 1, "読める", tone: .failure),
             ]),
             .init(caption: "公開鍵暗号では、組になる2つの鍵を作ります。送るのは公開鍵だけで、秘密鍵は手元から出しません。", events: [
                 .note(at: 0, "2つの鍵を作る"),
                 .message(from: 0, to: 2, "公開鍵", tone: .request),
-                .note(at: 1, "公開鍵を写す", tone: .waiting),
+                .note(at: 1, "公開鍵をコピー", tone: .waiting),
             ], startsNewPage: true),
-            .init(caption: "相手は、公開鍵で暗号化して返します。戻せるのは秘密鍵だけなので、途中の人には読めません。", events: [
+            .init(caption: "相手は、公開鍵で暗号化して返します。戻せるのは秘密鍵だけなので、途中で見た第三者には読めません。", events: [
                 .note(at: 2, "公開鍵で暗号化"),
                 .message(from: 2, to: 0, "暗号文", tone: .response),
                 .note(at: 1, "読めない", tone: .waiting),
@@ -71,7 +71,7 @@ enum PublicKeyScenes {
                 .text("result", "持ち主が作ったと分かる"),
                 .mark(["result"], .response),
             ], startsNewPage: true, secondsPerEvent: 0.6),
-            .init(caption: "隠すつもりで秘密鍵を使うと、公開鍵を持つ人の全員が元に戻せます。署名にも、内容を隠す働きはありません。", events: [
+            .init(caption: "隠すつもりで秘密鍵を使うと、公開鍵を持つ全員が元に戻せます。署名にも、内容を隠す働きはありません。", events: [
                 .text("title", "取り違え：秘密鍵で隠そうとする"),
                 .mark(["private"], .failure),
                 .text("privateWork", "変換する"),
@@ -166,24 +166,24 @@ enum PublicKeyScenes {
                 .text("rightShared", "共通の値 2"),
                 .mark(["rightShared"], .response),
             ], secondsPerEvent: 0.6),
-            .init(caption: "途中の人に見えるのは、23、5、8、19だけです。実際の大きさの数では、今のコンピューターで秘密の数を求められません。", events: [
+            .init(caption: "通信の途中で見えるのは、23、5、8、19だけです。実際の大きさの数では、今のコンピューターで秘密の数を求められません。", events: [
                 .mark(["leftSecret", "rightSecret", "leftShared", "rightShared"], .response),
                 .mark(["public", "leftSent", "rightSent", "leftReceived", "rightReceived"], .failure),
             ], secondsPerEvent: 1),
         ]
     )
 
-    /// 途中の人の秘密の数は 3。5^3 mod 23 = 10、自分とは 10^6 mod 23 = 6、相手とは 10^15 mod 23 = 5 を共有する
+    /// 攻撃者の秘密の数は 3。5^3 mod 23 = 10、自分とは 10^6 mod 23 = 6、相手とは 10^15 mod 23 = 5 を共有する
     private static let mitm = SequenceDiagram(
-        participants: ["自分", "途中の人", "相手"],
+        participants: ["自分", "攻撃者", "相手"],
         steps: [
-            .init(caption: "途中の人は、2人が送った数を止め、自分で作った10を、代わりに両方へ送ります。", events: [
+            .init(caption: "攻撃者は、2人が送った数を止め、自分で作った10を、代わりに両方へ送ります。", events: [
                 .message(from: 0, to: 1, "8", tone: .request),
                 .message(from: 1, to: 2, "10", detail: "8の代わり", tone: .failure),
                 .message(from: 2, to: 1, "19", tone: .request),
                 .message(from: 1, to: 0, "10", detail: "19の代わり", tone: .failure),
             ]),
-            .init(caption: "2人は、それぞれ途中の人と鍵を共有します。途中の人は、読んでから暗号化し直して渡すため、2人とも気付けません。", events: [
+            .init(caption: "2人は、それぞれ攻撃者と鍵を共有します。攻撃者は、読んでから暗号化し直して渡すため、2人とも気付けません。", events: [
                 .note(at: 0, "共通の値 6"),
                 .note(at: 2, "共通の値 5"),
                 .note(at: 1, "6と5の両方を持つ", tone: .failure),
@@ -249,12 +249,12 @@ enum PublicKeyScenes {
     private static let replay = SequenceDiagram(
         participants: ["決済サービス", "第三者", "自分のAPI"],
         steps: [
-            .init(caption: "決済サービスが、入金の通知に署名を付けて送ります。第三者は、ログなどから、この通知の写しを手に入れました。", events: [
+            .init(caption: "決済サービスが、入金の通知に署名を付けて送ります。第三者は、ログなどから、この通知のコピーを手に入れました。", events: [
                 .message(from: 0, to: 2, "番号7：入金100円", detail: "＋署名", tone: .request),
                 .note(at: 2, "検証に成功\n残高 +100円", tone: .response),
-                .note(at: 1, "写しを手に入れる", tone: .failure),
+                .note(at: 1, "コピーを入手", tone: .failure),
             ]),
-            .init(caption: "写しをそのまま送ると、内容も署名も同じなので、検証は成功します。何度でも、残高が増えます。", events: [
+            .init(caption: "コピーをそのまま送ると、内容も署名も同じなので、検証は成功します。何度でも、残高が増えます。", events: [
                 .message(from: 1, to: 2, "同じ通知", detail: "＋同じ署名", tone: .failure),
                 .note(at: 2, "検証に成功\n残高 +100円", tone: .failure),
             ]),
@@ -283,7 +283,7 @@ enum PublicKeyScenes {
     private static let ssh = SequenceDiagram(
         participants: ["手元のPC", "サーバー"],
         steps: [
-            .init(caption: "先に、手元がサーバーを確かめます。サーバーの署名を、known_hostsに記録した公開鍵で検証します。", events: [
+            .init(caption: "先に、手元のPCがサーバーを確かめます。サーバーの署名を、known_hostsに記録した公開鍵で検証します。", events: [
                 .message(from: 0, to: 1, "接続する", tone: .request),
                 .message(from: 1, to: 0, "サーバーの公開鍵", detail: "＋サーバーの署名", tone: .response),
                 .note(at: 0, "known_hostsと一致", tone: .response),
@@ -305,7 +305,7 @@ enum PublicKeyScenes {
     private static let harvest = TimelineDiagram(
         groups: [
             .init(title: "鍵交換：今日の通信の内容", lanes: [
-                .init(name: "盗む人", segments: [
+                .init(name: "攻撃者", segments: [
                     .init(start: 0, end: 1.6, label: "記録", color: .orange),
                     .init(start: 1.6, end: 6, label: "保存しておく", color: .gray, style: .waiting),
                     .init(start: 6, end: 10, label: "解読できる", color: .red),

@@ -81,7 +81,7 @@ enum CDNScenes {
                 .note(at: 2, "保存する"),
                 .message(from: 2, to: 0, "200 OK", tone: .response),
             ]),
-            .init(caption: "次に同じページを求められたら、保存した応答を返します。これをヒットと呼びます。オリジンには届きません。", events: [
+            .init(caption: "次に同じページへのリクエストが来たら、保存した応答を返します。これをヒットと呼びます。オリジンには届きません。", events: [
                 .message(from: 0, to: 2, "GET /top", tone: .request),
                 .note(at: 2, "ある（ヒット）", tone: .response),
                 .message(from: 2, to: 0, "200 OK", tone: .response),
@@ -182,7 +182,7 @@ enum CDNScenes {
             } + [.init(id: "note", text: "", x: 0, width: 1, y: 156, style: .label)],
             steps: [
                 page(
-                    "キー：パスと、クエリ文字列のすべて", keys: urls, results: [("ミス", .waiting), ("ミス", .waiting), ("ミス", .waiting)],
+                    "キー：パスとすべてのクエリ文字列", keys: urls, results: [("ミス", .waiting), ("ミス", .waiting), ("ミス", .waiting)],
                     note: "同じ日本語のページを、2回取り寄せる", tone: .note,
                     caption: "utm は、どの広告から来たかを記録する値で、ページの内容を変えません。キーに入れると、同じページでも別のものとして扱われます。"
                 ),
@@ -338,7 +338,7 @@ enum CDNScenes {
             .init(caption: "オリジンが、300秒まで保存してよいと指定した応答です。", message: 0, parts: [0]),
             .init(caption: "Ageは、オリジンが応答を作るか、変更がないと確認してからの秒数です。この行があれば、途中のキャッシュから返されています。", message: 0, parts: [1]),
             .init(caption: "Cache-Statusは、キャッシュが処理の結果を書くヘッダーです。hitは保存した応答を返したこと、ttlは期限までの残りの秒数を示します。", message: 0, parts: [2]),
-            .init(caption: "fwdは、オリジンの側へ転送した理由です。uri-missなら、このURLの応答が保存されていませんでした。", message: 1, parts: [0]),
+            .init(caption: "fwdは、オリジン側へ転送した理由です。uri-missなら、このURLの応答が保存されていませんでした。", message: 1, parts: [0]),
         ]
     )
 }

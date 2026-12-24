@@ -216,7 +216,7 @@ enum AIAgentScenes {
                 .message(from: 0, to: 1, "date: \"昨日\"", detail: "find_orders", tone: .request),
                 .message(from: 1, to: 0, "失敗", tone: .failure),
             ], secondsPerEvent: 0.7),
-            .init(caption: "何が違い、どう直せばよいかを返します。失敗も結果の1つとしてモデルに渡すと、次の呼び出しを直せます。", events: [
+            .init(caption: "何が誤りで、どう直せばよいかを返します。失敗も結果の1つとしてモデルに渡すと、次の呼び出しを直せます。", events: [
                 .message(from: 0, to: 1, "date: \"昨日\"", detail: "find_orders", tone: .request),
                 .message(from: 1, to: 0, "2026-12-25 の形で指定", tone: .note),
                 .message(from: 0, to: 1, "date: \"2026-12-24\"", detail: "find_orders", tone: .request),
@@ -323,7 +323,7 @@ enum AIAgentScenes {
     private static let mcp = SequenceDiagram(
         participants: ["モデル", "アプリ", "MCPサーバー"],
         steps: [
-            .init(caption: "アプリが、使えるツールの一覧をMCPサーバーに求めます。名前、説明、引数の形が、決まった形式で返ります。", events: [
+            .init(caption: "アプリが、使えるツールの一覧をMCPサーバーに問い合わせます。名前、説明、引数の形が、決まった形式で返ります。", events: [
                 .message(from: 1, to: 2, "tools/list", tone: .request),
                 .message(from: 2, to: 1, "ツールの一覧", tone: .response),
             ]),
@@ -341,7 +341,7 @@ enum AIAgentScenes {
     )
 
     private static let evaluation: BlockDiagram = {
-        let tasks = ["配送の遅れ", "返品の期限", "ない注文番号"]
+        let tasks = ["配送の遅れ", "返品の期限", "存在しない注文"]
         let before = [[1, 1, 1, 1, 1], [1, 0, 1, 1, 0], [0, 0, 1, 0, 0]]
         let after = [[1, 1, 0, 1, 1], [1, 1, 1, 1, 1], [1, 1, 1, 1, 1]]
         func id(_ kind: String, _ row: Int, _ column: Int = 0) -> String { "\(kind)\(row)-\(column)" }

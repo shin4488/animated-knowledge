@@ -35,7 +35,7 @@ enum AuthScenes {
                 .text("result", "401"),
                 .mark(["result"], .failure),
             ], secondsPerEvent: 0.5),
-            .init(caption: "認証だけを作った場合です。ログインした利用者42が、URLの番号を他人の注文1002に変えると、そのまま表示されます。", events: [
+            .init(caption: "認証だけを行った場合です。ログインした利用者42が、URLの番号を他人の注文1002に変えると、そのまま表示されます。", events: [
                 .text("requestNote", "利用者42のCookie"),
                 .link(from: "request", to: "authentication", .request),
                 .text("authenticationNote", "利用者42"),
@@ -256,7 +256,7 @@ enum AuthScenes {
                 .message(from: 0, to: 2, "GET /authorize", detail: "state=x7f", tone: .request),
                 .note(at: 2, "本人を確認"),
             ]),
-            .init(caption: "確認が終わると、認可コードを付けて、登録済みのURLへ戻します。アプリは、stateが最初に作った値と同じことを確かめます。", events: [
+            .init(caption: "確認が終わると、認可サーバーは認可コードを付けて、登録済みのURLへ戻します。アプリは、stateが最初に作った値と同じであることを確かめます。", events: [
                 .message(from: 2, to: 0, "302", detail: "code=Splx&state=x7f", tone: .response),
                 .message(from: 0, to: 1, "/callback", detail: "code, state", tone: .request),
                 .note(at: 1, "stateが一致", tone: .response),

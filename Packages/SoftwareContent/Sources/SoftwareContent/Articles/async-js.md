@@ -8,7 +8,7 @@ JavaScriptのコードは、ふつう1つのスレッドで、1つずつ動き�
 
 ![応答が届くまでコードが止まるとクリックに反応できず、待つ間にほかの処理を進めるとすぐに反応できることを比べた図](scene:async-benefit)
 
-応答を待つのは、コードを動かすスレッドの外側です。コードは、[待つ間も止まりません](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Execution_model#never_blocking)。代わりに、コードが書いた順には動かなくなり、次の不具合が起きます。
+応答を待つ処理は、コードを動かすスレッドの外側で行われます。そのため、スレッドは[応答を待つ間も止まりません](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Execution_model#never_blocking)。代わりに、コードが書いた順には動かなくなり、次の不具合が起きます。
 
 | 不具合 | 原因 | 直し方 |
 | --- | --- | --- |
@@ -20,14 +20,14 @@ JavaScriptのコードは、ふつう1つのスレッドで、1つずつ動き�
 
 ## 実行の順番
 
-呼び出し中の関数の積み重ねを、コールスタックと呼びます。これが空になると、2つの列から次の処理を取り出します。図の `log` は、`console.log` です。
+呼び出し中の関数の積み重ねを、コールスタックと呼びます。これが空になると、2つの待ち行列（キュー）から次の処理を取り出します。図の `log` は、`console.log` です。
 
-![log A、setTimeout、Promiseのthen、log Dを順に実行すると、A、D、C、Bの順に出力されることを、タスクとマイクロタスクの列の動きで示した図](scene:async-order)
+![log A、setTimeout、Promiseのthen、log Dを順に実行すると、A、D、C、Bの順に出力されることを、タスクとマイクロタスクの待ち行列の動きで示した図](scene:async-order)
 
 | 順 | 動くもの | 例 |
 | --- | --- | --- |
 | 1 | 今のコードを、最後まで | 関数の呼び出し |
-| 2 | マイクロタスクを、[列が空になるまで](https://developer.mozilla.org/en-US/docs/Web/API/HTML_DOM_API/Microtask_guide/In_depth) | `then`、`await` の続き |
+| 2 | マイクロタスクを、[待ち行列が空になるまで](https://developer.mozilla.org/en-US/docs/Web/API/HTML_DOM_API/Microtask_guide/In_depth) | `then`、`await` の続き |
 | 3 | タスクを1つ。終わったら2に戻る | `setTimeout`、クリック |
 
 動いている途中のコードに、別の処理が[割り込むことはありません](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Execution_model#run-to-completion)。
@@ -35,7 +35,7 @@ JavaScriptのコードは、ふつう1つのスレッドで、1つずつ動き�
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
 > | `setTimeout(f, 0)` の `f` が、すぐに動かない | 今のコードとマイクロタスクが、先に動く | 時間ではなく、`await` で前の処理の完了を待つ |
-> | 環境によって、動く順番が変わる | 別々の列や、別々の通信の順番に頼っている | 順番が必要な処理は、`await` でつなぐ |
+> | 環境によって、動く順番が変わる | 別々の待ち行列や、別々の通信の順番に頼っている | 順番が必要な処理は、`await` でつなぐ |
 
 ## await で中断する
 
@@ -49,7 +49,7 @@ JavaScriptのコードは、ふつう1つのスレッドで、1つずつ動き�
 > | --- | --- | --- |
 > | 画面に `[object Promise]` と出る | `await` を付けずに、Promiseをそのまま使った | 値を使う前に `await` を付ける |
 > | 全件の保存が終わる前に、「完了」と出る | [`forEach` は、Promiseを待たない](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/forEach) | `for...of` の中で `await` する |
-> | `if (isAdmin())` が、常に真になる | `async` の関数が返すPromiseは、真と判定される | `if (await isAdmin())` と書く |
+> | `if (isAdmin())` が、常に真になる | `async` 関数が返すPromiseは、真と判定される | `if (await isAdmin())` と書く |
 
 ## 待つ間に、状態が変わる
 
@@ -119,7 +119,7 @@ const [user, orders, news] = await Promise.all([
 
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
-> | `catch` があるのに、Node.jsのプロセスが終わる | 2つを先に始めて順に `await` すると、1つ目を待つ間の失敗を受け取れない | 始めたものは、すぐに `Promise.all` へ渡す |
+> | `catch` があるのに、Node.jsのプロセスが終わる | 2つを先に始めて順に `await` すると、1つ目を待つ間に起きた2つ目の失敗を受け取れない | 始めたものは、すぐに `Promise.all` へ渡す |
 
 ### 同時に送る数を制限する
 
@@ -201,7 +201,7 @@ async function search(word) {
 > | 別の画面に移った後に、前の画面の結果が出る | 前の画面の通信が、残っている | 画面を閉じるときに `abort()` を呼ぶ |
 > | 応答が来ないまま、待ち続ける | 待つ時間の上限がない | [`AbortSignal.timeout`](https://developer.mozilla.org/en-US/docs/Web/API/AbortSignal/timeout_static) で上限を決める。取り消しと併用するなら、`AbortSignal.any` でまとめる |
 > | 取り消せない処理の結果で、上書きされる | `signal` を受け取らない関数を使っている | 始めた順に番号を付け、最新の番号でなければ捨てる |
-> | 取り消した登録が、保存されている | 取り消せるのは、応答を待つことだけ | 結果をサーバーに問い合わせてから、やり直す |
+> | 通信を取り消したのに、サーバー側では登録されている | 取り消せるのは、応答を待つことだけ | 結果をサーバーに問い合わせてから、やり直す |
 
 ## ブラウザとNode.jsの違い
 
@@ -213,11 +213,11 @@ async function search(word) {
 | 画面の更新 | タスクの合間に行う | ない |
 | 受け取られなかった失敗 | コンソールに出る | プロセスが終わる |
 | 重い計算を移す先 | Web Worker | `worker_threads` |
-| Node.jsだけの列 | なし | [`process.nextTick`](https://nodejs.org/en/learn/asynchronous-work/event-loop-timers-and-nexttick) |
+| Node.jsだけの待ち行列 | なし | [`process.nextTick`](https://nodejs.org/en/learn/asynchronous-work/event-loop-timers-and-nexttick) |
 
 > 原因の分からない不具合は、次の順に調べます。
 >
 > 1. コンソールかサーバーのログで、受け取られなかった失敗を探します。
-> 2. `async` の関数を呼ぶ行のすべてに、`await` か `catch` があるかを見ます。
-> 3. 開発者ツールの「ネットワーク」で、送った順と届いた順を比べます。
+> 2. `async` 関数を呼ぶ行のすべてに、`await` か `catch` があるかを見ます。
+> 3. 開発者ツールの「ネットワーク」タブで、送った順と届いた順を比べます。
 > 4. 「パフォーマンス」で記録し、長く続くタスクを探します。

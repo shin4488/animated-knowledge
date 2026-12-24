@@ -44,7 +44,7 @@ enum SQLInjectionScenes {
                 results: [("構文エラー", .failure)]
             ),
             .init(
-                caption: "続きが正しいSQLになる入力なら、エラーにならずに実行されます。「または '1'='1'」が条件に加わり、他人の注文1002も返ります。",
+                caption: "続きが正しいSQLになる入力なら、エラーにならずに実行されます。OR '1'='1' が条件に加わり、他人の注文1002も返ります。",
                 input: "' OR '1'='1",
                 lines: [
                     [.init(text: "SELECT id, item FROM orders")],
@@ -87,7 +87,7 @@ enum SQLInjectionScenes {
     private static let union = BlockDiagram(
         blocks: [
             .init(id: "sql", text: "", x: 0, width: 1, y: 0),
-            .init(id: "tableHead", text: "データベースの表", x: 0, width: 0.38, y: 38, style: .label),
+            .init(id: "tableHead", text: "データベースのテーブル", x: 0, width: 0.38, y: 38, style: .label),
             .init(id: "screenHead", text: "注文の一覧の画面", x: 0.5, width: 0.5, y: 38, style: .label),
             .init(id: "orders", text: "orders 注文", x: 0, width: 0.38, y: 64),
             .init(id: "users", text: "users 利用者", x: 0, width: 0.38, y: 112),
@@ -96,7 +96,7 @@ enum SQLInjectionScenes {
             .init(id: "row2", text: " ", x: 0.5, width: 0.5, y: 128),
         ],
         steps: [
-            .init(caption: "注文の一覧の画面は、SQLの結果を、受け取った行のまま並べます。ふだんは、ordersの表の行だけが届きます。", events: [
+            .init(caption: "注文の一覧の画面は、SQLの結果を、受け取った行のまま並べます。ふだんは、ordersテーブルの行だけが届きます。", events: [
                 .text("sql", "SELECT id, item FROM orders …"),
                 .mark(["orders"], .request),
                 .link(from: "orders", to: "row0", .response),
@@ -277,7 +277,7 @@ enum SQLInjectionScenes {
     )
 
     private static let privilege: BlockDiagram = {
-        let targets = [("orders", "orders 注文"), ("users", "users 利用者"), ("salaries", "salaries 給与"), ("drop", "表の削除")]
+        let targets = [("orders", "orders 注文"), ("users", "users 利用者"), ("salaries", "salaries 給与"), ("drop", "テーブルの削除")]
         return BlockDiagram(
             blocks: [
                 .init(id: "roleHead", text: "接続に使うユーザー", x: 0, width: 0.42, y: 24, style: .label),
@@ -287,20 +287,20 @@ enum SQLInjectionScenes {
                 .init(id: targets[$0].0, text: targets[$0].1, x: 0.6, width: 0.4, y: CGFloat($0) * 38)
             },
             steps: [
-                .init(caption: "アプリが管理者のユーザーで接続していると、注文の検索に漏れが1つあるだけで、給与の表まで読まれ、表も消されます。", events: [
+                .init(caption: "アプリが管理者のユーザーで接続していると、注文の検索に対策の漏れが1つあるだけで、給与のテーブルまで読まれ、テーブルも消されます。", events: [
                     .text("role", "管理者"), .mark(["role"], .failure),
                 ] + targets.map { .link(from: "role", to: $0.0, .failure) } + [
                     .mark(targets.map(\.0), .failure),
                     .text("result", "すべてに届く"), .mark(["result"], .failure),
                 ], secondsPerEvent: 0.4),
-                .init(caption: "アプリ用のユーザーに、使う表と操作だけを許可します。許可していないものは、SQLが届いてもデータベースが断ります。", events: [
+                .init(caption: "アプリ用のユーザーに、使うテーブルと操作だけを許可します。許可していないものは、SQLが届いてもデータベースが断ります。", events: [
                     .text("role", "アプリ用"), .mark(["role"], .response),
                     .link(from: "role", to: "salaries", .failure, isBlocked: true),
                     .link(from: "role", to: "drop", .failure, isBlocked: true),
                     .mark(["salaries", "drop"], .response),
                     .text("result", "範囲が狭くなる"), .mark(["result"], .response),
                 ], startsNewPage: true, secondsPerEvent: 0.6),
-                .init(caption: "ただし、アプリが使う表は読まれます。被害の範囲を狭める設定なので、プレースホルダーの代わりにはなりません。", events: [
+                .init(caption: "ただし、アプリが使うテーブルは読まれます。被害の範囲を狭める設定なので、プレースホルダーの代わりにはなりません。", events: [
                     .link(from: "role", to: "orders", .failure),
                     .link(from: "role", to: "users", .failure),
                     .mark(["orders", "users"], .failure),
@@ -312,7 +312,7 @@ enum SQLInjectionScenes {
     private static let errorMessage = SequenceDiagram(
         participants: ["利用者", "アプリ", "データベース"],
         steps: [
-            .init(caption: "データベースのエラーには、読み出した値が入ることがあります。図では、数値への変換に失敗した、パスワードのハッシュです。", events: [
+            .init(caption: "データベースのエラー文には、読み出した値が含まれることがあります。図では、数値への変換に失敗したパスワードのハッシュが含まれています。", events: [
                 .message(from: 1, to: 2, "SQL", tone: .failure),
                 .message(from: 2, to: 1, "エラー", detail: #"…: "hash-a""#, tone: .failure),
             ]),
