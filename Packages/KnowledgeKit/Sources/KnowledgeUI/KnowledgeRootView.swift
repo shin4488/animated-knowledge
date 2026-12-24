@@ -123,7 +123,7 @@ private struct TopicRow: View {
             Image(systemName: topic.symbolName)
                 .font(.title2)
                 .foregroundStyle(.tint)
-                .frame(width: 36)
+                .frame(minWidth: 36)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 6) {
                 Text(topic.article.title)

@@ -207,6 +207,7 @@ extension PracticeCard.Role {
 /// 順に行う手順。番号を縦の線でつなぐ
 private struct StepListView: View {
     let items: [AttributedString]
+    @ScaledMetric(relativeTo: .caption) private var numberSize = 24
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -215,7 +216,7 @@ private struct StepListView: View {
                     Text("\(index + 1)")
                         .font(.caption.bold().monospacedDigit())
                         .foregroundStyle(.white)
-                        .frame(width: 24, height: 24)
+                        .frame(width: numberSize, height: numberSize)
                         .background(.tint, in: .circle)
                     BodyText(item)
                         .padding(.top, 1)
@@ -223,7 +224,7 @@ private struct StepListView: View {
                 }
                 .background(alignment: .topLeading) {
                     if index < items.count - 1 {
-                        Rectangle().fill(.tint.opacity(0.35)).frame(width: 2).padding(.leading, 11)
+                        Rectangle().fill(.tint.opacity(0.35)).frame(width: 2).padding(.leading, numberSize / 2 - 1)
                     }
                 }
                 .accessibilityElement(children: .combine)

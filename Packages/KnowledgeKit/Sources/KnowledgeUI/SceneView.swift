@@ -47,11 +47,12 @@ struct SceneView: View {
                     .lineSpacing(4)
                     .fixedSize(horizontal: false, vertical: true)
                     .opacity(index == player.moment.step ? 1 : 0)
-                    .accessibilityHidden(index != player.moment.step)
             }
         }
         .font(.subheadline)
         .frame(maxWidth: .infinity, alignment: .topLeading)
+        // 段階が進んでも、VoiceOver で選んでいる要素が消えないよう、表示中の説明文を1つの要素として伝える
+        .accessibilityRepresentation { Text(player.timeline.steps[player.moment.step].caption) }
     }
 
     private var controls: some View {
