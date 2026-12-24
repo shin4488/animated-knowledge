@@ -110,6 +110,10 @@ private struct TopicRoute: Hashable {
 enum ReadingLayout {
     /// 横幅の広い画面でも、1行が長くなりすぎない幅にする
     static let maxWidth: CGFloat = 640
+    static let sectionSpacing: CGFloat = 44
+    static let blockSpacing: CGFloat = 18
+    /// 記事の中での部品の位置を測る座標の名前
+    static let contentSpace = "article"
 }
 
 private struct TopicRow: View {
@@ -117,11 +121,11 @@ private struct TopicRow: View {
     let lastSection: ArticleSection?
 
     var body: some View {
-        HStack(alignment: .top, spacing: 14) {
+        HStack(alignment: .top, spacing: 10) {
             Image(systemName: topic.symbolName)
                 .font(.title2)
                 .foregroundStyle(.tint)
-                .frame(width: 36)
+                .frame(minWidth: 40)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 6) {
                 Text(topic.article.title)

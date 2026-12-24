@@ -19,9 +19,13 @@ public final class ReadingPositionStore {
         article.sections.first { $0.id == positions[article.id] }
     }
 
-    public func save(sectionID: String, articleID: String) {
-        guard positions[articleID] != sectionID else { return }
-        positions[articleID] = sectionID
+    /// `onlyForward` なら、保存済みの節より前の節では上書きしない
+    public func save(_ section: ArticleSection, in article: Article, onlyForward: Bool) {
+        let ids = article.sections.map(\.id)
+        let saved = ids.firstIndex { $0 == positions[article.id] }
+        guard let index = ids.firstIndex(of: section.id), index != saved else { return }
+        if onlyForward, let saved, index < saved { return }
+        positions[article.id] = section.id
         defaults.set(positions, forKey: Self.key)
     }
 }

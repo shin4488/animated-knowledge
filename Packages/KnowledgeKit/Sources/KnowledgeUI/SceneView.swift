@@ -28,16 +28,24 @@ struct SceneView: View {
             case .hidden: playback.setVisible(false, id: player.id)
             }
         }
-        .onDisappear { playback.setVisible(false, id: player.id) }
     }
 
+    /// 図の文字が省略されない、いちばん狭い幅。これより狭い画面では、図の全体を縮小する
+    private static let minimumStageWidth: CGFloat = 319
+
     private var stage: some View {
-        scene.stage(at: player.moment)
-            // 図の配置は文字の大きさに合わせて決めているため、図の中の文字は拡大しない。同じ内容を説明文で読める
-            .dynamicTypeSize(.large)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(description)
-            .accessibilityAddTraits(.isImage)
+        GeometryReader { geometry in
+            let width = max(geometry.size.width, Self.minimumStageWidth)
+            scene.stage(at: player.moment)
+                .frame(width: width)
+                .scaleEffect(max(geometry.size.width, 1) / width, anchor: .topLeading)
+        }
+        .frame(height: scene.height)
+        // 図の配置は文字の大きさに合わせて決めているため、図の中の文字は拡大しない。同じ内容を説明文で読める
+        .dynamicTypeSize(.large)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(description)
+        .accessibilityAddTraits(.isImage)
     }
 
     /// 段階が変わっても下の本文が動かないよう、いちばん長い説明文の高さを確保する
@@ -48,11 +56,12 @@ struct SceneView: View {
                     .lineSpacing(4)
                     .fixedSize(horizontal: false, vertical: true)
                     .opacity(index == player.moment.step ? 1 : 0)
-                    .accessibilityHidden(index != player.moment.step)
             }
         }
         .font(.subheadline)
         .frame(maxWidth: .infinity, alignment: .topLeading)
+        // 段階が進んでも、VoiceOver で選んでいる要素が消えないよう、表示中の説明文を1つの要素として伝える
+        .accessibilityRepresentation { Text(player.timeline.steps[player.moment.step].caption) }
     }
 
     private var controls: some View {
@@ -74,6 +83,8 @@ struct SceneView: View {
                 .accessibilityLabel("\(player.timeline.steps.count)段階のうち\(player.moment.step + 1)")
                 .padding(.leading, 6)
         }
+        // ボタンの幅を固定しているため、記号が隣と重ならない大きさまで拡大する
+        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
     }
 
     private var playTitle: String {

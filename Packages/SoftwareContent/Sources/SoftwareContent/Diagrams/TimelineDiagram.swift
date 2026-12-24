@@ -163,8 +163,8 @@ private struct TimelineDiagramView: View {
             Text(segment.label)
                 .font(.system(size: 10.5, weight: .medium))
                 .lineLimit(1)
-                .minimumScaleFactor(0.7)
-                .padding(.horizontal, 2)
+                .minimumScaleFactor(0.65)
+                .padding(.horizontal, 1)
                 .opacity(isComplete ? 1 : 0)
         }
     }
