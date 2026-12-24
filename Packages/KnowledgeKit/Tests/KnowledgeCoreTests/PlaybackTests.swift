@@ -66,6 +66,24 @@ struct ArticlePlaybackTests {
         #expect(a.isPlaying && a.time == 0.5)
     }
 
+    @Test func 二本見えているページに戻ると離れたときに再生していたほうを続ける() {
+        playback.setVisible(true, id: "a")
+        playback.setVisible(true, id: "b")
+        playback.seek(b, to: 1)
+        playback.suspend()
+        #expect(!b.isPlaying)
+        playback.allowsAutoplay = true
+        #expect(!a.isPlaying && b.isPlaying && b.time == 1)
+    }
+
+    @Test func 手で止めてからページを離れると戻っても再生しない() {
+        playback.setVisible(true, id: "a")
+        playback.togglePlay(a)
+        playback.suspend()
+        playback.allowsAutoplay = true
+        #expect(!a.isPlaying)
+    }
+
     @Test func 最後まで再生したアニメーションは戻っても再生し直さない() {
         playback.setVisible(true, id: "a")
         playback.advance(a, by: 100)
@@ -211,6 +229,22 @@ struct ArticlePlaybackTests {
         playback.setVisible(true, id: "a")
         playback.seek(b, to: 1)
         #expect(!a.isPlaying && b.isPlaying && b.time == 1)
+    }
+
+    @Test func 一時停止した図の位置を移しても再生中の図は止まらない() {
+        playback.togglePlay(b)
+        playback.togglePlay(b)
+        playback.setVisible(true, id: "a")
+        playback.seek(b, to: 1)
+        #expect(a.isPlaying && !b.isPlaying && b.time == 1)
+    }
+
+    @Test func 位置を最後へ移すと見えている次の図を再生する() {
+        playback.setVisible(true, id: "a")
+        playback.setVisible(true, id: "b")
+        playback.seek(b, to: 1)
+        playback.seek(b, to: 999)
+        #expect(a.isPlaying && b.isFinished)
     }
 
     @Test func 自動再生しない設定では再生していない図の位置を指定しても再生しない() {

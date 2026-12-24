@@ -69,7 +69,12 @@ public final class ArticlePlayback {
     public let players: [ScenePlayer]
     /// 前回読んだ節へ移動し終えるまで、ページが画面から消えている間、アニメーションの自動再生をオフにする設定のときは、図が見えても再生を始めない
     public var allowsAutoplay: Bool {
-        didSet { autoplayIfIdle() }
+        didSet {
+            guard allowsAutoplay else { return }
+            if let suspendedID, !pausedIDs.contains(suspendedID) { player(id: suspendedID)?.play() }
+            suspendedID = nil
+            autoplayIfIdle()
+        }
     }
 
     public var onEvent: ((ScenePlaybackEvent) -> Void)?
@@ -80,6 +85,8 @@ public final class ArticlePlayback {
     private var visibleIDs: Set<String> = []
     /// 利用者が一時停止したアニメーション。再生ボタンを押すまで、自動では再生しない
     private var pausedIDs: Set<String> = []
+    /// ページが画面から消えたときに再生していたアニメーション
+    private var suspendedID: String?
 
     public init(players: [ScenePlayer], allowsAutoplay: Bool) {
         self.players = players
@@ -98,8 +105,9 @@ public final class ArticlePlayback {
         autoplayIfIdle()
     }
 
-    /// ほかのページを重ねて開いたときなど、ページが画面から消えたときに呼ぶ。戻ったときに `allowsAutoplay` を設定し直すと、見えているものを続きから再生する
+    /// ほかのページを重ねて開いたときなど、ページが画面から消えたときに呼ぶ。戻ったときに `allowsAutoplay` を設定し直すと、再生していたものを続きから再生する
     public func suspend() {
+        suspendedID = players.first(where: \.isPlaying)?.id
         allowsAutoplay = false
         players.forEach { $0.pause() }
     }
@@ -127,8 +135,9 @@ public final class ArticlePlayback {
 
     public func seek(_ player: ScenePlayer, to time: TimeInterval) {
         let plays = !pausedIDs.contains(player.id) && (allowsAutoplay || player.isPlaying || player.isFinished)
-        pauseOthers(player)
+        if plays { pauseOthers(player) }
         player.seek(to: time, plays: plays)
+        autoplayIfIdle()
     }
 
     public func advance(_ player: ScenePlayer, by interval: TimeInterval) {

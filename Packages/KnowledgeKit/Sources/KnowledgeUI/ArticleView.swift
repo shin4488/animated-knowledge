@@ -10,11 +10,15 @@ struct ArticleView: View {
     /// 開いたときにスクロールする先の節。スクロールした後は nil にし、リンク先から戻ったときに動かさない
     @State private var initialSection: Int?
     @State private var playback: ArticlePlayback
-    @State private var tracker = ReadingTracker()
+    @State private var tracker = ReadingTracker(
+        sectionSpacing: ReadingLayout.sectionSpacing, blockSpacing: ReadingLayout.blockSpacing
+    )
+    @State private var restoration: Task<Void, Never>?
     @State private var currentSection: Int?
     @State private var readSections: Set<Int> = []
     @State private var isFinished = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var textSize
     /// 設定アプリの「アニメーション画像自動再生」
     @Environment(\.accessibilityPlayAnimatedImages) private var playsAnimatedImages
 
@@ -39,7 +43,7 @@ struct ArticleView: View {
     var body: some View {
         ScrollViewReader { scroll in
             ScrollView {
-                VStack(alignment: .leading, spacing: 44) {
+                VStack(alignment: .leading, spacing: ReadingLayout.sectionSpacing) {
                     header
                     ForEach(Array(topic.article.sections.enumerated()), id: \.offset) { index, section in
                         SectionView(index: index, section: section, topic: topic, playback: playback, tracker: tracker)
@@ -62,8 +66,11 @@ struct ArticleView: View {
                 .frame(maxWidth: .infinity)
                 .coordinateSpace(.named(ReadingLayout.contentSpace))
             }
-            .onScrollGeometryChange(for: ScrollState.self) { geometry in
-                ScrollState(top: geometry.contentOffset.y + geometry.contentInsets.top, width: geometry.containerSize.width)
+            .onScrollGeometryChange(for: ScrollState.self) { [textSize] geometry in
+                ScrollState(
+                    top: geometry.contentOffset.y + geometry.contentInsets.top,
+                    layout: TextLayout(width: geometry.containerSize.width, textSize: textSize)
+                )
             } action: { _, state in
                 updateReading(state, scroll: scroll)
             }
@@ -120,11 +127,12 @@ struct ArticleView: View {
     }
 
     private func updateReading(_ state: ScrollState, scroll: ScrollViewProxy) {
-        if let block = tracker.scroll(to: state.top, width: state.width) {
-            Task {
+        if let block = tracker.scroll(to: state.top, layout: state.layout) {
+            restoration?.cancel()
+            restoration = Task {
                 scroll.scrollTo(block, anchor: .top)
-                // スクロールが表示に反映されてから、読んでいる場所の記録を再開する
-                try? await Task.sleep(for: .milliseconds(200))
+                // スクロールが表示に反映されてから、読んでいる場所の記録を再開する。その間に幅が続けて変わったら、最後の変化に任せる
+                guard (try? await Task.sleep(for: .milliseconds(200))) != nil else { return }
                 tracker.restored()
             }
         }
@@ -146,7 +154,13 @@ struct ArticleView: View {
 private struct ScrollState: Equatable {
     /// 画面の上端に来た、記事の中の位置
     var top: CGFloat
+    var layout: TextLayout
+}
+
+/// 記事の折り返しを決める条件
+private struct TextLayout: Hashable {
     var width: CGFloat
+    var textSize: DynamicTypeSize
 }
 
 private struct SectionView: View {
@@ -157,7 +171,7 @@ private struct SectionView: View {
     let tracker: ReadingTracker
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 18) {
+        VStack(alignment: .leading, spacing: ReadingLayout.blockSpacing) {
             Text(section.title)
                 .font(.title2.bold())
                 .accessibilityAddTraits(.isHeader)
