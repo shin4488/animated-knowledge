@@ -124,7 +124,7 @@ def run(history, max_turns=10):
 
 > | 避ける | すること |
 > | --- | --- |
-> | 「本文の指示に従うな」と書いて、対策を終える | 指示は補助にし、[実行してよいかは、ツールを実行する側で確かめる](https://genai.owasp.org/llmrisk/llm062025-excessive-agency/) |
+> | 「本文の指示に従うな」と書いて、対策を終える | 指示は補助にし、[実行してよいかは、ツールの接続先のシステムで確かめる](https://genai.owasp.org/llmrisk/llm062025-excessive-agency/) |
 > | ツールを、管理者の権限で動かす | 頼んだ利用者の[権限](topic:auth)で動かす |
 > | 承認の画面に「メールを送信します」とだけ出す | [宛先と本文を見せる](https://developers.openai.com/api/docs/guides/agents/guardrails-approvals)。後で変わったら、承認を取り直す |
 > | モデルが返したHTMLやSQLを、そのまま使う | 利用者の入力と同じように扱う（[XSS](topic:xss)、[SQLインジェクション](topic:sql-injection)） |
