@@ -269,7 +269,7 @@ enum OAuthScenes {
                 .message(from: 0, to: 1, "IDトークン", detail: "nonce=n1", tone: .request),
                 .note(at: 1, "n1と一致。使用済みにする", tone: .response),
             ], startsNewPage: true),
-            .init(caption: "攻撃者のログインには、別の値が渡されます。漏れたIDトークンに書かれた値と合わないため、断れます。", events: [
+            .init(caption: "攻撃者のログインには、別の値が渡されます。漏れたIDトークンに書かれた値と合わないため、サーバーはログインを断れます。", events: [
                 .message(from: 1, to: 2, "nonce=n2", tone: .response),
                 .message(from: 2, to: 1, "IDトークン", detail: "nonce=n1", tone: .failure),
                 .note(at: 1, "n2と一致しない", tone: .failure),

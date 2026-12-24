@@ -37,7 +37,7 @@ enum CSRFScenes {
     private static let conditions: BlockDiagram = {
         let rows = [
             (condition: "Cookieだけで本人とみなす", broken: "Cookieが付かない", defense: "SameSite"),
-            (condition: "別サイトから送れる形で動く", broken: "JSONの形だけで動く", defense: "Content-Typeの確認"),
+            (condition: "別サイトから送れる形で動く", broken: "JSON形式だけで動く", defense: "Content-Typeの確認"),
             (condition: "送り元を確かめない", broken: "送り元を確かめる", defense: "トークン、ヘッダー"),
         ]
         return BlockDiagram(
@@ -81,7 +81,7 @@ enum CSRFScenes {
         participants: ["別サイトの\nページ", "ブラウザ", "アプリ"],
         steps: [
             .init(caption: "別サイトのJavaScriptが、フォームと同じ形式のPOSTを送ります。ブラウザは、許可を確かめずに、Cookieを付けて送ります。", events: [
-                .message(from: 0, to: 1, "fetch", detail: "フォームの形式", tone: .failure),
+                .message(from: 0, to: 1, "fetch", detail: "フォーム形式", tone: .failure),
                 .message(from: 1, to: 2, "POST /email", detail: "Cookieあり", tone: .failure),
                 .note(at: 2, "アドレスを変更", tone: .failure),
             ]),
@@ -115,7 +115,7 @@ enum CSRFScenes {
                         + columns.indices.map { .init(id: "cell\(row)-\($0)", text: " ", x: 0.34 + Double($0) * 0.225, width: 0.21, y: y) }
                 },
             steps: [
-                .init(caption: "JSONを受け取るAPIに、別サイトから3つの形式で送ります。フォームの形式は届きますが、JSONとして読めず、エラーになります。", events: fill(0, [
+                .init(caption: "JSONを受け取るAPIに、別サイトから3つの形式で送ります。フォーム形式は届きますが、JSONとして読めず、エラーになります。", events: fill(0, [
                     ("届く", .note), ("エラー", .response), ("415", .response),
                 ]), secondsPerEvent: 0.35),
                 .init(caption: "text/plainも、許可を確かめずに届きます。本文がJSONの形なら、型を見ないアプリは、そのまま処理します。", events: fill(1, [
@@ -146,7 +146,7 @@ enum CSRFScenes {
                     .text("result", "退会する"),
                     .mark(["result", "shop"], .failure),
                 ], secondsPerEvent: 0.6),
-                .init(caption: "サブドメインは、同じサイトです。blogに入り込んだスクリプトがshopへPOSTすると、Strictでも付きます。", events: [
+                .init(caption: "サブドメインは、同じサイトです。blogに入り込んだスクリプトがshopへPOSTすると、SameSite=StrictでもCookieが付きます。", events: [
                     .mark(["blog"], .failure),
                     .link(from: "blog", to: "shop", .failure),
                     .text("request", "POST /email  Strictも付く"),

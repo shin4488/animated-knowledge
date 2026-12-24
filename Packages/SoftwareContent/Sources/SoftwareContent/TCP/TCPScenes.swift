@@ -143,7 +143,7 @@ enum TCPScenes {
                 .message(from: 0, to: 1, "1〜1000番", tone: .request),
                 .message(from: 1, to: 0, "ACK 1001", tone: .response),
             ]),
-            .init(caption: "続きが失われ、その後ろの3つは届きました。受け取った側は、そのたびに、まだ必要な1001を返します。", events: [
+            .init(caption: "続きが失われ、その後ろの3つは届きました。受け取った側は、そのたびに、次に必要な1001をACKで返します。", events: [
                 .message(from: 0, to: 1, "1001〜2000番", tone: .request, isLost: true),
                 .message(from: 0, to: 1, "2001〜5000番", detail: "3つに分けて送る", tone: .request),
                 .message(from: 1, to: 0, "ACK 1001 を3回", tone: .note),
@@ -205,7 +205,7 @@ enum TCPScenes {
         windows: [10, 20, 40, 80, 160, 112, 114, 119, 120, 123, 126, 129],
         lostAt: 4,
         steps: [
-            .init(caption: "新しい接続は、1往復に10個から始めます。ACKが返るたびに量を増やし、1往復ごとに2倍になります。", until: 5),
+            .init(caption: "新しい接続では、1往復あたり10個から送り始めます。ACKが返るたびに量を増やし、1往復ごとに2倍になります。", until: 5),
             .init(caption: "パケットが1つ失われました。ネットワークが混雑していると判断し、送る量を7割に減らします。", until: 6),
             .init(caption: "その後は、少しずつ増やします。7往復たっても、失われる前の160個には戻っていません。", until: 12),
         ]
@@ -250,7 +250,7 @@ enum TCPScenes {
             steps: [
                 .init(caption: "先に閉じた側に残るTIME_WAITは、Linuxでは60秒で消えます。多くても、それだけでは異常ではありません。", group: 0, until: 120, motion: 2.4),
                 .init(caption: "closeを忘れた側に残るCLOSE_WAITは、待っても消えません。接続するたびに増えていきます。", group: 1, until: 80, motion: 1.6),
-                .init(caption: "増え続けると、プロセスが開ける数の上限に達し、新しい接続を受け取れなくなります。直すのは、アプリのコードです。", group: 1, until: 120, motion: 1.2),
+                .init(caption: "増え続けると、プロセスが開ける接続の数の上限に達し、新しい接続を受け取れなくなります。直すのは、アプリのコードです。", group: 1, until: 120, motion: 1.2),
             ],
             end: 120,
             axisLabel: "経過時間（右端は120秒）"

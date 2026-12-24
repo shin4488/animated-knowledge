@@ -6,7 +6,7 @@
 
 ログインやカートのように、前の操作を引き継ぐ機能には、利用者を見分ける値がリクエストごとに要ります。Cookieを使うと、この値の保存と送信を、ブラウザに任せられます。
 
-![Cookieがないとだれのカートか分からず、あるとブラウザが保存するかと付けるかの2つを判断し、条件に合わないと理由を知らせずに外すことを示した図](scene:cookie-judgments)
+![Cookieがないとだれのカートか分からず、あるとブラウザが「保存するか」と「付けるか」の2つを判断し、条件に合わないと理由を知らせずに外すことを示した図](scene:cookie-judgments)
 
 判断の条件は、サーバーが属性で指定します。リクエストで返ってくるのは、名前と値だけです。
 
@@ -40,7 +40,7 @@ Cookie: session=k3v9
 
 ## サイトとオリジンの違い
 
-次の `SameSite` は、「サイト」が同じかどうかで決まります。[CORS](topic:cors)で使う「オリジン」より、広い範囲です。
+次に扱う `SameSite` は、「サイト」が同じかどうかで動きが決まります。[CORS](topic:cors)で使う「オリジン」より、広い範囲です。
 
 ![shop.example.comを基準に、パス、サブドメイン、ポート、ドメイン、スキームが違うURLを並べ、オリジンとサイトがそれぞれ同じかどうかを示した図](scene:cookie-site-origin)
 
@@ -85,11 +85,11 @@ httpとhttpsを別のサイトとして扱うかは、ブラウザによって�
 
 `HttpOnly` を付けると、JavaScriptからは読むことも、書き換えることもできません。[XSS](topic:xss)で入り込んだスクリプトに、値を盗まれずに済みます。
 
-サブドメインからの書き換えは、名前の始まりで防ぎます。
+サブドメインからの書き換えは、名前の先頭（プレフィックス）で防ぎます。
 
 ![乗っ取られたサブドメインが同じ名前のCookieを作ると両方が届いて区別できず、名前を__Host-で始めると作れなくなることを示した図](scene:cookie-prefix)
 
-| 名前の始まり | 保存される条件 |
+| 名前の先頭 | 保存される条件 |
 | --- | --- |
 | `__Secure-` | HTTPSで、`Secure` がある |
 | `__Host-` | さらに、`Path=/` があり、`Domain` がない |
@@ -102,7 +102,7 @@ httpとhttpsを別のサイトとして扱うかは、ブラウザによって�
 
 ### 消す指示をそろえる
 
-![Max-Age=0の指示は、DomainかPathが発行したときと違うと元のCookieが残り、3つがそろうと消えることを示した図](scene:cookie-deletion)
+![Max-Age=0の指示は、DomainかPathが発行したときと違うと元のCookieが残り、名前・Domain・Pathの3つがそろうと消えることを示した図](scene:cookie-deletion)
 
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
@@ -128,11 +128,11 @@ Chromeも廃止を予定していましたが、2025年4月に、[今の方式�
 
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
-> | 埋め込んだ画面だけ、ログインできない | 第三者のCookieとして、付かなかった | サイトごとに別でよければ、`SameSite=None; Secure; Partitioned` で発行する。Safariは[26.2から](https://developer.apple.com/documentation/safari-release-notes/safari-26_2-release-notes)対応している |
+> | 埋め込んだ画面だけ、ログインできない | 第三者のCookieとして扱われ、付かなかった | サイトごとに別でよければ、`SameSite=None; Secure; Partitioned` で発行する。Safariは[26.2から](https://developer.apple.com/documentation/safari-release-notes/safari-26_2-release-notes)対応している |
 
 ## localStorageとの使い分け
 
-ブラウザに値を置く場所には、localStorageもあります。ログインのIDは、`HttpOnly` を付けたCookieに置きます。
+ブラウザに値を置く場所には、localStorageもあります。セッションIDは、`HttpOnly` を付けたCookieに置きます。
 
 | 比べる点 | Cookie | localStorage |
 | --- | --- | --- |
@@ -140,7 +140,7 @@ Chromeも廃止を予定していましたが、2025年4月に、[今の方式�
 | 使える範囲 | 属性で決めた送り先 | 同じオリジン |
 | JavaScriptからの読み取り | `HttpOnly` で禁止できる | 必ずできる |
 | 大きさ | 1つ4096バイト | [オリジンごとに5MiB](https://developer.mozilla.org/en-US/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria) |
-| 向く値 | ログインのID | 表示の設定、下書き |
+| 向く値 | セッションID | 表示の設定、下書き |
 
 ## ログインが切れるときの調べ方
 

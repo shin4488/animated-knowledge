@@ -30,7 +30,7 @@ enum XSSScenes {
                 .message(from: 1, to: 2, "HTML", tone: .failure),
                 .note(at: 2, "スクリプトが動く", tone: .failure),
             ]),
-            .init(caption: "ブラウザは、アプリ自身のスクリプトと区別しません。閲覧者として操作を送り、画面の内容を外へ送れます。", events: [
+            .init(caption: "ブラウザは、アプリ自身のスクリプトと区別しません。閲覧者としてリクエストを送り、画面の内容を外へ送れます。", events: [
                 .message(from: 2, to: 1, "POST /email", detail: "Cookieあり", tone: .failure),
                 .message(from: 2, to: 0, "画面の内容", tone: .failure),
             ]),
@@ -201,8 +201,8 @@ enum XSSScenes {
                 .link(from: "goodCheck", to: "goodResult", .response),
                 .text("goodResult", "開く"), .mark(["goodResult"], .response),
             ], secondsPerEvent: 0.35),
-            .init(caption: "URLを解析して種類を取り出し、http: と https: だけをリンクにします。ほかの種類は、リンクにせず、文字で表示します。", events: [
-                .text("checkHead", "URLの種類"),
+            .init(caption: "URLを解析してスキームを取り出し、http: と https: だけをリンクにします。ほかのスキームは、リンクにせず、文字で表示します。", events: [
+                .text("checkHead", "スキーム"),
                 .link(from: "badInput", to: "badCheck", .failure),
                 .text("badCheck", "javascript:"),
                 .link(from: "badCheck", to: "badResult", .failure, isBlocked: true),
@@ -355,7 +355,7 @@ enum XSSScenes {
                 .message(from: 0, to: 1, "HTML", detail: "報告だけのCSP", tone: .response),
                 .message(from: 1, to: 2, "onerrorの1件", tone: .failure),
             ]),
-            .init(caption: "自分のコードの報告がなくなったら、止めるヘッダーに変えます。報告も、続けて受け取ります。", events: [
+            .init(caption: "自分のコードによる報告がなくなったら、実行を止めるヘッダーに変えます。報告も、続けて受け取ります。", events: [
                 .message(from: 0, to: 1, "HTML", detail: "止めるCSP", tone: .response),
                 .note(at: 1, "onerrorを止める", tone: .response),
                 .message(from: 1, to: 2, "止めたonerror", tone: .note),

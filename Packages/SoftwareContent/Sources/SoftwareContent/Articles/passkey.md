@@ -8,7 +8,7 @@
 
 ![偽サイトが入力されたパスワードと使い捨てコードを本物に送ってログインし、パスキーではドメインが違うため何も渡らないことを順に示した図](scene:passkey-phishing)
 
-米国のNISTの指針も、手で入力するコードは[フィッシングに耐えるとはみなさない](https://pages.nist.gov/800-63-4/sp800-63b.html#verifimpers)としています（2025年8月）。
+米国のNISTの指針も、手で入力するコードは[フィッシング耐性があるとはみなさない](https://pages.nist.gov/800-63-4/sp800-63b.html#verifimpers)としています（2025年8月）。
 
 | 比べる点 | パスワード | パスキー |
 | --- | --- | --- |
@@ -43,7 +43,7 @@
 
 ![shop.exampleのパスキーは、同じドメインとサブドメインで使え、似た名前の別のドメインでは使えず、一覧に載せた別のドメインでは使えることを示した図](scene:passkey-rp-id)
 
-一覧は、`https://shop.example/.well-known/webauthn` に置きます。この仕組みは、Chrome 128、Safari 18、Firefox 152から[使えます](https://passkeys.dev/device-support/)（2026年9月）。
+許可するオリジン（関連オリジン）の一覧は、`https://shop.example/.well-known/webauthn` に置きます。この仕組みは、Chrome 128、Safari 18、Firefox 152から[使えます](https://passkeys.dev/device-support/)（2026年9月）。
 
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
@@ -56,7 +56,7 @@
 
 ![clientDataJSONの種類、チャレンジ、オリジン、authenticatorDataのRP IDとフラグ、署名を順に確かめることを示した図](scene:passkey-verify)
 
-名前を入力しないログインでは、応答の `id` で保存した公開鍵を探し、`userHandle` が、その持ち主の番号と同じかを確かめます。残りの検証は、次のように書けます。図の値は、Chromeの試験用の機能で作ったパスキーのものです。
+名前を入力しないログインでは、保存しておいた公開鍵を応答の `id` で探し、`userHandle` が、その持ち主の番号と同じかを確かめます。残りの検証は、次のように書けます。図の値は、Chromeの試験用の機能で作ったパスキーのものです。
 
 ```js
 import {
@@ -129,10 +129,10 @@ await fetch("/passkey/login", {
 
 ![パスワードだけ、両方、パスキーだけの3段階で、パスワードが残る間は偽サイトに渡るおそれがあることを表で示した図](scene:passkey-migration)
 
-> 1. パスワードでログインした直後に、パスキーを作るよう勧める。[Chrome 136やSafari 18から](https://passkeys.dev/device-support/)は、保存済みのパスワードを使った人に、[自動で作る](https://developer.chrome.com/docs/identity/webauthn-conditional-create)こともできる
-> 2. ログイン画面で、パスキーを候補に出す
-> 3. 設定画面に、登録したパスキーの一覧を出す。作った日と最後に使った日を示し、消せるようにする
-> 4. 予備の手段がある人から、パスワードを消せるようにする
+> 1. パスワードでログインした直後に、パスキーを作るよう勧めます。[Chrome 136やSafari 18から](https://passkeys.dev/device-support/)は、保存済みのパスワードでログインしたときに、パスキーを[自動で作る](https://developer.chrome.com/docs/identity/webauthn-conditional-create)こともできます。
+> 2. ログイン画面で、パスキーを候補に出します。
+> 3. 設定画面に、登録したパスキーの一覧を出します。作った日と最後に使った日を示し、消せるようにします。
+> 4. 予備の手段がある人から、パスワードを消せるようにします。
 
 ## 端末の間で同期する
 
@@ -174,7 +174,7 @@ Androidでは、2026年9月から、対応するパスワード管理アプリ�
 
 ![ログイン後のCookieを盗まれると別の端末でも使われるが、重要な操作の前に署名を求めると止められることを示した図](scene:passkey-limits)
 
-重要な操作の前に確かめ直すことは、[OWASP](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html#require-re-authentication-for-sensitive-features)も勧めています。
+重要な操作の前に本人を確かめ直すことは、[OWASP](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html#require-re-authentication-for-sensitive-features)も勧めています。
 
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |

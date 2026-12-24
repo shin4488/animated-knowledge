@@ -71,14 +71,14 @@ enum GitScenes {
             },
             steps: [
                 .init(caption: "コミットAは、その時点のすべてのファイルを記録します。最初のコミットなので、親はありません。", events:
-                    show(0, parent: "なし", app: "1版", readme: "1版") + [.mark(["app0", "readme0"], .request)],
+                    show(0, parent: "なし", app: "v1", readme: "v1") + [.mark(["app0", "readme0"], .request)],
                     secondsPerEvent: 0.4),
                 .init(caption: "app.jsを直して、コミットBを作ります。Bは、1つ前のAを親として記録します。変えていないREADMEは、Aと同じ内容を指すだけです。", events:
-                    show(1, parent: "A", app: "2版", readme: "1版")
+                    show(1, parent: "A", app: "v2", readme: "v1")
                         + [.link(from: "parent1", to: "parent0", .request), .mark(["app1"], .request)],
                     secondsPerEvent: 0.4),
                 .init(caption: "コミットCも同じです。親を順にたどると、変更の履歴になります。どのコミットからでも、その時点の全体を取り出せます。", events:
-                    show(2, parent: "B", app: "2版", readme: "2版")
+                    show(2, parent: "B", app: "v2", readme: "v2")
                         + [.link(from: "parent2", to: "parent1", .request), .mark(["readme2"], .request)],
                     secondsPerEvent: 0.4),
             ]

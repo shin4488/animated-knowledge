@@ -68,7 +68,7 @@ def run(history, max_turns=10):
 
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
-> | 途中で切れた文章を、回答として表示する | 長さの上限や拒否で止まった応答にも、呼び出しがないことがある | 応答に付いている、[止まった理由](https://platform.claude.com/docs/en/build-with-claude/handling-stop-reasons)を確かめる |
+> | 途中で切れた文章が、回答として表示される | 長さの上限や拒否で止まった応答にも、呼び出しがないことがある | 応答に付いている、[止まった理由](https://platform.claude.com/docs/en/build-with-claude/handling-stop-reasons)を確かめる |
 > | 同じメールが2通届く | 送信の後に応答が失われ、もう一度実行した | 「注文1001の返信」のようなキーを記録し、2回目は送らない |
 > | ツールが応答せず、全体が止まる | 1回の実行に、時間の上限がない | 時間切れにし、「応答がない」という結果をモデルに返す |
 
@@ -124,7 +124,7 @@ def run(history, max_turns=10):
 
 > | 避ける | すること |
 > | --- | --- |
-> | 「本文の指示に従うな」と書いて、対策を終える | 指示は補助にし、[実行してよいかは、接続先の側で確かめる](https://genai.owasp.org/llmrisk/llm062025-excessive-agency/) |
+> | 「本文の指示に従うな」と書いて、対策を終える | 指示は補助にし、[実行してよいかは、ツールを実行する側で確かめる](https://genai.owasp.org/llmrisk/llm062025-excessive-agency/) |
 > | ツールを、管理者の権限で動かす | 頼んだ利用者の[権限](topic:auth)で動かす |
 > | 承認の画面に「メールを送信します」とだけ出す | [宛先と本文を見せる](https://developers.openai.com/api/docs/guides/agents/guardrails-approvals)。後で変わったら、承認を取り直す |
 > | モデルが返したHTMLやSQLを、そのまま使う | 利用者の入力と同じように扱う（[XSS](topic:xss)、[SQLインジェクション](topic:sql-injection)） |
@@ -157,11 +157,11 @@ def run(history, max_turns=10):
 > | --- | --- |
 > | 接続したサーバーのツールを、すべて渡す（定義も毎回読ませるため、上限に早く達する） | 仕事ごとに、使うツールを選んで渡す |
 > | 1つのアプリでしか使わない関数を、MCPサーバーにする | アプリの中の関数を、そのままツールとして渡す |
-> | 提供元の分からないMCPサーバーをつなぐ（[説明文も、信頼できない文章](https://modelcontextprotocol.io/specification/latest)になる） | 提供元を確かめ、必要な権限だけを渡す |
+> | 提供元の分からないMCPサーバーをつなぐ（[ツールの説明文も、信頼できない文章](https://modelcontextprotocol.io/specification/latest)になる） | 提供元を確かめ、必要な権限だけを渡す |
 
 ## 動作を評価する
 
-1回うまく動いただけでは、直してよくなったのかが分かりません。
+直した後に1回うまく動いただけでは、本当によくなったのかが分かりません。
 
 ![3つの仕事を5回ずつ動かして成功した回数を数え、ツールの説明を直した後に同じ仕事を動かして比べる図](scene:agent-evaluation)
 

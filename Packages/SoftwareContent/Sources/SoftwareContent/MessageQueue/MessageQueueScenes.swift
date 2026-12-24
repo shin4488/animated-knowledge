@@ -60,7 +60,7 @@ enum MessageQueueScenes {
         steps: [
             .init(caption: "1分に100件を処理できます。ふだん届くのは50件なので、依頼はたまりません。", until: 5, motion: 1),
             .init(caption: "セールが始まり、10分間だけ、1分に300件が届きます。処理しきれない分はキューで待ち、2,000件までたまります。", until: 15, motion: 2),
-            .init(caption: "落ち着いた後、余った力で少しずつ減らします。依頼は失われませんが、追い付くまでに40分かかりました。", until: 60, motion: 2.5),
+            .init(caption: "落ち着いた後、処理能力の余裕で少しずつ減らします。依頼は失われませんが、追い付くまでに40分かかります。", until: 60, motion: 2.5),
         ]
     )
 
@@ -313,7 +313,7 @@ enum MessageQueueScenes {
                     .link(from: "b", to: "run0", .request), .mark(["b"], .request),
                     .text("note", "どちらも、行1を取ろうとする"),
                 ]),
-                .init(caption: "SKIP LOCKED を付けると、Bは、Aがロックした行1を飛ばして行2を取ります。取った行は、次に取れる時刻を5分後に変えます。", events: [
+                .init(caption: "SKIP LOCKED を付けると、Bは、Aがロックした行1を飛ばして行2を取ります。取った行は、次に取り出せる時刻を5分後に変えます。", events: [
                     .link(from: "a", to: "job0", .request), .mark(["a", "job0"], .request), .text("run0", "9:05"), .mark(["run0"], .note),
                     .link(from: "b", to: "run1", .response), .mark(["b", "job1"], .response), .text("run1", "9:05"), .mark(["run1"], .note),
                     .text("note", "別々の行を、同時に処理する"), .mark(["note"], .response),
@@ -321,7 +321,7 @@ enum MessageQueueScenes {
                 .init(caption: "Aが途中で止まっても、行1は残ります。9:05を過ぎると、別のワーカーが取り直せます。", events: [
                     .text("a", "停止"), .mark(["a"], .failure),
                     .mark(["job0", "run0"], .failure),
-                    .text("note", "行1は、9:05からもう一度取れる"), .mark(["note"], .note),
+                    .text("note", "行1は、9:05からもう一度取り出せる"), .mark(["note"], .note),
                 ]),
             ]
         )

@@ -26,9 +26,9 @@ enum PasskeyScenes {
                 .message(from: 1, to: 2, "同じ値を送る", tone: .failure),
                 .message(from: 2, to: 1, "ログイン成功", tone: .failure),
             ]),
-            .init(caption: "パスキーは、作ったサイトのドメインと一緒に保存されます。偽サイトが求めても、ブラウザは、使えるパスキーがないと判断します。", events: [
+            .init(caption: "パスキーは、作ったサイトのドメインと一緒に保存されます。偽サイトがパスキーを要求しても、ブラウザは、使えるパスキーがないと判断します。", events: [
                 .note(at: 0, "本物のサイト用のパスキー"),
-                .message(from: 1, to: 0, "パスキーを求める", tone: .failure),
+                .message(from: 1, to: 0, "パスキーを要求", tone: .failure),
                 .note(at: 0, "ドメインが違う", tone: .response),
             ], startsNewPage: true),
             .init(caption: "利用者が偽サイトだと気付かなくても、返るのはエラーだけです。本物のサイトに送れるものは、渡りません。", events: [
@@ -217,7 +217,7 @@ enum PasskeyScenes {
         return BlockDiagram(
             blocks: [
                 .init(id: "headMethods", text: "ログインの方法", x: 0.36, width: 0.34, y: 0, style: .label),
-                .init(id: "headStolen", text: "偽サイトに渡る", x: 0.72, width: 0.28, y: 0, style: .label),
+                .init(id: "headStolen", text: "偽サイトに渡る値", x: 0.72, width: 0.28, y: 0, style: .label),
             ] + stages.indices.flatMap { index -> [BlockDiagram.Block] in
                 let y = 28 + CGFloat(index) * 38
                 return [
@@ -304,7 +304,7 @@ enum PasskeyScenes {
                     .text("way2", "メールのリンク"),
                     .mark(["who"], .failure),
                 ] + path(2, .failure), startsNewPage: true),
-                .init(caption: "保存しておいたコードと、メールのコードのように、別々の方法を2つ確かめます。登録済みの連絡先すべてにも、知らせます。", events: [
+                .init(caption: "保存しておいたコードと、メールのコードのように、2つの別々の方法で本人を確かめます。登録済みの連絡先すべてにも、知らせます。", events: [
                     .text("who", "攻撃者"),
                     .text("way2", "2つの方法"),
                     .mark(["way2"], .response),

@@ -80,7 +80,7 @@ Reactは、前回と今回の結果を、[親子関係の中での位置](https:
 > | --- | --- | --- |
 > | 1行足すと、ほかの行の入力まで消える | `key` を、呼び出しのたびに `Math.random()` で作っている。毎回、別の行と見なされる | データのIDを使う。なければ、行を足すときに作り、データと一緒に持つ |
 > | 編集する人を切り替えても、前の人の入力が残る | 同じ位置に、同じコンポーネントがある | `<Edit key={user.id} />` と書き、[人ごとに作り直させる](https://ja.react.dev/learn/preserving-and-resetting-state#resetting-a-form-with-a-key) |
-> | 1文字打つたびに、入力欄から抜けてしまう | コンポーネントの中で、別のコンポーネントを定義している。毎回、[違う種類と見なされる](https://ja.react.dev/learn/preserving-and-resetting-state#different-components-at-the-same-position-reset-state) | 定義を、外に出す |
+> | 1文字打つたびに、入力欄のフォーカスが外れる | コンポーネントの中で、別のコンポーネントを定義している。毎回、[違う種類と見なされる](https://ja.react.dev/learn/preserving-and-resetting-state#different-components-at-the-same-position-reset-state) | 定義を、外に出す |
 
 ## `useEffect` で、外部と合わせる
 
@@ -140,7 +140,7 @@ useEffect(() => {
 
 ![Listをmemoで包むとpropsが同じときに省かれ、呼び出しのたびに作った関数を渡すと省かれず、useCallbackで包むと再び省かれることを示した図](scene:react-memo)
 
-[React Compiler](https://ja.react.dev/learn/react-compiler/introduction)は、この省略を、ビルドのときに自動で加える道具です。[2025年10月に1.0が出て](https://ja.react.dev/blog/2025/10/07/react-compiler-1)、React 17以降で使えます。新しいコードでは、手で `memo` などを書くより、[Compilerに任せる](https://ja.react.dev/learn/react-compiler/introduction#what-should-i-do-about-usememo-usecallback-and-reactmemo)ことが勧められています。
+[React Compiler](https://ja.react.dev/learn/react-compiler/introduction)は、この省略を、ビルドのときに自動で加えるツールです。[2025年10月に1.0が出て](https://ja.react.dev/blog/2025/10/07/react-compiler-1)、React 17以降で使えます。新しいコードでは、手で `memo` などを書くより、[Compilerに任せる](https://ja.react.dev/learn/react-compiler/introduction#what-should-i-do-about-usememo-usecallback-and-reactmemo)ことが勧められています。
 
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
@@ -173,6 +173,6 @@ function Search() {
 
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
-> | 使っても、入力が遅い | 一覧が `memo` で包まれておらず、先に描く回でも呼ばれる | 一覧を `memo` で包む |
+> | `useDeferredValue` を使っても、入力が遅い | 一覧が `memo` で包まれておらず、先に描く回でも呼ばれる | 一覧を `memo` で包む |
 > | 1文字ごとに、検索の通信が飛ぶ | 後に回すのは描画だけで、[通信は減らない](https://ja.react.dev/reference/react/useDeferredValue#caveats) | 入力が止まるまで待ってから、送る |
 > | 数千行の一覧で、まだ遅い | DOMの変更と、ブラウザの描画にも、行の数だけ時間がかかる | 見えている行だけを描くか、ページに分ける |

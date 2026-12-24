@@ -105,7 +105,7 @@ enum CORSScenes {
             ]),
             .init(title: "レスポンス", parts: [
                 .init(name: "許可", lines: ["HTTP/1.1 200 OK", "Access-Control-Allow-Origin:", "  https://app.example.com"], color: .green),
-                .init(name: "読める名前", lines: ["Access-Control-Expose-Headers:", "  X-Total-Count", "X-Total-Count: 120"], color: .orange),
+                .init(name: "読めるヘッダー", lines: ["Access-Control-Expose-Headers:", "  X-Total-Count", "X-Total-Count: 120"], color: .orange),
             ]),
         ],
         steps: [
@@ -116,7 +116,7 @@ enum CORSScenes {
     )
 
     private static let preflight: BlockDiagram = {
-        let rows = ["GET", "POST フォームの形式", "POST JSON", "GET + Authorization", "PUT・DELETE"]
+        let rows = ["GET", "POST フォーム形式", "POST JSON", "GET + Authorization", "PUT・DELETE"]
         func row(_ index: Int, _ text: String, _ tone: DiagramTone) -> [BlockDiagram.Event] {
             [.text("result\(index)", text), .mark(["name\(index)", "result\(index)"], tone)]
         }

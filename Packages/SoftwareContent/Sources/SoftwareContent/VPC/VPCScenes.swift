@@ -48,7 +48,7 @@ enum VPCScenes {
                     .link(from: "balancer", to: "app", .request),
                     .link(from: "app", to: "database", .request),
                 ]),
-                .init(caption: "第三者がデータベースに接続しようとしても、外から届く経路がないため、始められません。", events: [
+                .init(caption: "第三者がデータベースに接続しようとしても、外から届く経路がないため、接続できません。", events: [
                     .link(from: "stranger", to: "database", .failure, isBlocked: true),
                     .mark(["database"], .response),
                 ]),

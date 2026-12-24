@@ -159,7 +159,7 @@ enum SymmetricEncryptionScenes {
     )
 
     private static let nonceReuse: BlockDiagram = {
-        let rows = [("stream", "作った列"), ("plain1", "平文1"), ("cipher1", "暗号文1"), ("plain2", "平文2"), ("cipher2", "暗号文2")]
+        let rows = [("stream", "バイト列"), ("plain1", "平文1"), ("cipher1", "暗号文1"), ("plain2", "平文2"), ("cipher2", "暗号文2")]
         func ids(_ row: String) -> [String] { (0 ..< 4).map { "\(row)\($0)" } }
         func fill(_ row: String, _ values: [String]) -> [BlockDiagram.Event] { zip(ids(row), values).map { .text($0, $1) } }
         let stream = ["b2", "96", "11", "f1"], cipher1 = ["f3", "d7", "50", "b0"], cipher2 = ["85", "a5", "28", "c0"]
@@ -171,15 +171,15 @@ enum SymmetricEncryptionScenes {
                         + (0 ..< 4).map { .init(id: "\(row.0)\($0)", text: "", x: 0.28 + Double($0) * 0.182, width: 0.17, y: y) }
                 },
             steps: [
-                .init(caption: "AES-GCMは、鍵とノンスから使い捨ての列を作り、平文と1バイトずつ混ぜて暗号文にします。平文1は「AAAA」です。", events:
+                .init(caption: "AES-GCMは、鍵とノンスから使い捨てのバイト列を作り、平文と1バイトずつ混ぜて暗号文にします。平文1は「AAAA」です。", events:
                     fill("stream", stream) + [.mark(ids("stream"), .note)]
                         + fill("plain1", ["A", "A", "A", "A"]) + fill("cipher1", cipher1) + [.mark(ids("cipher1"), .request)],
                     secondsPerEvent: 0.2),
-                .init(caption: "別の平文に同じ鍵とノンスを使うと、同じ列がもう一度使われます。平文2は、暗証番号の「7391」です。", events:
+                .init(caption: "別の平文に同じ鍵とノンスを使うと、同じバイト列がもう一度使われます。平文2は、暗証番号の「7391」です。", events:
                     [.text("title", "同じノンスAで、別の平文を暗号化"), .mark(ids("stream"), .failure)]
                         + fill("plain2", ["7", "3", "9", "1"]) + fill("cipher2", cipher2) + [.mark(ids("cipher2"), .request)],
                     secondsPerEvent: 0.3),
-                .init(caption: "平文1を知っている人は、暗号文1と合わせて列を計算できます。その列を使うと、鍵がなくても暗証番号を読めます。", events:
+                .init(caption: "平文1を知っている人は、暗号文1と合わせてバイト列を計算できます。そのバイト列を使うと、鍵がなくても暗証番号を読めます。", events:
                     [.text("title", "平文1と2つの暗号文だけを知っている人")]
                         + fill("plain1", ["A", "A", "A", "A"]) + fill("cipher1", cipher1) + fill("cipher2", cipher2)
                         + [.mark(ids("plain1") + ids("cipher1") + ids("cipher2"), .note)]
@@ -258,7 +258,7 @@ enum SymmetricEncryptionScenes {
                 .init(id: "aad", text: "", x: 0, width: 1, y: 122, style: .label),
             ],
             steps: [
-                .init(caption: "データベースに書き込める人が、利用者77の暗号文を、利用者42の行に写しました。暗号文の中身は変えていません。", events: [
+                .init(caption: "データベースに書き込める人が、利用者77の暗号文を、利用者42の行にコピーしました。暗号文の中身は変えていません。", events: [
                     .link(from: "cipher77", to: "cipher42", .failure),
                     .text("cipher42", "76c582b3…"),
                     .mark(["cipher42"], .failure),
@@ -268,7 +268,7 @@ enum SymmetricEncryptionScenes {
                     .text("plain42", "77の口座"),
                     .mark(["plain42"], .failure),
                 ]),
-                .init(caption: "暗号化するときに「どの行の、どの列か」も渡しておきます。写した暗号文は、行の番号が合わず、復号に失敗します。", events: saved + [
+                .init(caption: "暗号化するときに「どの行の、どの列か」も渡しておきます。コピーした暗号文は、行の番号が合わず、復号に失敗します。", events: saved + [
                     .text("aad", "追加データ：users:42:account、users:77:account"),
                     .mark(["aad"], .response),
                     .link(from: "cipher77", to: "cipher42", .failure),
@@ -284,7 +284,7 @@ enum SymmetricEncryptionScenes {
 
     private static let format: BlockDiagram = {
         let parts = [
-            ("version", "鍵の版", "01", "1バイト", 0.0, 0.17),
+            ("version", "鍵の番号", "01", "1バイト", 0.0, 0.17),
             ("nonce", "ノンス", "1b4d99…", "12バイト", 0.19, 0.24),
             ("cipher", "暗号文", "82af21…", "平文と同じ", 0.45, 0.26),
             ("tag", "タグ", "9538c1…", "16バイト", 0.73, 0.27),
@@ -362,8 +362,8 @@ enum SymmetricEncryptionScenes {
     private static let envelope = SequenceDiagram(
         participants: ["KMS", "アプリ", "データベース"],
         steps: [
-            .init(caption: "アプリは、データを暗号化する鍵（データキー）をKMSに求めます。KMSは、鍵と、それをKMSの鍵で暗号化したものを返します。", events: [
-                .message(from: 1, to: 0, "鍵がほしい", tone: .request),
+            .init(caption: "アプリは、データを暗号化する鍵（データキー）をKMSに要求します。KMSは、鍵と、それをKMSの鍵で暗号化したものを返します。", events: [
+                .message(from: 1, to: 0, "データキーを要求", tone: .request),
                 .message(from: 0, to: 1, "データキー", detail: "＋暗号化した鍵", tone: .response),
             ]),
             .init(caption: "データキーでデータを暗号化し、暗号文と、暗号化した鍵を並べて保存します。元のデータキーは、使い終わったら捨てます。", events: [
@@ -386,39 +386,39 @@ enum SymmetricEncryptionScenes {
         return BlockDiagram(
             blocks: [
                 .init(id: "keyHead", text: "アプリが使える鍵", x: 0, width: 0.42, y: 0, style: .label),
-                .init(id: "key1", text: "1版", x: 0, width: 0.2, y: 28),
+                .init(id: "key1", text: "v1", x: 0, width: 0.2, y: 28),
                 .init(id: "key2", text: "", x: 0.22, width: 0.2, y: 28),
                 .init(id: "state", text: "", x: 0, width: 0.42, y: 62, style: .label),
                 .init(id: "rowHead", text: "保存したデータ", x: 0.54, width: 0.46, y: 0, style: .label),
             ] + rows.enumerated().map { index, id in
-                .init(id: id, text: index < 3 ? "1版の暗号文" : "", x: 0.54, width: 0.46, y: 28 + CGFloat(index) * 32)
+                .init(id: id, text: index < 3 ? "v1の暗号文" : "", x: 0.54, width: 0.46, y: 28 + CGFloat(index) * 32)
             },
             steps: [
-                .init(caption: "新しい鍵（2版）を、古い鍵に足します。まず、すべてのサーバーが両方で復号できる状態にします。", events: [
+                .init(caption: "新しい鍵（v2）を、古い鍵に足します。まず、すべてのサーバーが両方で復号できる状態にします。", events: [
                     .mark(["key1"], .request),
-                    .text("key2", "2版"),
+                    .text("key2", "v2"),
                     .mark(["key2"], .note),
-                    .text("state", "復号：1版と2版"),
+                    .text("state", "復号：v1とv2"),
                 ]),
-                .init(caption: "次に、新しく書くデータだけを2版で暗号化します。読むときは、データの先頭の番号で鍵を選びます。", events: [
-                    .text("state", "暗号化：2版"),
-                    .text("row4", "2版の暗号文"),
+                .init(caption: "次に、新しく書くデータだけをv2で暗号化します。読むときは、データの先頭の番号で鍵を選びます。", events: [
+                    .text("state", "暗号化：v2"),
+                    .text("row4", "v2の暗号文"),
                     .link(from: "key2", to: "row4", .response),
                     .mark(["row4", "key2"], .response),
                 ]),
-                .init(caption: "古いデータを少しずつ読み、2版で書き直します。1版のデータがなくなったことを確かめてから、1版の鍵を消します。", events: [
-                    .text("row1", "2版の暗号文"), .mark(["row1"], .response),
-                    .text("row2", "2版の暗号文"), .mark(["row2"], .response),
-                    .text("row3", "2版の暗号文"), .mark(["row3"], .response),
+                .init(caption: "古いデータを少しずつ読み、v2で書き直します。v1のデータがなくなったことを確かめてから、v1の鍵を消します。", events: [
+                    .text("row1", "v2の暗号文"), .mark(["row1"], .response),
+                    .text("row2", "v2の暗号文"), .mark(["row2"], .response),
+                    .text("row3", "v2の暗号文"), .mark(["row3"], .response),
                     .text("key1", ""),
-                    .text("state", "1版は0件"),
+                    .text("state", "v1は0件"),
                 ], secondsPerEvent: 0.5),
             ]
         )
     }()
 
     private static let troubleshooting: BlockDiagram = {
-        let checks = [("length", "1 長さ"), ("key", "2 鍵の版"), ("aad", "3 追加データ")]
+        let checks = [("length", "1 長さ"), ("key", "2 鍵のバージョン"), ("aad", "3 追加データ")]
         func found(_ index: Int, _ result: String, _ cause: String) -> [BlockDiagram.Event] {
             (0 ..< index).flatMap { previous -> [BlockDiagram.Event] in
                 [.text("\(checks[previous].0)Result", "合っている"), .mark([checks[previous].0, "\(checks[previous].0)Result"], .response)]
@@ -444,7 +444,7 @@ enum SymmetricEncryptionScenes {
                 ] + found(0, "42のはずが74バイト", "バイト列を、文字列として扱った")),
                 .init(caption: "長さが合っていれば、鍵を疑います。環境ごとに鍵が違うのに、本番のデータを検証環境で読んだ場合などです。", events: [
                     .mark(["error"], .failure),
-                ] + found(1, "この環境にない版", "暗号化したときと違う鍵"), startsNewPage: true),
+                ] + found(1, "この環境にないバージョン", "暗号化したときと違う鍵"), startsNewPage: true),
                 .init(caption: "鍵も合っていれば、追加データを比べます。行の番号や列の名前の書き方が、暗号化したときと変わっていないかを見ます。", events: [
                     .mark(["error"], .failure),
                 ] + found(2, "user:42 と users:42", "渡した文字が、1文字違う"), startsNewPage: true),

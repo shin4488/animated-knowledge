@@ -120,8 +120,8 @@ enum RAGScenes {
         let split = 0 ... 1, headed = 2 ... 2
         return RegionDiagram(
             regions: [
-                .init(title: "分割1", x: 0, width: 1, y: 34, height: 134, steps: split, tones: [1: .failure]),
-                .init(title: "分割2", x: 0, width: 1, y: 176, height: 54, steps: split),
+                .init(title: "チャンク1", x: 0, width: 1, y: 34, height: 134, steps: split, tones: [1: .failure]),
+                .init(title: "チャンク2", x: 0, width: 1, y: 176, height: 54, steps: split),
                 .init(title: "出張の規程 ＞ 国内", x: 0, width: 1, y: 34, height: 54, steps: headed),
                 .init(title: "出張の規程 ＞ 海外", x: 0, width: 1, y: 100, height: 54, steps: headed, tones: [2: .response]),
             ],
@@ -142,18 +142,18 @@ enum RAGScenes {
                     .init(id: "answer", text: "", x: 0, width: 1, y: 240),
                 ],
                 steps: [
-                    .init(caption: "決まった長さで切ると、話題の途中で分かれます。「海外」の見出しが、国内の上限と同じ分割に入りました。", events: [
+                    .init(caption: "決まった長さで切ると、話題の途中で分かれます。「海外」の見出しが、国内の上限と同じチャンクに入りました。", events: [
                         .mark(["a1", "a2", "a3", "a4"], .waiting),
                         .mark(["a5"], .waiting),
                         .mark(["a4"], .note),
                     ]),
-                    .init(caption: "「海外」と「宿泊費」の両方を含む分割1が、1位になります。モデルが国内の上限を読んで、間違えるおそれがあります。", events: [
+                    .init(caption: "「海外」と「宿泊費」の両方を含むチャンク1が、1位になります。モデルが国内の上限を読んで、間違えるおそれがあります。", events: [
                         .text("question", "海外の宿泊費の上限は？"), .mark(["question"], .request),
                         .text("scoreA1", "0.99点（1位）"), .mark(["scoreA1"], .failure),
                         .text("scoreA2", "0.39点"),
                         .text("answer", "答え：1泊12,000円"), .mark(["answer"], .failure),
                     ]),
-                    .init(caption: "見出しの位置で分け、文書名と見出しを各分割の先頭に付けます。海外の上限が1位になり、何の金額かも分かります。", events: [
+                    .init(caption: "見出しの位置で分け、文書名と見出しを各チャンクの先頭に付けます。海外の上限が1位になり、何の金額かも分かります。", events: [
                         .text("question", "海外の宿泊費の上限は？"),
                         .text("a1", ""), .text("a2", ""), .text("a3", ""), .text("a4", ""), .text("a5", ""),
                         .text("b1", "宿泊費は1泊12,000円まで"), .text("b2", "宿泊費は1泊25,000円まで"),
@@ -341,15 +341,15 @@ enum RAGScenes {
                     texts("document", old) + (0 ..< 3).flatMap { row -> [BlockDiagram.Event] in
                         [.link(from: "document\(row)", to: "index\(row)", .request), .text("index\(row)", old[row]), .mark(["index\(row)"], .response)]
                     }, startsNewPage: true, secondsPerEvent: 0.4),
-                .init(caption: "期限を直し、交換の規程をなくしました。同じ番号を上書きするだけでは、3番目の古い分割が残ります。", events:
+                .init(caption: "期限を直し、交換の規程をなくしました。同じ番号を上書きするだけでは、3番目の古いチャンクが残ります。", events:
                     texts("document", new) + texts("index", old) + (0 ..< 2).flatMap { row -> [BlockDiagram.Event] in
                         [.link(from: "document\(row)", to: "index\(row)", .request), .text("index\(row)", new[row]), .mark(["index\(row)"], .response)]
                     } + [.mark(["index2"], .failure), .text("note", "なくした規程が、検索で見つかる"), .mark(["note"], .failure)],
                     startsNewPage: true, secondsPerEvent: 0.5),
-                .init(caption: "その文書のIDを持つ分割をすべて消してから、新しい分割を入れます。古い規程は、検索されなくなります。", events:
+                .init(caption: "その文書のIDを持つチャンクをすべて消してから、新しいチャンクを入れます。古い規程は、検索されなくなります。", events:
                     texts("document", new) + texts("index", new + [old[2]]) + [
                         .mark(["index0", "index1", "index2"], .waiting),
-                        .text("note", "同じ文書の分割を、すべて消す"),
+                        .text("note", "同じ文書のチャンクを、すべて消す"),
                         .text("index0", ""), .text("index1", ""), .text("index2", ""),
                     ] + (0 ..< 2).flatMap { row -> [BlockDiagram.Event] in
                         [.link(from: "document\(row)", to: "index\(row)", .request), .text("index\(row)", new[row]), .mark(["index\(row)"], .response)]
@@ -417,7 +417,7 @@ enum RAGScenes {
                 .init(caption: "単語の検索を組み合わせ、同じ質問でもう一度調べます。14問に増えました。順位が下がった質問がないかも見ます。", events:
                     [.text("combinedHead", "単語の検索と併用")] + ranks("combined", combined) + [.text("combinedScore", "3位以内 14/16")],
                     secondsPerEvent: 0.12),
-                .init(caption: "5問目は「holidays」と聞き、文書の言葉は「paid vacation」でした。見出しに「holidays」を足すと、1位になりました。", events: [
+                .init(caption: "5問目は質問が「holidays」で、文書の表現は「paid vacation」でした。見出しに「holidays」を足すと、1位になりました。", events: [
                     .text("combinedHead", "併用＋見出しの言葉"),
                     .mark(["vector4"], .note),
                     .text("combined4", "1"), .mark(["combined4"], .response),

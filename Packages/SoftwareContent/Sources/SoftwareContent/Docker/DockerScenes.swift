@@ -42,7 +42,7 @@ enum DockerScenes {
                     .text("node2", ""),
                     .mark(["code1", "node1"], .request),
                 ], startsNewPage: true),
-                .init(caption: "サーバーは、同じイメージからアプリを動かします。Node.jsの版もPCと同じになり、サーバーに入れておく必要もありません。", events: [
+                .init(caption: "サーバーは、同じイメージからアプリを動かします。Node.jsのバージョンもPCと同じになり、サーバーに入れておく必要もありません。", events: [
                     .link(from: "code1", to: "code2", .request),
                     .text("code2", "アプリ"),
                     .text("node2", "Node.js 24"),
@@ -289,13 +289,13 @@ enum DockerScenes {
                 .init(id: "result", text: "", x: 0, width: 1, y: 134, style: .label),
             ],
             steps: [
-                .init(caption: "コンテナの中に保存したデータは、書き込み層に入ります。コンテナを止めて、もう一度始めても、データは残ります。", events: [
+                .init(caption: "コンテナの中に保存したデータは、書き込み層に入ります。コンテナを止めて、もう一度起動しても、データは残ります。", events: [
                     .link(from: "db1", to: "layer1", .request),
                     .text("layer1", "注文100件"),
                     .mark(["layer1"], .note),
-                    .text("result", "止めて、始め直しても残る"),
+                    .text("result", "止めて、再起動しても残る"),
                 ]),
-                .init(caption: "版を上げるときは、新しいイメージでコンテナを作り直します。古いコンテナと一緒に書き込み層も消え、データは空になります。", events: [
+                .init(caption: "バージョンを上げるときは、新しいイメージでコンテナを作り直します。古いコンテナと一緒に書き込み層も消え、データは空になります。", events: [
                     .text("db1", ""), .text("layer1", ""), .text("db2", "PostgreSQL"), .text("layer2", "書き込み層：空"),
                     .mark(["layer2"], .failure),
                     .text("result", "注文100件が消えた"),

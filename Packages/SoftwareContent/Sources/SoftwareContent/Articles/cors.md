@@ -59,9 +59,9 @@ function cors(req, res) {
 
 内容によっては、ブラウザが先に `OPTIONS` を送り、許可を確かめてから、本体のリクエストを送ります。この確認を、プリフライトと呼びます。
 
-![GETとフォームの形式のPOSTはそのまま送り、JSONのPOST、Authorizationの付いたGET、PUTとDELETEは先にOPTIONSを送ることを表で示した図](scene:cors-preflight)
+![GETとフォーム形式のPOSTはそのまま送り、JSONのPOST、Authorizationの付いたGET、PUTとDELETEは先にOPTIONSを送ることを表で示した図](scene:cors-preflight)
 
-フォームの形式とは、`Content-Type` が `application/x-www-form-urlencoded`、`multipart/form-data`、`text/plain` の[どれか](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS#simple_requests)であることです。サーバーは、`OPTIONS` に、許可するメソッドとヘッダーの名前を返します。
+フォーム形式とは、`Content-Type` が `application/x-www-form-urlencoded`、`multipart/form-data`、`text/plain` の[どれか](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS#simple_requests)であることです。サーバーは、`OPTIONS` に、許可するメソッドとヘッダーの名前を返します。
 
 ```text
 HTTP/1.1 204 No Content
@@ -115,7 +115,7 @@ Access-Control-Max-Age: 600
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
 > | `<img>` で表示した画像を、後から `fetch` すると失敗する | ブラウザが、許可のない応答を保存していた | 許可しないときも、[`Vary: Origin`](https://fetch.spec.whatwg.org/#cors-protocol-and-http-caches) を付ける |
-> | [CDN](topic:cdn)を通すと、許可のヘッダーが消える | `Origin` が、元のサーバーに届いていない | CDNの設定で転送する。例は[CloudFront](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/header-caching.html#header-caching-web-cors) |
+> | [CDN](topic:cdn)を通すと、許可のヘッダーが消える | `Origin` が、元のサーバーに届いていない | CDNの設定で転送する（例：[CloudFront](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/header-caching.html#header-caching-web-cors)） |
 
 ## APIを守る仕組みではない
 
@@ -126,7 +126,7 @@ CORSは、ブラウザの制限をゆるめる仕組みです。許可しなく�
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
 > | 許可したページ以外からも、APIを呼ばれる | `Origin` は、ブラウザの外では自由に書ける | [認証と認可](topic:auth)で、利用者を確かめる |
-> | 別のサイトから、更新の操作を送られる | フォームの形式のPOSTは、確認なしで届く | [CSRF](topic:csrf)の対策をする |
+> | 別のサイトから、更新の操作を送られる | フォーム形式のPOSTは、確認なしで届く | [CSRF](topic:csrf)の対策をする |
 
 ## 同じオリジンに置く
 
@@ -149,7 +149,7 @@ location /api/ {
 
 ## エラーの文から原因を探す
 
-Chromeでは、JavaScriptに届くのは `Failed to fetch` だけです。理由は、開発者ツールのコンソールに出ます。先に「ネットワーク」で、どこまで進んだかを見ます。`OPTIONS` がなければ、図の3から始めます。
+Chromeでは、JavaScriptに届くのは `Failed to fetch` だけです。理由は、開発者ツールのコンソールに出ます。先に「ネットワーク」タブで、どこまで進んだかを見ます。`OPTIONS` がなければ、図の3から始めます。
 
 ![OPTIONSのステータス、OPTIONSの許可、本体のステータス、本体の許可の順に確かめ、止まった場所で調べるものが変わることを示した図](scene:cors-troubleshooting)
 
@@ -157,7 +157,7 @@ Chromeでは、JavaScriptに届くのは `Failed to fetch` だけです。理由
 
 | エラーに含まれる文 | 原因 |
 | --- | --- |
-| `No 'Access-Control-Allow-Origin' header is present` | 許可していない。または、障害の応答に許可がない |
+| `No 'Access-Control-Allow-Origin' header is present` | 許可していない。または、エラー時の応答に許可のヘッダーがない |
 | `is not equal to the supplied origin` | 値が違う。末尾の `/` があるだけでも、一致しない |
 | `contains multiple values` | アプリとプロキシの両方が付けている |
 | `must not be the wildcard '*'` | Cookieを送るのに、`*` を返している |

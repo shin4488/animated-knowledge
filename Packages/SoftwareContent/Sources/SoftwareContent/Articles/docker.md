@@ -4,7 +4,7 @@
 
 ## コンテナで解決すること
 
-アプリは、コードだけでは動きません。言語のランタイム、ライブラリ、OSのファイルも必要で、その版が違うと、同じコードでも結果が変わります。
+アプリは、コードだけでは動きません。言語のランタイム、ライブラリ、OSのファイルも必要で、そのバージョンが違うと、同じコードでも結果が変わります。
 
 ![コードだけを渡すとサーバーの古いNode.jsでエラーになり、アプリとNode.jsをまとめたイメージを渡すとPCと同じ動作になることを比べた図](scene:docker-why)
 
@@ -16,7 +16,7 @@
 
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
-> | コードは同じなのに、ビルドし直すと動作が変わる | `node:latest` が指すイメージが、新しい版に変わった | `node:24.22.1-slim` のように、版を指定する |
+> | コードは同じなのに、ビルドし直すと動作が変わる | `node:latest` が指すイメージが、新しいバージョンに変わった | `node:24.22.1-slim` のように、バージョンを指定する |
 > | サーバーで `exec format error` が出る | イメージは、[CPUの種類が違うと動かない](https://docs.docker.com/build/building/multi-platform/)。Apple SiliconのMacで作ると、arm64用になる | `docker build --platform linux/amd64` のように、サーバーに合わせて作る |
 > | 環境ごとに、イメージを作り直している | 接続先などの設定を、イメージに入れている | 設定は、起動するときに環境変数で渡し、同じイメージを使う |
 
@@ -56,8 +56,8 @@ CMD ["node", "server.js"]
 > | --- | --- | --- |
 > | コードを1行直すだけで、毎回何分も待つ | 変わりやすいファイルを、先にコピーしている | 変わりにくいものから順に書く |
 > | 関係のない変更でも、やり直しになる | `COPY . .` が、`.git` やログもコピーしている | 要らないものを `.dockerignore` に書く。`node_modules` と `.env` も入れる |
-> | 入れ直したいパッケージが、古いまま | `RUN` は、前の層と[命令の文字が同じならキャッシュを使う](https://docs.docker.com/build/cache/invalidation/#run-instructions) | `docker build --no-cache` で作り直す |
-> | イメージが大きく、配るのに時間がかかる | コンパイラなど、ビルドだけに使う道具が残っている | 実行に必要なファイルだけを、別の小さなイメージへ[コピーする](https://docs.docker.com/build/building/multi-stage/)。Goの例では、248MBの環境で作り、できたイメージは11MB |
+> | 入れ直したいパッケージが、古いまま | `RUN` は、前の層が変わらず、[命令の文字列も同じならキャッシュを使う](https://docs.docker.com/build/cache/invalidation/#run-instructions) | `docker build --no-cache` で作り直す |
+> | イメージが大きく、配るのに時間がかかる | コンパイラなど、ビルドだけに使うツールが残っている | 実行に必要なファイルだけを、別の小さなイメージへ[コピーする](https://docs.docker.com/build/building/multi-stage/)。Goの例では、248MBの環境で作り、できたイメージは11MB |
 > | イメージから、秘密の値を読み取られる | `ARG` で渡した値は、`docker history` で見える | [`RUN --mount=type=secret`](https://docs.docker.com/build/building/secrets/) で渡す |
 > | `no space left on device` で失敗する | 古いイメージと、ビルドのキャッシュがたまっている | `docker system df` で内訳を見て、使っていないものだけを消す |
 
@@ -97,13 +97,13 @@ Docker Composeは、[1つのネットワークを自動で作り](https://docs.d
 > | --- | --- | --- |
 > | `docker compose down` の後、データベースが空になった | `-v` を付けると、[ボリュームも消す](https://docs.docker.com/reference/cli/docker/compose/down/) | 止めるだけなら `-v` を付けない |
 > | 作り直すたびに、データベースが空になる | 名前のないボリュームは、[コンテナごとに別のものが作られる](https://docs.docker.com/engine/storage/volumes/#named-and-anonymous-volumes) | `-v db-data:保存先` のように、名前を付ける |
-> | 名前を付けても、PostgreSQLのデータが残らない | 割り当てる場所が違う。[保存先は、版によって違う](https://github.com/docker-library/docs/blob/master/postgres/README.md#pgdata) | 17以前は `/var/lib/postgresql/data`、18以降は `/var/lib/postgresql` に割り当てる |
+> | 名前を付けても、PostgreSQLのデータが残らない | 割り当てる場所が違う。[保存先は、バージョンによって違う](https://github.com/docker-library/docs/blob/master/postgres/README.md#pgdata) | 17以前は `/var/lib/postgresql/data`、18以降は `/var/lib/postgresql` に割り当てる |
 > | デプロイすると、利用者の画像が消える | 書き込み層に保存している | オブジェクトストレージなど、コンテナの外に保存する |
 > | イメージに入れたファイルが見えない | 同じ場所のバインドマウントが、[元のファイルを隠している](https://docs.docker.com/engine/storage/bind-mounts/) | 割り当てる場所を分ける |
 
 ## 正しく止める
 
-`docker stop` は、PID 1のプロセスに終了の合図（`SIGTERM`）を送り、終わるのを待ちます。待つ時間は[初期値が10秒](https://docs.docker.com/reference/cli/docker/container/stop/)で、`-t` やDockerの設定で変わります。
+`docker stop` は、PID 1のプロセスに終了のシグナル（`SIGTERM`）を送り、終わるのを待ちます。待つ時間は[初期値が10秒](https://docs.docker.com/reference/cli/docker/container/stop/)で、`-t` やDockerの設定で変わります。
 
 ![CMDをシェル経由で書くとSIGTERMがアプリに届かず10秒後に強制終了され、配列で書くとアプリに直接届いて自分で終了できることを比べた図](scene:docker-stop)
 
@@ -118,8 +118,8 @@ process.on("SIGTERM", () => {
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
 > | 止めるのに、毎回10秒かかる | `CMD node server.js` のように書くと、[シェルがPID 1になる](https://docs.docker.com/reference/dockerfile/#shell-form-entrypoint-example) | `CMD ["node", "server.js"]` と、配列で書く |
-> | 起動用のスクリプトを挟むと、合図が届かない | スクリプトが、PID 1のまま残っている | 最後の行を `exec node server.js` にする |
-> | 配列で書いても、合図で止まらない | PID 1は、[処理を書いていない `SIGTERM` を受け取らない](https://man7.org/linux/man-pages/man7/pid_namespaces.7.html) | `SIGTERM` の処理を書く |
+> | 起動用のスクリプトを挟むと、`SIGTERM` が届かない | スクリプトが、PID 1のまま残っている | 最後の行を `exec node server.js` にする |
+> | 配列で書いても、`SIGTERM` で止まらない | PID 1は、[処理が書かれていない `SIGTERM` を無視する](https://man7.org/linux/man-pages/man7/pid_namespaces.7.html) | `SIGTERM` の処理を書く |
 >
 > デプロイでリクエストを失敗させないためには、[ロードバランサー](topic:proxy)の振り分けも、先に止めます。
 
