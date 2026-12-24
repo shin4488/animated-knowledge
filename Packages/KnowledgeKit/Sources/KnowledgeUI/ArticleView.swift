@@ -5,12 +5,14 @@ struct ArticleView: View {
     private let topic: KnowledgeTopic
     private let positions: ReadingPositionStore
     private let onEvent: @MainActor (KnowledgeEvent) -> Void
-    /// 開いたときにスクロールする先の節。開いた後のスクロールで変わらないよう、最初の値を保持する
-    @State private var initialSection: ArticleSection?
+    /// 前回読んだ節から始める。用語のリンクから開いたときは先頭から始め、保存した節より先へ進んだときだけ保存し直す
+    private let resumes: Bool
+    /// 開いたときにスクロールする先の節。スクロールした後は nil にし、リンク先から戻ったときに動かさない
+    @State private var initialSection: Int?
     @State private var playback: ArticlePlayback
-    @State private var reachedSectionIDs: Set<String> = []
-    @State private var currentSectionID: String?
-    @State private var readSectionIDs: Set<String> = []
+    @State private var tracker = ReadingTracker()
+    @State private var currentSection: Int?
+    @State private var readSections: Set<Int> = []
     @State private var isFinished = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// 設定アプリの「アニメーション画像自動再生」
@@ -22,8 +24,10 @@ struct ArticleView: View {
     ) {
         self.topic = topic
         self.positions = positions
+        self.resumes = resumes
         self.onEvent = onEvent
-        _initialSection = State(initialValue: resumes ? positions.section(in: topic.article) : nil)
+        let saved = resumes ? positions.section(in: topic.article) : nil
+        _initialSection = State(initialValue: topic.article.sections.firstIndex { $0.id == saved?.id })
         _playback = State(initialValue: ArticlePlayback(
             players: topic.article.sceneIDs.compactMap { id in
                 topic.scene(id: id).map { ScenePlayer(id: id, timeline: $0.timeline) }
@@ -37,14 +41,8 @@ struct ArticleView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 44) {
                     header
-                    ForEach(topic.article.sections) { section in
-                        SectionView(section: section, topic: topic, playback: playback)
-                            .id(section.id)
-                            .onGeometryChange(for: Bool.self) { proxy in
-                                proxy.frame(in: .scrollView(axis: .vertical)).minY < 200
-                            } action: { isReached in
-                                updateReached(section, isReached: isReached)
-                            }
+                    ForEach(Array(topic.article.sections.enumerated()), id: \.offset) { index, section in
+                        SectionView(index: index, section: section, topic: topic, playback: playback, tracker: tracker)
                     }
                     Color.clear
                         .frame(height: 1)
@@ -62,10 +60,17 @@ struct ArticleView: View {
                 .padding(.vertical, 20)
                 .frame(maxWidth: ReadingLayout.maxWidth)
                 .frame(maxWidth: .infinity)
+                .coordinateSpace(.named(ReadingLayout.contentSpace))
+            }
+            .onScrollGeometryChange(for: ScrollState.self) { geometry in
+                ScrollState(top: geometry.contentOffset.y + geometry.contentInsets.top, width: geometry.containerSize.width)
+            } action: { _, state in
+                updateReading(state, scroll: scroll)
             }
             .task {
                 if let initialSection {
-                    scroll.scrollTo(initialSection.id, anchor: .top)
+                    self.initialSection = nil
+                    scroll.scrollTo(ReadingTracker.BlockID(section: initialSection), anchor: .top)
                     // スクロール後の表示位置に基づいて、再生するアニメーションを決める
                     try? await Task.sleep(for: .milliseconds(200))
                 }
@@ -74,9 +79,11 @@ struct ArticleView: View {
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
                     Menu("目次", systemImage: "list.bullet") {
-                        ForEach(topic.article.sections) { section in
+                        ForEach(Array(topic.article.sections.enumerated()), id: \.offset) { index, section in
                             Button(section.title) {
-                                withAnimation(reduceMotion ? nil : .default) { scroll.scrollTo(section.id, anchor: .top) }
+                                withAnimation(reduceMotion ? nil : .default) {
+                                    scroll.scrollTo(ReadingTracker.BlockID(section: index), anchor: .top)
+                                }
                             }
                         }
                     }
@@ -96,7 +103,8 @@ struct ArticleView: View {
                 }
             }
         }
-        .task(id: currentSectionID) { await reportReading() }
+        .onDisappear { playback.suspend() }
+        .task(id: currentSection) { await reportReading() }
         .onChange(of: playsAnimatedImages) { _, playsAnimatedImages in playback.allowsAutoplay = playsAnimatedImages }
     }
 
@@ -111,44 +119,76 @@ struct ArticleView: View {
         }
     }
 
-    private func updateReached(_ section: ArticleSection, isReached: Bool) {
-        if isReached { reachedSectionIDs.insert(section.id) } else { reachedSectionIDs.remove(section.id) }
-        if let current = topic.article.sections.last(where: { reachedSectionIDs.contains($0.id) }) {
-            positions.save(sectionID: current.id, articleID: topic.id)
-            currentSectionID = current.id
+    private func updateReading(_ state: ScrollState, scroll: ScrollViewProxy) {
+        if let block = tracker.scroll(to: state.top, width: state.width) {
+            Task {
+                scroll.scrollTo(block, anchor: .top)
+                // スクロールが表示に反映されてから、読んでいる場所の記録を再開する
+                try? await Task.sleep(for: .milliseconds(200))
+                tracker.restored()
+            }
         }
+        guard let section = tracker.section, section != currentSection else { return }
+        currentSection = section
+        positions.save(topic.article.sections[section], in: topic.article, onlyForward: !resumes)
     }
 
     /// 目次やスクロールで通り過ぎた節を含めないよう、同じ節にとどまったときだけ知らせる
     private func reportReading() async {
-        guard let id = currentSectionID, !readSectionIDs.contains(id),
-              let index = topic.article.sections.firstIndex(where: { $0.id == id }),
+        guard let section = currentSection, !readSections.contains(section),
               (try? await Task.sleep(for: .seconds(3))) != nil
         else { return }
-        readSectionIDs.insert(id)
-        onEvent(.sectionRead(topicID: topic.id, number: index + 1, title: topic.article.sections[index].title))
+        readSections.insert(section)
+        onEvent(.sectionRead(topicID: topic.id, number: section + 1, title: topic.article.sections[section].title))
     }
 }
 
+private struct ScrollState: Equatable {
+    /// 画面の上端に来た、記事の中の位置
+    var top: CGFloat
+    var width: CGFloat
+}
+
 private struct SectionView: View {
+    let index: Int
     let section: ArticleSection
     let topic: KnowledgeTopic
     let playback: ArticlePlayback
+    let tracker: ReadingTracker
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
             Text(section.title)
                 .font(.title2.bold())
                 .accessibilityAddTraits(.isHeader)
-            ForEach(Array(section.blocks.enumerated()), id: \.offset) { _, block in
-                if case .scene(let id, let description) = block {
-                    if let scene = topic.scene(id: id), let player = playback.player(id: id) {
-                        SceneView(scene: scene, description: description, player: player, playback: playback)
-                    }
-                } else {
-                    BlockView(block: block)
-                }
+                .tracked(ReadingTracker.BlockID(section: index), by: tracker)
+            ForEach(Array(section.blocks.enumerated()), id: \.offset) { offset, block in
+                view(of: block)
+                    .tracked(ReadingTracker.BlockID(section: index, index: offset + 1), by: tracker)
             }
         }
+    }
+
+    @ViewBuilder
+    private func view(of block: ArticleBlock) -> some View {
+        if case .scene(let id, let description) = block {
+            if let scene = topic.scene(id: id), let player = playback.player(id: id) {
+                SceneView(scene: scene, description: description, player: player, playback: playback)
+            }
+        } else {
+            BlockView(block: block)
+        }
+    }
+}
+
+extension View {
+    /// スクロールの移動先にし、記事の中での位置を伝える
+    fileprivate func tracked(_ id: ReadingTracker.BlockID, by tracker: ReadingTracker) -> some View {
+        self.id(id)
+            .onGeometryChange(for: CGFloat.self) { proxy in
+                proxy.frame(in: .named(ReadingLayout.contentSpace)).minY
+            } action: { top in
+                tracker.place(id, top: top)
+            }
     }
 }

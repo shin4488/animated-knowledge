@@ -67,7 +67,7 @@ public enum ScenePlaybackEvent: Equatable, Sendable {
 @MainActor
 public final class ArticlePlayback {
     public let players: [ScenePlayer]
-    /// 前回読んだ節へ移動し終えるまでと、アニメーションの自動再生をオフにする設定のときは、画面に入っても再生を始めない
+    /// 前回読んだ節へ移動し終えるまで、ページが画面から消えている間、アニメーションの自動再生をオフにする設定のときは、図が見えても再生を始めない
     public var allowsAutoplay: Bool {
         didSet { autoplayIfIdle() }
     }
@@ -98,6 +98,12 @@ public final class ArticlePlayback {
         autoplayIfIdle()
     }
 
+    /// ほかのページを重ねて開いたときなど、ページが画面から消えたときに呼ぶ。戻ったときに `allowsAutoplay` を設定し直すと、見えているものを続きから再生する
+    public func suspend() {
+        allowsAutoplay = false
+        players.forEach { $0.pause() }
+    }
+
     public func togglePlay(_ player: ScenePlayer) {
         if player.isPlaying {
             pausedIDs.insert(player.id)
@@ -120,7 +126,7 @@ public final class ArticlePlayback {
     }
 
     public func seek(_ player: ScenePlayer, to time: TimeInterval) {
-        let plays = !pausedIDs.contains(player.id) && (player.isPlaying || player.isFinished)
+        let plays = !pausedIDs.contains(player.id) && (allowsAutoplay || player.isPlaying || player.isFinished)
         pauseOthers(player)
         player.seek(to: time, plays: plays)
     }

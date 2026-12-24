@@ -57,6 +57,15 @@ struct ArticlePlaybackTests {
         #expect(a.isPlaying && a.time == 0.5)
     }
 
+    @Test func ページを離れると止まり戻ると見えているものを続きから再生する() {
+        playback.setVisible(true, id: "a")
+        playback.advance(a, by: 0.5)
+        playback.suspend()
+        #expect(!a.isPlaying)
+        playback.allowsAutoplay = true
+        #expect(a.isPlaying && a.time == 0.5)
+    }
+
     @Test func 最後まで再生したアニメーションは戻っても再生し直さない() {
         playback.setVisible(true, id: "a")
         playback.advance(a, by: 100)
@@ -198,6 +207,18 @@ struct ArticlePlaybackTests {
         #expect(a.time == 0 && a.isPlaying)
     }
 
+    @Test func ほかの図の再生中に位置を指定すると指定したほうを再生する() {
+        playback.setVisible(true, id: "a")
+        playback.seek(b, to: 1)
+        #expect(!a.isPlaying && b.isPlaying && b.time == 1)
+    }
+
+    @Test func 自動再生しない設定では再生していない図の位置を指定しても再生しない() {
+        playback.allowsAutoplay = false
+        playback.seek(a, to: 1)
+        #expect(a.time == 1 && !a.isPlaying)
+    }
+
     @Test func 一時停止しているときに位置を指定しても再生しない() {
         playback.togglePlay(a)
         playback.togglePlay(a)
@@ -215,10 +236,26 @@ struct ReadingPositionStoreTests {
         defer { defaults.removePersistentDomain(forName: suite) }
         let article = try ArticleParser.parse(id: "a", markdown: "# 題名\n\n概要\n\n## 節1\n\n1\n\n## 節2\n\n2")
 
-        ReadingPositionStore(defaults: defaults).save(sectionID: "節2", articleID: "a")
+        ReadingPositionStore(defaults: defaults).save(article.sections[1], in: article, onlyForward: false)
         #expect(ReadingPositionStore(defaults: defaults).section(in: article)?.title == "節2")
 
-        ReadingPositionStore(defaults: defaults).save(sectionID: "なくなった節", articleID: "a")
-        #expect(ReadingPositionStore(defaults: defaults).section(in: article) == nil)
+        let updated = try ArticleParser.parse(id: "a", markdown: "# 題名\n\n概要\n\n## 節1\n\n1")
+        #expect(ReadingPositionStore(defaults: defaults).section(in: updated) == nil)
+    }
+
+    @Test func 先へ進んだときだけ保存する指定では前の節で上書きしない() throws {
+        let suite = "ReadingPositionStoreTests.onlyForward"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let article = try ArticleParser.parse(id: "a", markdown: "# 題名\n\n概要\n\n## 節1\n\n1\n\n## 節2\n\n2\n\n## 節3\n\n3")
+        let positions = ReadingPositionStore(defaults: defaults)
+
+        positions.save(article.sections[1], in: article, onlyForward: true)
+        positions.save(article.sections[0], in: article, onlyForward: true)
+        #expect(positions.section(in: article)?.title == "節2")
+        positions.save(article.sections[2], in: article, onlyForward: true)
+        #expect(positions.section(in: article)?.title == "節3")
+        positions.save(article.sections[0], in: article, onlyForward: false)
+        #expect(positions.section(in: article)?.title == "節1")
     }
 }

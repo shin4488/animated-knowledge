@@ -110,6 +110,8 @@ private struct TopicRoute: Hashable {
 enum ReadingLayout {
     /// 横幅の広い画面でも、1行が長くなりすぎない幅にする
     static let maxWidth: CGFloat = 640
+    /// 記事の中での部品の位置を測る座標の名前
+    static let contentSpace = "article"
 }
 
 private struct TopicRow: View {

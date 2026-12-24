@@ -28,7 +28,6 @@ struct SceneView: View {
             case .hidden: playback.setVisible(false, id: player.id)
             }
         }
-        .onDisappear { playback.setVisible(false, id: player.id) }
     }
 
     private var stage: some View {
