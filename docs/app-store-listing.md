@@ -38,7 +38,7 @@ HTTP、DNS、TLS、データベースなどの仕組みを、アニメーショ�
 【テーマ】
 ・ネットワーク：HTTP、DNS、TCP、TLS、プロキシとロードバランサー、CDN、VPCの経路と通信の許可
 ・Webとログイン：Cookie、CORS、認証と認可、OAuthとOpenID Connect、JWT、パスキー
-・攻撃と対策：SQLインジェクション、XSS、CSRF、SSRF
+・攻撃と対策：SQLインジェクション、XSS、CSRF、SSRF、DNSキャッシュポイズニング
 ・暗号：共通鍵暗号（AES）、公開鍵暗号と電子署名
 ・フロントエンド：JavaScriptの非同期処理、Reactの描画
 ・データ：データベースのインデックス、トランザクション、キャッシュ、メッセージキュー
