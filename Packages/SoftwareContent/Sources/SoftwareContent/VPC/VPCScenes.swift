@@ -18,173 +18,232 @@ enum VPCScenes {
 
     private static let overview = RegionDiagram(
         regions: [
-            .init(title: "VPC", x: 0, width: 1, y: 40, height: 232, steps: 1 ... 3),
-            .init(title: "パブリックサブネット", x: 0.03, width: 0.94, y: 62, height: 60, steps: 1 ... 3),
-            .init(title: "プライベートサブネット", x: 0.03, width: 0.94, y: 132, height: 60, steps: 1 ... 3),
-            .init(title: "プライベートサブネット", x: 0.03, width: 0.94, y: 202, height: 60, steps: 1 ... 3),
+            .init(title: "VPC（自分専用のネットワーク）", x: 0, width: 1, y: 62, height: 246, steps: 1 ... 3),
+            .init(title: "パブリックサブネット", x: 0.02, width: 0.96, y: 84, height: 72, steps: 1 ... 3),
+            .init(title: "プライベートサブネット", x: 0.02, width: 0.96, y: 162, height: 66, steps: 1 ... 3),
+            .init(title: "プライベートサブネット", x: 0.02, width: 0.96, y: 234, height: 66, steps: 1 ... 3),
         ],
         blocks: BlockDiagram(
             blocks: [
-                .init(id: "user", text: "利用者", x: 0.36, width: 0.28, y: 0),
-                .init(id: "stranger", text: "第三者", x: 0.72, width: 0.28, y: 0),
-                .init(id: "balancer", text: "", x: 0.3, width: 0.4, y: 88),
-                .init(id: "app", text: "アプリ", x: 0.36, width: 0.28, y: 158),
-                .init(id: "database", text: "データベース", x: 0.6, width: 0.34, y: 228),
+                .init(id: "title", text: "すべてを、外から届く場所に置いた場合", x: 0, width: 1, y: 0, style: .label),
+                .init(id: "user", text: "利用者", x: 0.36, width: 0.28, y: 26),
+                .init(id: "stranger", text: "第三者", x: 0.7, width: 0.28, y: 26),
+                .init(id: "publicNote", text: "", x: 0.03, width: 0.25, y: 108, style: .label, lines: 2),
+                .init(id: "balancer", text: "", x: 0.3, width: 0.4, y: 108, lines: 2),
+                .init(id: "appNote", text: "", x: 0.03, width: 0.25, y: 184, style: .label, lines: 2),
+                .init(id: "app", text: "アプリ", x: 0.36, width: 0.28, y: 194),
+                .init(id: "databaseNote", text: "", x: 0.03, width: 0.25, y: 256, style: .label, lines: 2),
+                .init(id: "database", text: "データベース", x: 0.6, width: 0.34, y: 266),
+                .init(id: "result", text: "", x: 0, width: 1, y: 314, style: .note, lines: 2),
             ],
             steps: [
-                .init(caption: "アプリもデータベースも、インターネットから直接届く場所に置きました。第三者が、データベースへの接続を試せます。", events: [
-                    .link(from: "user", to: "app", .request),
+                .init(caption: "データベースも、外から直接届いてしまいます。", events: [
+                    .link(from: "user", to: "app", .request, label: "使う"),
                     .link(from: "app", to: "database", .request),
-                    .link(from: "stranger", to: "database", .failure),
-                    .mark(["database"], .failure),
+                    .together([.link(from: "stranger", to: "database", .failure, label: "接続を試す"), .mark(["database"], .failure)]),
+                    .text("result", "だれでもデータベースに接続を試せて、\nパスワードを推測できる", .failure),
                 ]),
-                .init(caption: "VPCの中を、サブネットという範囲に分けます。外と直接つながるのがパブリック、つながらないのがプライベートです。", events: [
-                    .text("balancer", "ロードバランサー"),
-                    .mark(["balancer"], .request),
+                .init(caption: "外から届いてよい機器だけを、分けて置きます。", events: [
+                    .text("title", "VPCで、外から届く機器を絞った場合"),
+                    .text("publicNote", "外と直接\nつながる"),
+                    .text("balancer", "ロードバランサー\n通信を振り分ける", .request),
+                    .together([.text("appNote", "外と直接\nつながらない", .waiting), .text("databaseNote", "外と直接\nつながらない", .waiting)]),
                     .mark(["app", "database"], .request),
+                    .text("result", "サブネット：VPCの中を分けた範囲\n外と直接つなぐかを、範囲ごとに決める", .request),
                 ], startsNewPage: true),
-                .init(caption: "外から届くのは、通信を振り分けるロードバランサーだけにします。アプリとデータベースは、VPCの中からだけ呼べます。", events: [
+                .init(caption: "利用者の通信は、順に中へ渡ります。", events: [
                     .link(from: "user", to: "balancer", .request),
                     .link(from: "balancer", to: "app", .request),
                     .link(from: "app", to: "database", .request),
+                    .text("result", "外から届くのは、ロードバランサーだけ\nほかは、VPCの中からだけ呼べる", .request),
                 ]),
-                .init(caption: "第三者がデータベースに接続しようとしても、外から届く経路がないため、接続できません。", events: [
-                    .link(from: "stranger", to: "database", .failure, isBlocked: true),
-                    .mark(["database"], .response),
+                .init(caption: "データベースは、外から接続できません。", events: [
+                    .together([.link(from: "stranger", to: "database", .failure, isBlocked: true), .mark(["database"], .response)]),
+                    .text("result", "データベースには、\n外から届く経路がない", .response),
                 ]),
             ]
         )
     )
 
-    private static let cidr: BlockDiagram = {
-        let subnets = [("10.0.0.0/24", "ロードバランサー"), ("10.0.10.0/24", "アプリ"), ("10.0.20.0/24", "データベース")]
-        return BlockDiagram(
-            blocks: [
-                .init(id: "title", text: "VPC全体 10.0.0.0/16", x: 0, width: 1, y: 0, style: .label),
-            ] + ["10", "0", "0〜255", "0〜255"].enumerated().map { index, text in
-                .init(id: "part\(index)", text: text, x: Double(index) * 0.26, width: 0.22, y: 28)
-            } + [
-                .init(id: "fixed", text: "同じ部分 16ビット", x: 0, width: 0.48, y: 56, style: .label),
-                .init(id: "free", text: "自由な部分", x: 0.52, width: 0.48, y: 56, style: .label),
-                .init(id: "subnetTitle", text: "", x: 0, width: 1, y: 100, style: .label),
-            ] + subnets.indices.flatMap { index -> [BlockDiagram.Block] in
-                let y = 126 + CGFloat(index) * 32
-                return [
-                    .init(id: "range\(index)", text: "", x: 0, width: 0.46, y: y),
-                    .init(id: "use\(index)", text: "", x: 0.5, width: 0.5, y: y, style: .label),
+    private static let cidr: RegionDiagram = {
+        let numbers = ["10", "0", "0〜255", "0〜255"]
+        let subnets = [("10.0.0.0/24", "ロードバランサー用"), ("10.0.10.0/24", "アプリ用"), ("10.0.20.0/24", "データベース用")]
+        let addresses: [(text: String, x: Double, width: Double, tone: DiagramTone)] = [
+            ("0", 0, 0.1, .note), ("1", 0.11, 0.1, .note), ("2", 0.22, 0.1, .note), ("3", 0.33, 0.1, .note),
+            ("4 〜 254", 0.45, 0.37, .response), ("255", 0.84, 0.16, .note),
+        ]
+        func numberTexts() -> [BlockDiagram.Event] { [.text("unit", "数字1つが、8ビット")] + numbers.indices.map { .text("part\($0)", numbers[$0]) } }
+        return RegionDiagram(
+            regions: [.init(title: "VPC 10.0.0.0/16", x: 0, width: 1, y: 28, height: 130, steps: 2 ... 2)],
+            blocks: BlockDiagram(
+                blocks: [
+                    .init(id: "title", text: "", x: 0, width: 1, y: 0, style: .label),
+                    .init(id: "unit", text: "", x: 0, width: 1, y: 24, style: .label),
+                    .init(id: "same16", text: "", x: 0, width: 0.48, y: 84, style: .note, lines: 2),
+                    .init(id: "free16", text: "", x: 0.52, width: 0.48, y: 84, style: .note, lines: 2),
+                    .init(id: "same24", text: "", x: 0, width: 0.74, y: 84, style: .note, lines: 2),
+                    .init(id: "free24", text: "", x: 0.78, width: 0.22, y: 84, style: .note, lines: 2),
+                    .init(id: "narrow", text: "", x: 0, width: 1, y: 134, style: .note),
+                    .init(id: "firstNote", text: "", x: 0, width: 0.43, y: 84, style: .note, lines: 2),
+                    .init(id: "middleNote", text: "", x: 0.45, width: 0.37, y: 84, style: .note, lines: 2),
+                    .init(id: "lastNote", text: "", x: 0.84, width: 0.16, y: 84, style: .note, lines: 2),
+                    .init(id: "result", text: "", x: 0, width: 1, y: 166, style: .note, lines: 2),
+                ] + numbers.indices.map { .init(id: "part\($0)", text: "", x: Double($0) * 0.26, width: 0.22, y: 52) }
+                    + subnets.indices.flatMap { index -> [BlockDiagram.Block] in
+                        let y = 54 + CGFloat(index) * 33
+                        return [
+                            .init(id: "range\(index)", text: "", x: 0.03, width: 0.42, y: y),
+                            .init(id: "use\(index)", text: "", x: 0.48, width: 0.48, y: y, style: .label),
+                        ]
+                    }
+                    + addresses.indices.map { .init(id: "address\($0)", text: "", x: addresses[$0].x, width: addresses[$0].width, y: 52) },
+                steps: [
+                    .init(caption: "/16は、先頭の16ビットが同じ範囲です。", events:
+                        [.text("title", "VPC全体の範囲：10.0.0.0/16")] + numberTexts() + [
+                            .together([.mark(["part0", "part1"], .request), .text("same16", "先頭の16ビットが\nいつも同じ", .request)]),
+                            .together([.mark(["part2", "part3"], .response), .text("free16", "どの数字でもよい\nアドレスは65,536個", .response)]),
+                        ], startsNewPage: true),
+                    .init(caption: "/24は、先頭の24ビットが同じ範囲です。", events:
+                        [.text("title", "サブネットの範囲：10.0.10.0/24")] + numberTexts() + [
+                            .mark(["part0", "part1"], .request),
+                            .together([.text("part2", "10", .request), .text("same24", "先頭の24ビットが\nいつも同じ", .request)]),
+                            .together([.mark(["part3"], .response), .text("free24", "自由\n→ 256個", .response)]),
+                            .text("narrow", "「/」の後の数字が大きいほど、範囲は狭い", .note),
+                        ], startsNewPage: true),
+                    .init(caption: "VPCの範囲を、切り分けてサブネットにします。", events:
+                        [.text("title", "重ならないように、役割ごとに分ける")] + subnets.indices.map { index in
+                            .together([.text("range\(index)", subnets[index].0, .request), .text("use\(index)", subnets[index].1)])
+                        } + [.text("result", "分けておくと、通る経路と許可を\nサブネットごとに決められる", .response)], startsNewPage: true),
+                    .init(caption: "256個のうち、5個はAWSが予約しています。", events:
+                        [.text("title", "10.0.10.0/24 のうち、機器に使える数"), .text("unit", "4つ目の数字")] + addresses.indices.map { .text("address\($0)", addresses[$0].text) } + [
+                            .together([.mark(["address0", "address1", "address2", "address3"], .note), .text("firstNote", "先頭の4個は\nAWSが予約", .note)]),
+                            .together([.mark(["address5"], .note), .text("lastNote", "AWSが\n予約", .note)]),
+                            .together([.mark(["address4"], .response), .text("middleNote", "機器に使える\n251個", .response)]),
+                            .text("narrow", "256 − 5 ＝ 251個", .response),
+                        ], startsNewPage: true),
                 ]
-            },
-            steps: [
-                .init(caption: "10.0.0.0/16は、先頭の16ビット、つまり「10.0」が同じアドレスの集まりです。65,536個のアドレスがあります。", events: [
-                    .mark(["part0", "part1", "fixed"], .request),
-                    .mark(["part2", "part3", "free"], .response),
-                ]),
-                .init(caption: "/24では、先頭の24ビットが同じになります。数字が大きいほど範囲は狭く、/24は256個です。", events: [
-                    .text("title", "サブネット 10.0.10.0/24"),
-                    .text("part2", "10"), .mark(["part2"], .request),
-                    .text("fixed", "同じ部分 24ビット"),
-                    .mark(["free"], .response),
-                ]),
-                .init(caption: "VPCの範囲を、重ならないように切り分けてサブネットにします。役割ごとに分けると、経路と許可を別々に決められます。", events:
-                    [.text("subnetTitle", "VPCの中のサブネット")] + subnets.indices.flatMap { index -> [BlockDiagram.Event] in
-                        [.text("range\(index)", subnets[index].0), .text("use\(index)", subnets[index].1), .mark(["range\(index)"], .request)]
-                    }),
-                .init(caption: "各サブネットの先頭4個と最後の1個は、AWSが使います。/24で機器に割り当てられるのは、251個です。", events: [
-                    .text("subnetTitle", "使えるのは 256 − 5 = 251個"),
-                    .mark(["subnetTitle"], .note),
-                ]),
-            ]
+            )
         )
     }()
 
     private static let routeTable: BlockDiagram = {
-        let rows = [("10.0.0.0/16", "VPCの中"), ("172.31.0.0/16", "別のVPC"), ("0.0.0.0/0", "NATゲートウェイ")]
-        func range(_ index: Int) -> String { "range\(index)" }
-        func target(_ index: Int) -> String { "target\(index)" }
+        let rows = [
+            ("10.0.0.0/16", "10.0. で始まる", "VPCの中"), ("172.31.0.0/16", "172.31. で始まる", "別のVPC"),
+            ("0.0.0.0/0", "すべての宛先", "NAT\nゲートウェイ"),
+        ]
+        func y(_ index: Int) -> CGFloat { 58 + CGFloat(index) * 46 }
+        func match(_ index: Int, _ tone: DiagramTone) -> BlockDiagram.Event {
+            .together([.link(from: "packet", to: "range\(index)", tone), .mark(["range\(index)"], tone)])
+        }
+        func send(_ index: Int) -> BlockDiagram.Event {
+            .together([.link(from: "range\(index)", to: "target\(index)", .response), .mark(["range\(index)", "target\(index)"], .response)])
+        }
         return BlockDiagram(
             blocks: [
-                .init(id: "packet", text: "", x: 0.02, width: 0.44, y: 0),
-                .init(id: "result", text: "", x: 0.5, width: 0.5, y: 0, style: .label),
-                .init(id: "rangeName", text: "宛先の範囲", x: 0, width: 0.48, y: 56, style: .label),
-                .init(id: "targetName", text: "送り先", x: 0.54, width: 0.46, y: 56, style: .label),
+                .init(id: "title", text: "ルートテーブル：宛先ごとの送り先の表", x: 0, width: 1, y: 0, style: .label),
+                .init(id: "packetHead", text: "出る通信", x: 0, width: 0.26, y: 30, style: .label),
+                .init(id: "rangeHead", text: "宛先の範囲", x: 0.34, width: 0.33, y: 30, style: .label),
+                .init(id: "targetHead", text: "送り先", x: 0.74, width: 0.26, y: 30, style: .label),
+                .init(id: "packet", text: "サブネットの\n機器から", x: 0, width: 0.25, y: y(1), lines: 2),
+                .init(id: "result", text: "", x: 0, width: 1, y: y(3) + 4, style: .note, lines: 2),
             ] + rows.indices.flatMap { index -> [BlockDiagram.Block] in
-                let y = 84 + CGFloat(index) * 34
-                return [
-                    .init(id: range(index), text: rows[index].0, x: 0, width: 0.48, y: y),
-                    .init(id: target(index), text: rows[index].1, x: 0.54, width: 0.46, y: y),
+                [
+                    .init(id: "range\(index)", text: "\(rows[index].0)\n\(rows[index].1)", x: 0.34, width: 0.33, y: y(index), lines: 2),
+                    .init(id: "target\(index)", text: rows[index].2, x: 0.74, width: 0.26, y: y(index), lines: 2),
                 ]
             },
             steps: [
-                .init(caption: "ルートテーブルは、宛先の範囲と送り先を並べた表です。サブネットから出る通信は、この表で送り先が決まります。", events:
-                    rows.indices.map { .mark([range($0), target($0)], .request) }),
-                .init(caption: "10.0.20.5は、1行目と3行目の両方に当てはまります。範囲がより狭い1行目が選ばれ、VPCの中に届きます。", events: [
-                    .text("packet", "10.0.20.5"), .mark(["packet"], .request),
-                    .mark([range(0)], .note), .mark([range(2)], .note),
-                    .mark([range(0), target(0)], .response),
-                    .text("result", "狭いほうを選ぶ"), .mark(["result"], .response),
+                .init(caption: "サブネットから出る通信の、送り先の表です。", events: rows.indices.map { index in
+                    .together([
+                        .link(from: "packet", to: "range\(index)", .request), .link(from: "range\(index)", to: "target\(index)", .request),
+                        .mark(["range\(index)", "target\(index)"], .request),
+                    ])
+                } + [.text("result", "宛先が当てはまる行を探し、\nその行の送り先へ送る", .request)]),
+                .init(caption: "2行に当てはまるときは、狭いほうを選びます。", events: [
+                    .text("packet", "宛先\n10.0.20.5"),
+                    match(0, .note), match(2, .note),
+                    .text("result", "1行目と3行目の、両方に当てはまる", .note),
+                    send(0),
+                    .text("result", "両方のうち、範囲が狭い1行目を選ぶ\n→ VPCの中の機器に届く", .response),
                 ], startsNewPage: true),
-                .init(caption: "203.0.113.9は、すべてのアドレスを表す3行目だけに当てはまります。外への出口のNATゲートウェイに送られます。", events: [
-                    .text("packet", "203.0.113.9"), .mark(["packet"], .request),
-                    .mark([range(2), target(2)], .response),
-                    .text("result", "3行目だけが一致"), .mark(["result"], .response),
+                .init(caption: "VPCの外への通信は、3行目で外へ出します。", events: [
+                    .text("packet", "宛先\n203.0.113.9"),
+                    match(2, .note), send(2),
+                    .text("result", "当てはまるのは、3行目だけ\n→ 外への出口に送る", .response),
                 ], startsNewPage: true),
-                .init(caption: "3行目がなければ、当てはまる行がなく、どこにも送れません。このサブネットからは、インターネットに出られません。", events: [
-                    .text("packet", "203.0.113.9"), .mark(["packet"], .request),
-                    .text(range(2), ""), .text(target(2), ""),
-                    .text("result", "送り先がない"), .mark(["packet", "result"], .failure),
+                .init(caption: "行がなければ、外へは出られません。", events: [
+                    .text("packet", "宛先\n203.0.113.9"), .text("range2", "3行目を\n書いていない"), .text("target2", ""),
+                    .mark(["range2"], .waiting),
+                    .together([.link(from: "packet", to: "range2", .failure, isBlocked: true), .mark(["packet"], .failure)]),
+                    .text("result", "当てはまる行がなく、送り先がない\n→ インターネットに出られない", .failure),
                 ], startsNewPage: true),
             ]
         )
     }()
 
     private static let internetGateway = SequenceDiagram(
-        participants: ["サーバー\n10.0.0.8", "インターネット\nゲートウェイ", "外部のPC"],
+        participants: ["サーバー\nVPCの中", "インターネット\nゲートウェイ", "外部のPC\nVPCの外"],
         steps: [
-            .init(caption: "サーバーが持つのは、VPCの中だけで使えるプライベートIPアドレスです。外とつなぐには、パブリックIPアドレスも割り当てます。", events: [
-                .note(at: 1, "10.0.0.8 = 203.0.113.8"),
+            .init(caption: "外とつなぐには、パブリックIPアドレスも要ります。", events: [
+                .marker("インターネットゲートウェイ：外との出入口"),
+                .note(at: 0, "10.0.0.8 を持つ\nインターネットでは使えない\nプライベートIP", tone: .request),
+                .note(at: 1, "サーバーにもう1つ割り当てる\n203.0.113.8\n外でも使えるパブリックIP", tone: .note),
             ]),
-            .init(caption: "外へ出るとき、インターネットゲートウェイが、送信元をパブリックIPアドレスに書き換えます。", events: [
+            .init(caption: "出るときは、送信元が書き換わります。", events: [
+                .marker("中から外へ送る"),
                 .message(from: 0, to: 1, "送信元", detail: "10.0.0.8", tone: .request),
+                .note(at: 1, "送信元を、\n外で使えるIPに書き換える", tone: .note),
                 .message(from: 1, to: 2, "送信元", detail: "203.0.113.8", tone: .request),
             ]),
-            .init(caption: "外から始めた通信は、宛先が書き換えられて届きます。外からも届くため、受け付ける通信を絞る必要があります。", events: [
-                .message(from: 2, to: 1, "宛先", detail: "203.0.113.8", tone: .note),
-                .message(from: 1, to: 0, "宛先", detail: "10.0.0.8", tone: .note),
-            ]),
+            .init(caption: "外から始めた通信も、中に届きます。", events: [
+                .marker("外から中へ送る"),
+                .message(from: 2, to: 1, "宛先", detail: "203.0.113.8", tone: .request),
+                .note(at: 1, "宛先を、\nサーバーのIPに書き換える", tone: .note),
+                .message(from: 1, to: 0, "宛先", detail: "10.0.0.8", tone: .request),
+                .note(at: 0, "だれからでも届くので、\n受け付ける通信を絞る", tone: .failure),
+            ], startsNewPage: true),
         ]
     )
 
     private static let nat = RegionDiagram(
         regions: [
-            .init(title: "VPC", x: 0, width: 1, y: 40, height: 214),
-            .init(title: "パブリックサブネット", x: 0.03, width: 0.94, y: 104, height: 62),
-            .init(title: "プライベートサブネット", x: 0.03, width: 0.94, y: 180, height: 62),
+            .init(title: "VPC", x: 0, width: 1, y: 64, height: 246),
+            .init(title: "パブリックサブネット", x: 0.02, width: 0.96, y: 156, height: 56),
+            .init(title: "プライベートサブネット", x: 0.02, width: 0.96, y: 246, height: 56),
         ],
         blocks: BlockDiagram(
             blocks: [
-                .init(id: "outside", text: "外部のAPI", x: 0.31, width: 0.38, y: 0),
-                .init(id: "gateway", text: "インターネットゲートウェイ", x: 0.2, width: 0.6, y: 56),
-                .init(id: "nat", text: "NATゲートウェイ", x: 0.29, width: 0.42, y: 132),
-                .init(id: "app", text: "アプリ", x: 0.31, width: 0.38, y: 208),
+                .init(id: "title", text: "アプリから、外部のAPIを呼ぶ", x: 0, width: 1, y: 0, style: .label),
+                .init(id: "outside", text: "外部のAPI", x: 0.56, width: 0.4, y: 26),
+                .init(id: "gatewayNote", text: "VPCと外との出入口", x: 0.04, width: 0.48, y: 91, style: .label),
+                .init(id: "gateway", text: "インターネット\nゲートウェイ", x: 0.56, width: 0.4, y: 84, lines: 2),
+                .init(id: "natNote", text: "", x: 0.04, width: 0.49, y: 180, style: .note),
+                .init(id: "nat", text: "NATゲートウェイ", x: 0.56, width: 0.4, y: 164, lines: 2),
+                .init(id: "app", text: "アプリ", x: 0.56, width: 0.4, y: 260),
+                .init(id: "result", text: "", x: 0, width: 1, y: 318, style: .note, lines: 2),
             ],
             steps: [
-                .init(caption: "プライベートサブネットのアプリが外部のAPIを呼ぶときは、パブリックサブネットに置いたNATゲートウェイを通します。", events: [
-                    .link(from: "app", to: "nat", .request),
-                    .mark(["nat"], .note),
-                    .link(from: "nat", to: "gateway", .request),
+                .init(caption: "NATゲートウェイを通して、外へ出ます。", events: [
+                    .link(from: "app", to: "nat", .request, label: "送信元：アプリ"),
+                    .together([.text("natNote", "送信元を自分に書き換える", .note), .mark(["nat"], .note)]),
+                    .link(from: "nat", to: "gateway", .request, label: "送信元：NAT"),
                     .link(from: "gateway", to: "outside", .request),
+                    .text("result", "外と直接つながらないアプリも、\n外部のAPIを呼べる", .response),
                 ]),
-                .init(caption: "NATゲートウェイは、送信元を自分のアドレスに書き換えて送ります。返事が来ると、宛先をアプリのアドレスに戻して届けます。", events: [
+                .init(caption: "返事は、アプリまで戻ります。", events: [
+                    .text("title", "外部のAPIからの返事"),
                     .link(from: "outside", to: "gateway", .response),
-                    .link(from: "gateway", to: "nat", .response),
-                    .mark(["nat"], .note),
-                    .link(from: "nat", to: "app", .response),
+                    .link(from: "gateway", to: "nat", .response, label: "宛先：NAT"),
+                    .together([.text("natNote", "宛先をアプリに戻す", .note), .mark(["nat"], .note)]),
+                    .link(from: "nat", to: "app", .response, label: "宛先：アプリ"),
+                    .text("result", "アプリから始めた通信の返事は、\nNATゲートウェイを通って戻る", .response),
                 ], startsNewPage: true),
-                .init(caption: "NATゲートウェイは、外から始めた接続を通しません。アプリは外へ出られ、外からは入れない状態になります。", events: [
-                    .text("outside", "第三者"),
+                .init(caption: "外から始めた接続は、アプリに届きません。", events: [
+                    .text("title", "外から、接続を始めようとした場合"), .text("outside", "第三者"),
                     .link(from: "outside", to: "gateway", .failure),
-                    .link(from: "gateway", to: "nat", .failure, isBlocked: true),
+                    .together([.link(from: "gateway", to: "nat", .failure, isBlocked: true), .text("natNote", "外から始めた接続は断る", .failure)]),
                     .mark(["app"], .response),
+                    .text("result", "アプリは外へ出られて、\n外からは入れない", .response),
                 ], startsNewPage: true),
             ]
         )
@@ -192,166 +251,231 @@ enum VPCScenes {
 
     private static let securityGroup = RegionDiagram(
         regions: [
-            .init(title: "SG-LB", x: 0, width: 0.3, y: 0, height: 178),
-            .init(title: "SG-アプリ", x: 0.35, width: 0.3, y: 0, height: 178),
-            .init(title: "SG-DB", x: 0.7, width: 0.3, y: 0, height: 178),
+            .init(title: "SG-LB", x: 0, width: 0.3, y: 28, height: 186),
+            .init(title: "SG-アプリ", x: 0.35, width: 0.3, y: 28, height: 186),
+            .init(title: "SG-DB", x: 0.7, width: 0.3, y: 28, height: 186),
         ],
         blocks: BlockDiagram(
             blocks: [
-                .init(id: "balancer", text: "LB", x: 0.05, width: 0.2, y: 55),
-                .init(id: "app1", text: "アプリ1", x: 0.39, width: 0.22, y: 26),
-                .init(id: "app2", text: "", x: 0.39, width: 0.22, y: 84),
-                .init(id: "database", text: "DB", x: 0.75, width: 0.2, y: 55),
-                .init(id: "databaseBorder", text: "", x: 0.64, width: 0.02, y: 55),
-                .init(id: "balancerPort", text: "443番", x: 0, width: 0.3, y: 122, style: .label),
-                .init(id: "appPort", text: "8080番", x: 0.35, width: 0.3, y: 122, style: .label),
-                .init(id: "databasePort", text: "5432番", x: 0.7, width: 0.3, y: 122, style: .label),
-                .init(id: "balancerSource", text: "すべてから", x: 0, width: 0.3, y: 146, style: .label),
-                .init(id: "appSource", text: "SG-LBから", x: 0.35, width: 0.3, y: 146, style: .label),
-                .init(id: "databaseSource", text: "SG-アプリから", x: 0.7, width: 0.3, y: 146, style: .label),
+                .init(id: "title", text: "SG（セキュリティグループ）：機器に付ける許可", x: 0, width: 1, y: 0, style: .label),
+                .init(id: "balancer", text: "ロード\nバランサー", x: 0.035, width: 0.23, y: 80, lines: 2),
+                .init(id: "app1", text: "アプリ1", x: 0.39, width: 0.22, y: 54),
+                .init(id: "app2", text: "", x: 0.39, width: 0.22, y: 120),
+                .init(id: "database", text: "データ\nベース", x: 0.75, width: 0.22, y: 80, lines: 2),
+                // 図の外に置く、見えない四角。途中で止まる矢印の先が、SG-DBの枠の端に来るようにする
+                .init(id: "pastDatabase", text: "", x: 1.055, width: 0.02, y: 87),
+                .init(id: "balancerRule", text: "", x: 0.01, width: 0.28, y: 166, style: .note, lines: 2),
+                .init(id: "appRule", text: "", x: 0.36, width: 0.28, y: 166, style: .note, lines: 2),
+                .init(id: "databaseRule", text: "", x: 0.71, width: 0.28, y: 166, style: .note, lines: 2),
+                .init(id: "result", text: "", x: 0, width: 1, y: 222, style: .note, lines: 2),
             ],
             steps: [
-                .init(caption: "セキュリティグループ（SG）は、機器に付ける許可の一覧です。受け付けるポートと送信元を書き、ほかは通しません。", events: [
-                    .mark(["balancerPort", "balancerSource"], .request),
-                    .mark(["appPort", "appSource"], .request),
-                    .mark(["databasePort", "databaseSource"], .request),
+                .init(caption: "機器ごとに、受け付ける通信を書きます。", events: [
+                    .text("balancerRule", "だれからでも\n443番へ", .request),
+                    .text("appRule", "SG-LBから\n8080番へ", .request),
+                    .text("databaseRule", "SG-アプリから\n5432番へ", .request),
+                    .text("result", "「だれから、どのポートへ」を書く\n書いていない受信は、通さない", .request),
                 ]),
-                .init(caption: "送信元には、別のSGを指定できます。DBは「SG-アプリ」を付けた機器からだけ、5432番で受け付けます。", events: [
+                .init(caption: "許可に合う通信だけが、順に届きます。", events: [
                     .link(from: "balancer", to: "app1", .request),
-                    .link(from: "app1", to: "database", .request),
-                    .mark(["database"], .response),
+                    .together([.link(from: "app1", to: "database", .request), .mark(["database"], .response)]),
+                    .text("result", "アプリ1には SG-アプリ が付いている\n→ データベースが5432番で受け付ける", .response),
                 ]),
-                .init(caption: "アプリを増やしたときは、同じSGを付けます。IPアドレスが違っても、DB側の設定を変えずにつながります。", events: [
-                    .text("app2", "アプリ2"), .mark(["app2"], .note),
+                .init(caption: "増やした機器にも、同じSGを付けます。", events: [
+                    .text("result", "アプリ2を増やし、SG-アプリ を付ける", .note),
+                    .text("app2", "アプリ2", .note),
                     .link(from: "balancer", to: "app2", .request),
                     .link(from: "app2", to: "database", .request),
+                    .text("result", "IPアドレスが違っても、同じSGなら届く\nデータベース側の設定は、変えなくてよい", .response),
                 ]),
-                .init(caption: "LBからDBへ直接つなごうとしても、許可に書かれていないため、通りません。", events: [
+                .init(caption: "許可に書いていない通信は、止まります。", events: [
                     .text("app2", "アプリ2"),
-                    .link(from: "balancer", to: "databaseBorder", .request),
-                    .link(from: "databaseBorder", to: "database", .failure, isBlocked: true),
-                    .mark(["databaseSource"], .failure),
+                    .text("databaseRule", "SG-アプリから\n5432番へ", .request),
+                    .link(from: "balancer", to: "pastDatabase", .failure, isBlocked: true),
+                    .text("result", "ロードバランサーは SG-LB\n→ 許可に合わないので、届かない", .failure),
                 ], startsNewPage: true),
             ]
         )
     )
 
     private static let returnTraffic = SequenceDiagram(
-        participants: ["アプリ\n40000番", "許可の確認", "データベース\n5432番"],
+        participants: ["アプリ\n40000番を使う", "許可の確認", "データベース\n5432番で待つ"],
         steps: [
-            .init(caption: "セキュリティグループは、許可した通信を覚えています。返事のための許可を書かなくても、自動で通ります。", events: [
-                .marker("セキュリティグループ"),
-                .message(from: 0, to: 2, "5432番へ", tone: .request),
-                .note(at: 1, "通信を覚える", tone: .response),
-                .message(from: 2, to: 0, "40000番へ返事", tone: .response),
+            .init(caption: "セキュリティグループは、返事を自動で通します。", events: [
+                .marker("セキュリティグループ（機器ごと）"),
+                .message(from: 0, to: 1, "接続", detail: "5432番へ", tone: .request),
+                .note(at: 1, "許可あり → 通す\nこの通信を覚えておく", tone: .response),
+                .message(from: 1, to: 2, "接続", tone: .request),
+                .message(from: 2, to: 1, "返事", detail: "40000番へ", tone: .response),
+                .note(at: 1, "覚えた通信の返事\n→ 許可がなくても通す", tone: .response),
+                .message(from: 1, to: 0, "返事", tone: .response),
             ]),
-            .init(caption: "ネットワークACLは覚えません。返事も新しい通信として調べるため、許可がないと捨てられ、アプリはタイムアウトします。", events: [
-                .marker("ネットワークACL"),
-                .message(from: 0, to: 2, "5432番へ", tone: .request),
-                .message(from: 2, to: 0, "40000番へ返事", tone: .response, isLost: true),
-                .note(at: 0, "timed out", tone: .failure),
+            .init(caption: "ネットワークACLは、返事にも許可が要ります。", events: [
+                .marker("ネットワークACL（サブネットごと）"),
+                .message(from: 0, to: 1, "接続", detail: "5432番へ", tone: .request),
+                .note(at: 1, "許可あり → 通す\n通信は覚えない", tone: .waiting),
+                .message(from: 1, to: 2, "接続", tone: .request),
+                .message(from: 2, to: 1, "返事", detail: "40000番へ", tone: .response),
+                .note(at: 1, "40000番への許可がない\n→ 捨てる", tone: .failure),
+                .note(at: 0, "返事が来ないまま\nタイムアウト", tone: .failure),
             ], startsNewPage: true),
-            .init(caption: "返事の宛先は、接続した側が一時的に選んだポートです。その範囲への通信も許可すると、返事が届きます。", events: [
-                .note(at: 1, "1024〜65535番を許可"),
-                .message(from: 2, to: 0, "40000番へ返事", tone: .response),
-            ]),
+            .init(caption: "返事が使うポートの範囲を、許可します。", events: [
+                .marker("ネットワークACLに、返事の許可を足す"),
+                .note(at: 0, "40000番は、接続のときに\n一時的に選んだポート", tone: .note),
+                .note(at: 1, "選ばれる範囲の\n1024〜65535番を許可", tone: .response),
+                .message(from: 2, to: 1, "返事", detail: "40000番へ", tone: .response),
+                .message(from: 1, to: 0, "返事", detail: "届く", tone: .response),
+            ], startsNewPage: true),
         ]
     )
 
     private static let multiAZ: RegionDiagram = {
-        func zone(_ title: String, x: Double, tones: [Int: DiagramTone] = [:]) -> [RegionDiagram.Region] {
+        func zone(_ title: String, publicTitle: String, x: Double, tones: [Int: DiagramTone] = [:]) -> [RegionDiagram.Region] {
             [
-                .init(title: title, x: x, width: 0.47, y: 38, height: 182, tones: tones),
-                .init(title: "パブリック", x: x + 0.02, width: 0.43, y: 62, height: 64),
-                .init(title: "プライベート", x: x + 0.02, width: 0.43, y: 142, height: 68, isTitleAtBottom: true),
+                .init(title: title, x: x, width: 0.47, y: 66, height: 190, tones: tones),
+                .init(title: publicTitle, x: x + 0.015, width: 0.44, y: 90, height: 72),
+                .init(title: "プライベート", x: x + 0.015, width: 0.44, y: 188, height: 60, isTitleAtBottom: true),
             ]
         }
         return RegionDiagram(
-            regions: zone("ゾーンA", x: 0, tones: [1: .failure, 2: .failure]) + zone("ゾーンC", x: 0.53),
+            regions: zone("ゾーンA", publicTitle: "パブリック", x: 0, tones: [1: .failure, 2: .failure, 3: .failure])
+                // ゾーンCの名前は、上へ向かう矢印と重ならないよう、四角として右に置く
+                + zone("", publicTitle: "", x: 0.53),
             blocks: BlockDiagram(
                 blocks: [
-                    .init(id: "outside", text: "利用者", x: 0.35, width: 0.3, y: 0),
-                    .init(id: "balancerA", text: "LB", x: 0.04, width: 0.16, y: 92),
-                    .init(id: "natA", text: "NAT", x: 0.25, width: 0.18, y: 92),
-                    .init(id: "natC", text: "", x: 0.57, width: 0.18, y: 92),
-                    .init(id: "balancerC", text: "LB", x: 0.8, width: 0.16, y: 92),
-                    .init(id: "appA", text: "アプリ", x: 0.1, width: 0.27, y: 154),
-                    .init(id: "appC", text: "アプリ", x: 0.63, width: 0.27, y: 154),
+                    .init(id: "title", text: "ゾーン：互いに切り離された設備の単位", x: 0, width: 1, y: 0, style: .label),
+                    .init(id: "outside", text: "利用者", x: 0.27, width: 0.46, y: 26),
+                    .init(id: "outsideIn", text: "", x: 0.65, width: 0.02, y: 26),
+                    .init(id: "zoneC", text: "ゾーンC", x: 0.79, width: 0.2, y: 64, style: .label),
+                    .init(id: "publicC", text: "パブリック", x: 0.77, width: 0.21, y: 88, style: .label),
+                    .init(id: "stopped", text: "", x: 0.24, width: 0.2, y: 64, style: .label),
+                    .init(id: "balancerA", text: "ロード\nバランサー", x: 0.03, width: 0.205, y: 114, lines: 2),
+                    .init(id: "natA", text: "", x: 0.245, width: 0.19, y: 114, lines: 2),
+                    .init(id: "natC", text: "", x: 0.565, width: 0.19, y: 114, lines: 2),
+                    .init(id: "balancerC", text: "ロード\nバランサー", x: 0.765, width: 0.205, y: 114, lines: 2),
+                    .init(id: "appA", text: "アプリ", x: 0.1, width: 0.27, y: 196),
+                    .init(id: "appC", text: "アプリ", x: 0.63, width: 0.27, y: 196),
+                    .init(id: "result", text: "", x: 0, width: 1, y: 264, style: .note, lines: 2),
                 ],
                 steps: [
-                    .init(caption: "アベイラビリティーゾーンは、互いに切り離された設備です。サブネットは、必ず1つのゾーンに属します。", events: [
-                        .link(from: "outside", to: "balancerA", .request), .link(from: "balancerA", to: "appA", .request),
-                        .link(from: "outside", to: "balancerC", .request), .link(from: "balancerC", to: "appC", .request),
+                    .init(caption: "同じ構成を、2つのゾーンに置きます。", events: [
+                        .together([.link(from: "outside", to: "balancerA", .request), .link(from: "outside", to: "balancerC", .request)]),
+                        .together([.link(from: "balancerA", to: "appA", .request), .link(from: "balancerC", to: "appC", .request)]),
+                        .text("result", "サブネット（内側の枠）は、1つのゾーンに属する\n→ ゾーンごとに、サブネットと機器を作る", .request),
                     ]),
-                    .init(caption: "2つのゾーンに同じ役割の機器を置くと、ゾーンAが止まっても、ゾーンCで受け付けを続けられます。", events: [
-                        .mark(["balancerA", "natA", "appA"], .failure),
-                        .link(from: "outside", to: "balancerC", .request), .link(from: "balancerC", to: "appC", .request),
-                        .mark(["balancerC", "appC"], .response),
+                    .init(caption: "片方が止まっても、続けられます。", events: [
+                        .text("title", "ゾーンAが、障害で止まった場合"),
+                        .together([.text("stopped", "停止", .failure), .mark(["balancerA", "appA"], .failure)]),
+                        .link(from: "outside", to: "balancerC", .response), .link(from: "balancerC", to: "appC", .response),
+                        .text("result", "ゾーンCの機器だけで、\n受け付けを続けられる", .response),
                     ], startsNewPage: true),
-                    .init(caption: "NATゲートウェイがゾーンAにしかないと、ゾーンCのアプリも外部のAPIを呼べなくなります。", events: [
-                        .mark(["balancerA", "natA", "appA"], .failure),
-                        .link(from: "appC", to: "natA", .failure, isBlocked: true),
-                        .mark(["appC"], .failure),
+                    .init(caption: "ゾーンAの障害が、ゾーンCにも影響します。", events: [
+                        .text("title", "NAT（外への出口）が、ゾーンAにしかない場合"), .text("outside", "外部のAPI"), .text("natA", "NAT\n外への出口"),
+                        .together([.text("stopped", "停止", .failure), .mark(["balancerA", "natA", "appA"], .failure)]),
+                        .together([.link(from: "appC", to: "natA", .failure, isBlocked: true), .mark(["appC"], .failure)]),
+                        .text("result", "ゾーンCは動いているのに、\n外部のAPIを呼べなくなる", .failure),
                     ], startsNewPage: true),
-                    .init(caption: "NATゲートウェイもゾーンごとに置き、同じゾーンのものを通すと、もう片方のゾーンの影響を受けません。", events: [
-                        .text("natC", "NAT"), .mark(["natA", "natC"], .response),
-                        .link(from: "appA", to: "natA", .request),
-                        .link(from: "appC", to: "natC", .request),
+                    .init(caption: "NATゲートウェイも、ゾーンごとに置きます。", events: [
+                        .text("title", "NAT（外への出口）を、ゾーンごとに置いた場合"), .text("outside", "外部のAPI"),
+                        .text("natA", "NAT\n外への出口"), .text("natC", "NAT\n外への出口"),
+                        .together([.text("stopped", "停止", .failure), .mark(["balancerA", "natA", "appA"], .failure)]),
+                        .together([.link(from: "appC", to: "natC", .response), .mark(["natC"], .response)]),
+                        .link(from: "natC", to: "outsideIn", .response),
+                        .text("result", "同じゾーンのNATを通すので、\nゾーンAが止まっても影響を受けない", .response),
                     ], startsNewPage: true),
                 ]
             )
         )
     }()
 
-    private static let checkpoints = BlockDiagram(
-        blocks: [
-            .init(id: "app", text: "アプリ", x: 0.3, width: 0.4, y: 0),
-            .init(id: "appGroup", text: "アプリのSG", x: 0, width: 0.44, y: 50),
-            .init(id: "route", text: "ルートテーブル", x: 0, width: 0.44, y: 96),
-            .init(id: "acl", text: "ネットワークACL", x: 0, width: 0.44, y: 142),
-            .init(id: "databaseGroup", text: "データベースのSG", x: 0, width: 0.44, y: 188),
-            .init(id: "database", text: "データベース", x: 0.3, width: 0.4, y: 238),
-            .init(id: "returnACL", text: "ネットワークACL", x: 0.56, width: 0.44, y: 142),
-            .init(id: "returnRoute", text: "ルートテーブル", x: 0.56, width: 0.44, y: 96),
-        ],
-        steps: [
-            .init(caption: "行きの通信は、送信の許可、経路、サブネットの出入りの許可、受信の許可が、すべてそろうと届きます。", events: [
-                .link(from: "app", to: "appGroup", .request),
-                .link(from: "appGroup", to: "route", .request),
-                .link(from: "route", to: "acl", .request),
-                .link(from: "acl", to: "databaseGroup", .request),
-                .link(from: "databaseGroup", to: "database", .request),
-            ]),
-            .init(caption: "返事も、経路とACLを通ります。セキュリティグループ（SG）は、許可した通信の返事なら通します。", events: [
-                .link(from: "database", to: "returnACL", .response),
-                .link(from: "returnACL", to: "returnRoute", .response),
-                .link(from: "returnRoute", to: "app", .response),
-            ]),
-            .init(caption: "どこで止まっても、アプリには返事が来ず、タイムアウトします。1つずつ確かめて、止まっている設定を探します。", events: [
-                .link(from: "app", to: "appGroup", .request),
-                .link(from: "appGroup", to: "route", .request),
-                .link(from: "route", to: "acl", .request),
-                .link(from: "acl", to: "databaseGroup", .failure, isBlocked: true),
-                .mark(["databaseGroup"], .failure),
-                .text("app", "timed out"), .mark(["app"], .failure),
-            ], startsNewPage: true),
-        ]
-    )
+    private static let checkpoints: BlockDiagram = {
+        let going = ["アプリのSG\n送信の許可", "ルートテーブル\n相手への経路", "ネットワークACL\nサブネットの出入りの許可", "データベースのSG\n受信の許可"]
+        let returning = ["アプリのSG\n返事は自動で通る", "ルートテーブル\n返事の経路", "ネットワークACL\n返事の許可", "データベースのSG\n返事は自動で通る"]
+        func y(_ index: Int) -> CGFloat { 74 + CGFloat(index) * 56 }
+        /// 前の箇所から進み、`index` の設定を通る
+        func pass(_ index: Int) -> BlockDiagram.Event {
+            .together([.link(from: index == 0 ? "appOut" : "going\(index - 1)", to: "going\(index)", .request), .mark(["going\(index)"], .request)])
+        }
+        return BlockDiagram(
+            blocks: [
+                .init(id: "title", text: "SG（セキュリティグループ）：機器ごとの許可", x: 0, width: 1, y: 0, style: .label),
+                .init(id: "app", text: "アプリ", x: 0, width: 1, y: 28),
+                .init(id: "appOut", text: "", x: 0, width: 0.47, y: 28),
+                .init(id: "appIn", text: "", x: 0.53, width: 0.47, y: 28),
+                .init(id: "database", text: "データベース", x: 0, width: 1, y: 302),
+                .init(id: "databaseIn", text: "", x: 0, width: 0.47, y: 302),
+                .init(id: "databaseOut", text: "", x: 0.53, width: 0.47, y: 302),
+                .init(id: "result", text: "", x: 0, width: 1, y: 336, style: .note, lines: 2),
+            ] + going.indices.flatMap { index -> [BlockDiagram.Block] in
+                [
+                    .init(id: "going\(index)", text: going[index], x: 0, width: 0.47, y: y(index), lines: 2),
+                    .init(id: "returning\(index)", text: "", x: 0.53, width: 0.47, y: y(index), lines: 2),
+                ]
+            },
+            steps: [
+                .init(caption: "行きの通信は、4つの設定を通ります。", events: going.indices.map(pass) + [
+                    .together([.link(from: "going3", to: "databaseIn", .request), .mark(["database"], .request)]),
+                    .text("result", "行き：4つがすべてそろうと、届く", .request),
+                ]),
+                .init(caption: "返事にも、経路と許可が要ります。", events: going.indices.reversed().map { index in
+                    let tone: DiagramTone = index == 0 || index == 3 ? .waiting : .response
+                    return .together([
+                        .link(from: index == 3 ? "databaseOut" : "returning\(index + 1)", to: "returning\(index)", .response),
+                        .text("returning\(index)", returning[index], tone),
+                    ])
+                } + [
+                    .link(from: "returning0", to: "appIn", .response),
+                    .text("result", "返事：経路とネットワークACLの、\n両方がそろうと届く", .response),
+                ]),
+                .init(caption: "タイムアウトしたら、1つずつ確かめます。", events: [
+                    pass(0), pass(1), pass(2),
+                    .together([.link(from: "going2", to: "going3", .failure, isBlocked: true), .text("going3", "データベースのSG\n許可がなくて止まる", .failure)]),
+                    .text("app", "アプリ：返事が来ず、タイムアウト", .failure),
+                    .text("result", "どこで止まっても、同じタイムアウトになる\n→ 1つずつ確かめて、止まっている設定を探す", .note),
+                ], startsNewPage: true),
+            ]
+        )
+    }()
 
-    private static let flowLog = MessageDiagram(
-        messages: [
-            .init(title: "フローログの1件（項目ごとに改行）", parts: [
-                .init(name: "記録した機器", lines: ["2 123456789010", "eni-1235b8ca123456789"], color: .gray),
-                .init(name: "送信元と宛先", lines: ["172.31.9.69", "172.31.9.12"], color: .blue),
-                .init(name: "ポートとプロトコル", lines: ["49761 3389 6"], color: .purple),
-                .init(name: "量と時刻", lines: ["20 4249", "1418530010 1418530070"], color: .gray),
-                .init(name: "結果", lines: ["REJECT OK"], color: .red),
-            ]),
-        ],
-        steps: [
-            .init(caption: "フローログは、機器に出入りする通信の記録です。3行目が送信元、4行目が宛先のIPアドレスです。", message: 0, parts: [0, 1]),
-            .init(caption: "49761番ポートから3389番ポートへの通信です。6はTCPです。続きは、パケット（分割したデータ）の数、バイト数、時刻です。", message: 0, parts: [2, 3]),
-            .init(caption: "REJECTは、セキュリティグループかACLなどで拒否されたことを示します。通った通信は、ACCEPTになります。", message: 0, parts: [4]),
+    private static let flowLog: BlockDiagram = {
+        typealias Row = (id: String, text: String, meaning: String, y: CGFloat, lines: Int)
+        let rows: [Row] = [
+            ("recorder", "2 123456789010\neni-1235b8ca123456789", "形式の版とアカウント\n記録した機器の番号", 28, 2),
+            ("source", "172.31.9.69", "送信元", 72, 1), ("destination", "172.31.9.12", "宛先", 102, 1),
+            ("ports", "49761 3389 6", "送信元と宛先のポート\n6 は TCP", 132, 2),
+            ("amount", "20 4249\n1418530010 1418530070", "パケットとバイトの数\n始めと終わりの時刻", 176, 2),
+            ("action", "REJECT OK", "通信を拒否した\nOK は記録が正常", 220, 2),
         ]
-    )
+        func explain(_ index: Int, _ tone: DiagramTone) -> BlockDiagram.Event {
+            .together([.mark([rows[index].id], tone), .text("\(rows[index].id)Meaning", rows[index].meaning, tone)])
+        }
+        return BlockDiagram(
+            blocks: [
+                .init(id: "title", text: "フローログの1件：機器に出入りした通信の記録", x: 0, width: 1, y: 0, style: .label),
+                .init(id: "sender", text: "", x: 0, width: 0.32, y: 272, lines: 2),
+                .init(id: "receiver", text: "", x: 0.68, width: 0.32, y: 272, lines: 2),
+                .init(id: "result", text: "", x: 0, width: 1, y: 320, style: .note, lines: 2),
+            ] + rows.flatMap { row -> [BlockDiagram.Block] in
+                [
+                    .init(id: row.id, text: row.text, x: 0, width: 0.52, y: row.y, lines: row.lines),
+                    .init(id: "\(row.id)Meaning", text: "", x: 0.54, width: 0.46, y: row.y, style: .label, lines: row.lines),
+                ]
+            },
+            steps: [
+                .init(caption: "だれから、だれへの通信かが分かります。", events: [
+                    explain(0, .waiting),
+                    explain(1, .request), .text("sender", "送信元\n172.31.9.69", .request),
+                    explain(2, .request), .text("receiver", "宛先\n172.31.9.12", .request),
+                ]),
+                .init(caption: "どのポートへの、どんな通信かが分かります。", events: [
+                    explain(3, .note), .link(from: "sender", to: "receiver", .request, label: "TCPで3389番へ"),
+                    explain(4, .waiting),
+                ]),
+                .init(caption: "結果は、REJECTかACCEPTで表されます。", events: [
+                    explain(5, .failure), .link(from: "sender", to: "receiver", .failure, label: "拒否", isBlocked: true),
+                    .text("result", "セキュリティグループやACLなどで拒否された\n通った通信なら、ACCEPT になる", .failure),
+                ]),
+            ]
+        )
+    }()
 }

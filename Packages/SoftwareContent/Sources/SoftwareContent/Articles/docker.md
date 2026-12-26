@@ -22,15 +22,13 @@
 
 ## イメージとコンテナ
 
-イメージは保存されたファイルのまとまり、コンテナはそれを使って動くプロセスです。
-
 ![読み取り専用の層を重ねたイメージから2つのコンテナを起動し、それぞれが自分だけの書き込み層を持つことを示した図](scene:docker-image)
 
 ### コンテナはプロセス
 
 ![2つのコンテナのプロセスがホストのカーネルを共有し、プロセスの番号はホストと中で違い、PID 1が終わるとコンテナも止まることを示した図](scene:docker-process)
 
-MacとWindowsのDocker Desktopは、1つの[小さなLinuxの仮想マシン](https://docs.docker.com/learn/content/what-is-a-container/)の中でコンテナを動かします。このときの「ホスト」は仮想マシンです。
+MacとWindowsのDocker Desktopは、1つの[小さなLinuxの仮想マシン](https://docs.docker.com/learn/content/what-is-a-container/)の中でコンテナを動かします。上の図の「ホスト」は、この仮想マシンです。この後の、ポートやフォルダの説明に出てくる「ホスト」は、自分のPCです。
 
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
@@ -69,7 +67,7 @@ CMD ["node", "server.js"]
 
 ### コンテナどうしをつなぐ
 
-![アプリからlocalhostにつなぐと自分のコンテナを指して失敗し、dbという名前でつなぐとデータベースのコンテナに届くことを比べた図](scene:docker-localhost)
+![アプリからlocalhostにつなぐと自分のコンテナを指して失敗し、dbという名前でつなぐとDockerがIPアドレスに変えてデータベースのコンテナに届くことを比べた図](scene:docker-localhost)
 
 Docker Compose（複数のコンテナを動かすツール）は、[1つのネットワークを自動で作り](https://docs.docker.com/compose/how-tos/networking/)、設定に書いた名前で接続できるようにします。`docker run` で別々に起動したときは、`docker network create` で作ったネットワークを、両方に指定します。初期設定のネットワークでは、[名前で接続できません](https://docs.docker.com/engine/network/drivers/bridge/)。
 
@@ -83,7 +81,7 @@ Docker Compose（複数のコンテナを動かすツール）は、[1つのネ�
 
 ## データが消える原因
 
-書き込み層は、コンテナと一緒に消えます。残したいデータは、コンテナの外に置きます。
+残したいデータは、コンテナの外に置きます。
 
 ![コンテナを作り直すと書き込み層のデータは消え、ボリュームに保存したデータは新しいコンテナから続けて使えることを比べた図](scene:docker-volume)
 
@@ -107,6 +105,8 @@ Docker Compose（複数のコンテナを動かすツール）は、[1つのネ�
 
 ![CMDをシェル経由で書くとSIGTERMがアプリに届かず10秒後に強制終了され、配列で書くとアプリに直接届いて自分で終了できることを比べた図](scene:docker-stop)
 
+図は `node:24-slim` の動作です。`node:24-alpine` のように、シェルがアプリに置き換わって `SIGTERM` が届くイメージもありますが、配列で書けば、どのイメージでもアプリに直接届きます。
+
 終了の処理は、アプリに書きます。Node.jsでは、次の `server.close` で新しい接続を断り、処理中のリクエストを終えてから止まります。
 
 ```javascript
@@ -117,7 +117,7 @@ process.on("SIGTERM", () => {
 
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
-> | 止めるのに、毎回10秒かかる | `CMD node server.js` のように書くと、[シェルがPID 1になる](https://docs.docker.com/reference/dockerfile/#shell-form-entrypoint-example) | `CMD ["node", "server.js"]` と、配列で書く |
+> | 止めるのに、毎回10秒かかる | `CMD node server.js` のように書くと、多くのイメージで[シェルがPID 1になる](https://docs.docker.com/reference/dockerfile/#shell-form-entrypoint-example) | `CMD ["node", "server.js"]` と、配列で書く |
 > | 起動用のスクリプトを挟むと、`SIGTERM` が届かない | スクリプトが、PID 1のまま残っている | 最後の行を `exec node server.js` にし、アプリに置き換える |
 > | 配列で書いても、`SIGTERM` で止まらない | PID 1は、[処理が書かれていない `SIGTERM` を無視する](https://man7.org/linux/man-pages/man7/pid_namespaces.7.html) | `SIGTERM` の処理を書く |
 >
@@ -125,7 +125,7 @@ process.on("SIGTERM", () => {
 
 ## 急に落ちる原因
 
-コンテナには、使えるメモリの上限を付けられます。1つがメモリを使い切って、ほかを止めるのを防ぐためです。上限を超えると、強制終了されます。
+コンテナには、使えるメモリの上限を付けられます。1つがメモリを使い切って、ほかを止めるのを防ぐためです。
 
 ![メモリの上限を200MBにしたコンテナで、使用量が増え続けて193MBになり、上限を超えようとしてSIGKILLで強制終了されることを帯の長さで示した図](scene:docker-memory)
 

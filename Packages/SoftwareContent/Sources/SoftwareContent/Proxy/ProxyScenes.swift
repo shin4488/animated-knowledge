@@ -12,121 +12,138 @@ enum ProxyScenes {
         timeout.scene(id: "proxy-timeout"),
     ]
 
-    private static let types = BlockDiagram(
-        blocks: [
-            .init(id: "left", text: "社内のネットワーク", x: 0, width: 0.42, y: 0, style: .label),
-            .init(id: "right", text: "インターネット", x: 0.68, width: 0.32, y: 0, style: .label),
-            .init(id: "pc1", text: "PC 1", x: 0, width: 0.22, y: 30),
-            .init(id: "pc2", text: "PC 2", x: 0, width: 0.22, y: 78),
-            .init(id: "forward", text: "プロキシ", x: 0.36, width: 0.26, y: 54),
-            .init(id: "site1", text: "サイトA", x: 0.76, width: 0.24, y: 30),
-            .init(id: "site2", text: "サイトB", x: 0.76, width: 0.24, y: 78),
-            .init(id: "left2", text: "インターネット", x: 0, width: 0.32, y: 134, style: .label),
-            .init(id: "right2", text: "サービスの内部", x: 0.58, width: 0.42, y: 134, style: .label),
-            .init(id: "user1", text: "利用者1", x: 0, width: 0.22, y: 164),
-            .init(id: "user2", text: "利用者2", x: 0, width: 0.22, y: 212),
-            .init(id: "reverse", text: "プロキシ", x: 0.36, width: 0.26, y: 188),
-            .init(id: "app1", text: "アプリ", x: 0.76, width: 0.24, y: 164),
-            .init(id: "app2", text: "画像", x: 0.76, width: 0.24, y: 212),
+    private static let types = RegionDiagram(
+        regions: [
+            .init(title: "社内のネットワーク", x: 0, width: 0.63, y: 28, height: 120),
+            .init(title: "インターネット", x: 0.69, width: 0.31, y: 28, height: 120),
+            .init(title: "インターネット", x: 0, width: 0.31, y: 220, height: 120),
+            .init(title: "サービスの内部", x: 0.37, width: 0.63, y: 220, height: 120),
         ],
-        steps: [
-            .init(caption: "フォワードプロキシは、クライアント側に置きます。社内のPCからの通信をまとめて外部へ中継し、接続先の制限や記録に使います。", events: [
-                .link(from: "pc1", to: "forward", .request),
-                .link(from: "pc2", to: "forward", .request),
-                .mark(["forward"], .note),
-                .link(from: "forward", to: "site1", .request),
-                .link(from: "forward", to: "site2", .request),
-            ]),
-            .init(caption: "リバースプロキシは、サーバー側に置きます。利用者にはプロキシだけが見え、URLなどに応じて、内部のどのサーバーに送るかを決めます。", events: [
-                .link(from: "user1", to: "reverse", .request),
-                .link(from: "user2", to: "reverse", .request),
-                .mark(["reverse"], .note),
-                .link(from: "reverse", to: "app1", .request),
-                .link(from: "reverse", to: "app2", .request),
-            ]),
-        ]
+        blocks: BlockDiagram(
+            blocks: [
+                .init(id: "forwardTitle", text: "フォワードプロキシ：送る側に置く", x: 0, width: 1, y: 0, style: .label),
+                .init(id: "pc1", text: "PC 1", x: 0.03, width: 0.17, y: 59),
+                .init(id: "pc2", text: "PC 2", x: 0.03, width: 0.17, y: 107),
+                .init(id: "forward", text: "プロキシ\n中継する", x: 0.35, width: 0.24, y: 76, lines: 2),
+                .init(id: "site1", text: "サイトA", x: 0.74, width: 0.21, y: 52, lines: 2),
+                .init(id: "site2", text: "サイトB", x: 0.74, width: 0.21, y: 100, lines: 2),
+                .init(id: "forwardNote", text: "", x: 0, width: 1, y: 154, style: .note),
+                .init(id: "reverseTitle", text: "リバースプロキシ：受ける側に置く", x: 0, width: 1, y: 192, style: .label),
+                .init(id: "user1", text: "利用者1", x: 0.03, width: 0.25, y: 244, lines: 2),
+                .init(id: "user2", text: "利用者2", x: 0.03, width: 0.25, y: 292, lines: 2),
+                .init(id: "reverse", text: "プロキシ\n振り分ける", x: 0.42, width: 0.25, y: 268, lines: 2),
+                .init(id: "app1", text: "アプリ", x: 0.79, width: 0.18, y: 251),
+                .init(id: "app2", text: "画像", x: 0.79, width: 0.18, y: 299),
+                .init(id: "reverseNote", text: "", x: 0, width: 1, y: 346, style: .note, lines: 2),
+            ],
+            steps: [
+                .init(caption: "社内からの通信を、まとめて中継します。", events: [
+                    .link(from: "pc1", to: "forward", .request),
+                    .together([.link(from: "forward", to: "site1", .response), .text("site1", "サイトA\n許可", .response)]),
+                    .link(from: "pc2", to: "forward", .request),
+                    .together([.link(from: "forward", to: "site2", .failure, isBlocked: true), .text("site2", "サイトB\n禁止", .failure)]),
+                    .text("forwardNote", "外部への接続を、1か所で制限・記録する", .note),
+                ]),
+                .init(caption: "外からの通信を、内部へ振り分けます。", events: [
+                    .together([.link(from: "user1", to: "reverse", .request), .text("user1", "利用者1\n/orders", .request)]),
+                    .together([.link(from: "reverse", to: "app1", .request), .mark(["app1"], .request)]),
+                    .together([.link(from: "user2", to: "reverse", .response), .text("user2", "利用者2\n/logo.png", .response)]),
+                    .together([.link(from: "reverse", to: "app2", .response), .mark(["app2"], .response)]),
+                    .text("reverseNote", "URLなどを見て、送り先のサーバーを決める\n利用者には、プロキシだけが見える", .note),
+                ]),
+            ]
+        )
     )
 
     private static let headers = SequenceDiagram(
-        participants: ["利用者\n198.51.100.7", "プロキシ\n10.0.0.5", "アプリ"],
+        participants: ["利用者\n198.51.100.7", "プロキシ\n10.0.0.5", "アプリ\n接続元を見る"],
         steps: [
-            .init(caption: "アプリに接続するのはプロキシなので、アプリから見た接続元は、どの利用者でもプロキシのIPアドレスになります。", events: [
+            .init(caption: "アプリに接続するのは、プロキシです。", events: [
+                .marker("そのまま中継する場合"),
                 .message(from: 0, to: 1, "GET /", tone: .request),
-                .message(from: 1, to: 2, "GET /", tone: .request),
-                .note(at: 2, "接続元は10.0.0.5", tone: .failure),
+                .message(from: 1, to: 2, "GET /", detail: "中継する", tone: .request),
+                .note(at: 2, "だれが送っても\n接続元は10.0.0.5", tone: .failure),
             ]),
-            .init(caption: "プロキシが、接続してきた利用者のIPアドレスをX-Forwarded-For（図ではXFF）に書くと、アプリで利用者を区別できます。", events: [
+            .init(caption: "利用者のIPアドレスを、ヘッダーで渡します。", events: [
+                .marker("プロキシが、接続元を書いて渡す場合"),
                 .message(from: 0, to: 1, "GET /", tone: .request),
-                .note(at: 1, "ヘッダーを付ける"),
-                .message(from: 1, to: 2, "GET /", tone: .request),
-                .note(at: 2, "XFF: 198.51.100.7", tone: .response),
+                .note(at: 1, "X-Forwarded-Forヘッダーに\n接続元を書く"),
+                .message(from: 1, to: 2, "GET /", detail: "198.51.100.7", tone: .request),
+                .note(at: 2, "利用者を区別できる", tone: .response),
             ], startsNewPage: true),
-            .init(caption: "利用者が偽のX-Forwarded-Forを送ると、多くのプロキシは、その右に実際の接続元を書き足します。先頭の値は信用できません。", events: [
-                .message(from: 0, to: 1, "GET /", detail: "XFF: 1.2.3.4", tone: .failure),
-                .note(at: 1, "右に書き足す"),
-                .message(from: 1, to: 2, "GET /", tone: .request),
-                .note(at: 2, "XFF: 1.2.3.4, 198.51.100.7"),
+            .init(caption: "多くのプロキシは、元の値を消しません。", events: [
+                .marker("利用者がX-Forwarded-Forに偽の値を書いた場合"),
+                .message(from: 0, to: 1, "GET /", detail: "1.2.3.4（偽）", tone: .failure),
+                .note(at: 1, "実際の接続元を\n右に書き足す"),
+                .message(from: 1, to: 2, "GET /", detail: "1.2.3.4,\n198.51.100.7", tone: .request),
+                .note(at: 2, "左端は偽の値\n→ 信用できない", tone: .failure),
             ], startsNewPage: true),
         ]
     )
 
     private static let balancing = BlockDiagram(
         blocks: [
-            .init(id: "title", text: "ラウンドロビン", x: 0, width: 0.6, y: 0, style: .label),
-            .init(id: "lb", text: "ロードバランサー", x: 0.26, width: 0.48, y: 28),
-            .init(id: "a", text: "サーバーA", x: 0, width: 0.3, y: 106),
-            .init(id: "b", text: "サーバーB", x: 0.35, width: 0.3, y: 106),
-            .init(id: "c", text: "サーバーC", x: 0.7, width: 0.3, y: 106),
-            .init(id: "na", text: "処理中 0", x: 0, width: 0.3, y: 136, style: .label),
-            .init(id: "nb", text: "処理中 0", x: 0.35, width: 0.3, y: 136, style: .label),
-            .init(id: "nc", text: "処理中 0", x: 0.7, width: 0.3, y: 136, style: .label),
+            .init(id: "title", text: "ラウンドロビン：順番に送る", x: 0, width: 1, y: 0, style: .label),
+            .init(id: "lb", text: "ロードバランサー\n送り先を決める", x: 0.24, width: 0.52, y: 28, lines: 2),
+            .init(id: "a", text: "サーバーA\n処理中 0件", x: 0, width: 0.3, y: 126, lines: 2),
+            .init(id: "b", text: "サーバーB\n処理中 0件", x: 0.35, width: 0.3, y: 126, lines: 2),
+            .init(id: "c", text: "サーバーC\n処理中 0件", x: 0.7, width: 0.3, y: 126, lines: 2),
+            .init(id: "result", text: "", x: 0, width: 1, y: 174, style: .note),
         ],
         steps: [
-            .init(caption: "ラウンドロビンは、A、B、Cの順に1件ずつ送ります。処理時間がそろっていれば、負荷は均等になります。", events: [
-                .link(from: "lb", to: "a", .request), .text("na", "処理中 1"),
-                .link(from: "lb", to: "b", .request), .text("nb", "処理中 1"),
-                .link(from: "lb", to: "c", .request), .text("nc", "処理中 1"),
+            .init(caption: "A、B、Cの順に、1件ずつ送ります。", events: [
+                .together([.link(from: "lb", to: "a", .request, label: "1件目"), .text("a", "サーバーA\n処理中 1件", .request)]),
+                .together([.link(from: "lb", to: "b", .request, label: "2件目"), .text("b", "サーバーB\n処理中 1件", .request)]),
+                .together([.link(from: "lb", to: "c", .request, label: "3件目"), .text("c", "サーバーC\n処理中 1件", .request)]),
+                .text("result", "処理時間がそろっていれば、均等になる", .response),
             ]),
-            .init(caption: "Aに時間のかかる処理が残り、BとCは終わっています。それでも、順番が来るとAに次のリクエストを送ります。", events: [
-                .text("na", "処理中 1"),
-                .link(from: "lb", to: "a", .failure),
-                .text("na", "処理中 2"),
-                .mark(["a", "na"], .failure),
+            .init(caption: "空いているかどうかは、見ていません。", events: [
+                .text("a", "サーバーA\n処理中 1件"), .text("b", "サーバーB\n処理中 1件"), .text("c", "サーバーC\n処理中 1件"),
+                .text("a", "サーバーA\n重い処理中 1件", .waiting),
+                .together([.text("b", "サーバーB\n処理中 0件", .response), .text("c", "サーバーC\n処理中 0件", .response)]),
+                .together([.link(from: "lb", to: "a", .failure, label: "4件目"), .text("a", "サーバーA\n処理中 2件", .failure)]),
+                .text("result", "BとCが空いていても、順番のAに送る", .failure),
             ], startsNewPage: true),
-            .init(caption: "最少接続は、処理中の件数が最も少ないサーバーを選びます。同じ状況でも、Aを避けてBとCに送ります。", events: [
-                .text("title", "最少接続"),
-                .text("na", "処理中 1"),
-                .link(from: "lb", to: "b", .request), .text("nb", "処理中 1"),
-                .link(from: "lb", to: "c", .request), .text("nc", "処理中 1"),
-                .mark(["b", "c", "nb", "nc"], .response),
+            .init(caption: "処理中の件数を見て、送り先を選びます。", events: [
+                .text("title", "最少接続：処理中が最も少ないサーバーに送る"),
+                .text("a", "サーバーA\n重い処理中 1件"),
+                .mark(["a"], .waiting),
+                .together([.link(from: "lb", to: "b", .request, label: "4件目"), .text("b", "サーバーB\n処理中 1件", .request)]),
+                .together([.link(from: "lb", to: "c", .request, label: "5件目"), .text("c", "サーバーC\n処理中 1件", .request)]),
+                .text("result", "重い処理が残るAを避けられる", .response),
             ], startsNewPage: true),
         ]
     )
 
     private static let healthCheck = SequenceDiagram(
-        participants: ["サーバーA", "ロードバランサー", "サーバーB"],
+        participants: ["サーバーA\n処理する", "ロードバランサー\n送り先を決める", "サーバーB\n処理する"],
         steps: [
-            .init(caption: "ロードバランサーは、10秒ごとに確認用のURLへリクエストを送ります。200が返る間は、両方のサーバーに振り分けます。", events: [
-                .message(from: 1, to: 0, "/health", tone: .request),
-                .message(from: 1, to: 2, "/health", tone: .request),
-                .message(from: 0, to: 1, "200", tone: .response),
-                .message(from: 2, to: 1, "200", tone: .response),
+            .init(caption: "応答できるかを、定期的に確かめます。", events: [
+                .marker("10秒ごとに、確認用のURLへ送る"),
+                .message(from: 1, to: 0, "/health", detail: "応答できるか", tone: .request),
+                .message(from: 0, to: 1, "200", detail: "できる", tone: .response),
+                .message(from: 1, to: 2, "/health", detail: "応答できるか", tone: .request),
+                .message(from: 2, to: 1, "200", detail: "できる", tone: .response),
+                .note(at: 1, "利用者のリクエストを\nAとBの両方に送る", tone: .response),
             ]),
-            .init(caption: "Bが止まりました。1回の失敗では外さず、決めた回数だけ続けて失敗したときに、振り分け先から外します。ここでは2回とします。", events: [
+            .init(caption: "1回の失敗では、送り先から外しません。", events: [
                 .note(at: 2, "停止", tone: .failure),
-                .message(from: 1, to: 2, "1回目", tone: .request, isLost: true),
-                .message(from: 1, to: 2, "2回目", tone: .request, isLost: true),
-                .note(at: 1, "Bを外す", tone: .failure),
+                .message(from: 1, to: 2, "/health", detail: "失敗1回目", tone: .request, isLost: true),
+                .note(at: 1, "まだBにも送る\n→ 失敗することがある"),
+                .message(from: 1, to: 2, "GET /", detail: "利用者から", tone: .failure, isLost: true),
+                .marker("10秒後"),
+                .message(from: 1, to: 2, "/health", detail: "失敗2回目", tone: .request, isLost: true),
+                .note(at: 1, "2回続けて失敗\n→ Bを外す", tone: .failure),
             ], startsNewPage: true),
-            .init(caption: "外した後は、すべてのリクエストをAに送ります。外すまでの間にBへ送ったリクエストは、失敗することがあります。", events: [
-                .message(from: 1, to: 0, "GET /", tone: .request),
-                .message(from: 1, to: 0, "GET /", tone: .request),
+            .init(caption: "Bに送らないので、失敗しなくなります。", events: [
+                .message(from: 1, to: 0, "GET /", detail: "すべてAに送る", tone: .request),
             ]),
-            .init(caption: "外した後も確認は続けます。Bが復旧し、決めた回数だけ成功すると、振り分け先に戻します。", events: [
+            .init(caption: "復旧すると、自動で送り先に戻します。", events: [
+                .marker("外した後も、確認は続ける"),
                 .note(at: 2, "復旧", tone: .response),
-                .message(from: 1, to: 2, "/health", tone: .request),
-                .message(from: 2, to: 1, "200", tone: .response),
-                .note(at: 1, "Bを戻す", tone: .response),
+                .message(from: 1, to: 2, "/health", detail: "応答できるか", tone: .request),
+                .message(from: 2, to: 1, "200", detail: "できる", tone: .response),
+                .note(at: 1, "決めた回数だけ成功\n→ Bを戻す", tone: .response),
             ], startsNewPage: true),
         ]
     )
@@ -135,56 +152,68 @@ enum ProxyScenes {
         func request(_ start: Double, _ end: Double, _ label: String) -> TimelineDiagram.Segment {
             .init(start: start, end: end, label: label, color: .blue)
         }
-        let stopped = TimelineDiagram.Segment(start: 34, end: 60, label: "停止", color: DiagramTone.waiting.color, style: .waiting)
+        func stopped(_ start: Double) -> TimelineDiagram.Segment {
+            .init(start: start, end: 60, label: "停止", color: DiagramTone.waiting.color, style: .waiting)
+        }
+        func routing(until time: Double) -> TimelineDiagram.Lane {
+            .init(name: "送り先", segments: [
+                .init(start: 0, end: time, label: "AとB", color: DiagramTone.waiting.color),
+                .init(start: time, end: 60, label: "Bだけ", color: DiagramTone.note.color),
+            ])
+        }
         return TimelineDiagram(
             groups: [
-                .init(title: "処理の途中で停止する", lanes: [
+                .init(title: "悪い例：更新のため、処理中のAを停止", lanes: [
+                    routing(until: 34),
                     .init(name: "サーバーA", segments: [
                         request(0, 14, "完了"), request(16, 30, "処理中"),
-                        .init(start: 30, end: 34, color: DiagramTone.failure.color, style: .lost), stopped,
+                        .init(start: 30, end: 34, color: DiagramTone.failure.color, style: .lost), stopped(34),
                     ]),
                     .init(name: "サーバーB", segments: [request(8, 22, "完了"), request(36, 50, "完了")]),
-                ]),
-                .init(title: "振り分けを止めてから停止する", lanes: [
+                ], result: "エラーになる"),
+                .init(title: "良い例：先に、Aへ送るのをやめる", lanes: [
+                    routing(until: 30),
                     .init(name: "サーバーA", segments: [
-                        request(0, 14, "完了"), request(16, 44, "最後まで処理"),
-                        .init(start: 46, end: 60, label: "停止", color: DiagramTone.waiting.color, style: .waiting),
+                        request(0, 14, "完了"), request(16, 44, "最後まで処理して完了"), stopped(46),
                     ]),
-                    .init(name: "サーバーB", segments: [request(8, 22, "完了"), request(32, 46, "完了")]),
-                ]),
+                    .init(name: "サーバーB", segments: [request(8, 22, "完了"), request(30, 44, "完了")]),
+                ], result: "エラーなし"),
             ],
             steps: [
-                .init(caption: "新しい版に入れ替えるため、サーバーAを停止します。処理中のリクエストがあると、途中で切れて利用者にエラーが返ります。", group: 0, until: 60),
-                .init(caption: "先にAを振り分け先から外します。新しいリクエストはBに送られ、Aは処理中のリクエストだけを続けます。", group: 1, until: 40),
-                .init(caption: "処理中のリクエストが終わってからAを停止すると、エラーになるリクエストはありません。", group: 1, until: 60),
+                .init(caption: "停止で、処理中のリクエストが切れます。", group: 0, until: 60),
+                .init(caption: "新しいリクエストは、Bだけに送ります。", group: 1, until: 44),
+                .init(caption: "Aの処理が終わってから、停止します。", group: 1, until: 60),
             ],
             end: 60,
-            axisLabel: "経過時間（模式図）"
+            axisLabel: "経過時間（模式図、青はリクエスト）"
         )
     }()
 
     private static let timeout = SequenceDiagram(
-        participants: ["ブラウザ", "プロキシ", "アプリ"],
+        participants: ["ブラウザ\n注文する", "プロキシ\n60秒まで待つ", "アプリ\n処理に90秒かかる"],
         steps: [
-            .init(caption: "プロキシは60秒で待つのをやめ、504を返します。アプリはそれを知らず、処理を続けて注文を登録します。", events: [
+            .init(caption: "プロキシだけが、先にあきらめます。", events: [
+                .marker("アプリに制限時間がない場合"),
                 .message(from: 0, to: 1, "POST /orders", tone: .request),
                 .message(from: 1, to: 2, "POST /orders", tone: .request),
-                .marker("60秒"),
-                .message(from: 1, to: 0, "504", tone: .failure),
-                .note(at: 2, "90秒で注文を登録", tone: .failure),
+                .marker("60秒後"),
+                .message(from: 1, to: 0, "504", detail: "時間切れ", tone: .failure),
+                .note(at: 2, "知らずに処理を続ける", tone: .failure),
             ]),
-            .init(caption: "利用者には失敗と表示されるため、もう一度送ります。注文が2件になり、重い処理も重なってさらに遅くなります。", events: [
-                .message(from: 0, to: 1, "POST /orders", detail: "再送", tone: .request),
+            .init(caption: "利用者には、失敗に見えています。", events: [
+                .message(from: 0, to: 1, "POST /orders", detail: "もう一度送る", tone: .request),
                 .message(from: 1, to: 2, "POST /orders", tone: .request),
-                .note(at: 2, "2件目を登録", tone: .failure),
+                .note(at: 2, "前の処理も続いている\nどちらも登録される\n→ 注文が2件になる", tone: .failure),
             ]),
-            .init(caption: "アプリの制限時間を、プロキシより短い50秒にします。アプリが自分で処理をやめ、登録を取り消してからエラーを返せます。", events: [
+            .init(caption: "アプリが、プロキシより先にやめます。", events: [
+                .marker("アプリの制限時間を50秒にした場合"),
                 .message(from: 0, to: 1, "POST /orders", tone: .request),
                 .message(from: 1, to: 2, "POST /orders", tone: .request),
-                .marker("50秒"),
-                .note(at: 2, "中止して取り消す"),
-                .message(from: 2, to: 1, "503", tone: .failure),
-                .message(from: 1, to: 0, "503", tone: .failure),
+                .marker("50秒後"),
+                .note(at: 2, "処理をやめて\n登録を取り消す"),
+                .message(from: 2, to: 1, "503", detail: "登録していない", tone: .failure),
+                .message(from: 1, to: 0, "503", detail: "登録していない", tone: .failure),
+                .note(at: 0, "送り直しても重複しない", tone: .response),
             ], startsNewPage: true),
         ]
     )

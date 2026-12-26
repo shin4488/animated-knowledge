@@ -14,174 +14,207 @@ enum DNSScenes {
 
     private static let resolution = BlockDiagram(
         blocks: [
-            .init(id: "question", text: "", x: 0, width: 0.52, y: 58, style: .label),
-            .init(id: "client", text: "端末", x: 0, width: 0.17, y: 86),
-            .init(id: "resolver", text: "リゾルバー", x: 0.27, width: 0.25, y: 86),
-            .init(id: "answer", text: "", x: 0, width: 0.52, y: 114, style: .label),
-            .init(id: "title", text: "権威サーバー", x: 0.67, width: 0.33, y: 0, style: .label),
-            .init(id: "root", text: "ルート", x: 0.67, width: 0.33, y: 28),
-            .init(id: "rootAnswer", text: "", x: 0.67, width: 0.33, y: 54, style: .label),
-            .init(id: "com", text: "com", x: 0.67, width: 0.33, y: 98),
-            .init(id: "comAnswer", text: "", x: 0.67, width: 0.33, y: 124, style: .label),
-            .init(id: "example", text: "example.com", x: 0.67, width: 0.33, y: 168),
-            .init(id: "exampleAnswer", text: "", x: 0.67, width: 0.33, y: 194, style: .label),
+            .init(id: "title", text: "権威サーバー\n担当する範囲の情報を持つ", x: 0.54, width: 0.46, y: 0, style: .label, lines: 2),
+            .init(id: "root", text: "ルート（最初）", x: 0.64, width: 0.36, y: 46),
+            .init(id: "rootAnswer", text: "", x: 0.64, width: 0.36, y: 76, style: .note, lines: 2),
+            .init(id: "com", text: "com", x: 0.64, width: 0.36, y: 134),
+            .init(id: "comAnswer", text: "", x: 0.64, width: 0.36, y: 164, style: .note, lines: 2),
+            .init(id: "example", text: "example.com", x: 0.64, width: 0.36, y: 222),
+            .init(id: "exampleAnswer", text: "", x: 0.64, width: 0.36, y: 252, style: .note, lines: 2),
+            .init(id: "resolver", text: "リゾルバー\n代わりに調べる", x: 0, width: 0.46, y: 126, lines: 2),
+            .init(id: "client", text: "端末", x: 0, width: 0.46, y: 252, lines: 2),
+            // 質問と答えの矢印を、左右に分けて引くための位置
+            .init(id: "resolverIn", text: "", x: 0.07, width: 0.2, y: 126, lines: 2),
+            .init(id: "clientOut", text: "", x: 0.07, width: 0.2, y: 252, lines: 2),
+            .init(id: "resolverOut", text: "", x: 0.3, width: 0.2, y: 126, lines: 2),
+            .init(id: "clientIn", text: "", x: 0.3, width: 0.2, y: 252, lines: 2),
         ],
         steps: [
-            .init(caption: "端末は、リゾルバーに1回だけ聞きます。答えを探すのは、リゾルバーの仕事です。", events: [
-                .mark(["client"], .request),
-                .text("question", "www.example.comのIPは？"), .mark(["question"], .request),
-                .link(from: "client", to: "resolver", .request),
+            .init(caption: "端末が聞く相手は、リゾルバーだけです。", events: [
+                .together([.link(from: "clientOut", to: "resolverIn", .request, label: "www.example.com\nのIPアドレスは？"), .mark(["client", "resolver"], .request)]),
             ]),
-            .init(caption: "ルート（最初に聞くサーバー）とcomは、IPアドレスを持たず、次に聞く相手を答えます。", events: [
-                .link(from: "resolver", to: "root", .request),
-                .text("rootAnswer", "① 次はcom"), .mark(["root", "rootAnswer"], .note),
-                .link(from: "resolver", to: "com", .request),
-                .text("comAnswer", "② 次はexample.com"), .mark(["com", "comAnswer"], .note),
+            .init(caption: "ルートとcomは、次に聞く相手を教えます。", events: [
+                .together([.link(from: "resolver", to: "root", .request, label: "1. 聞く"), .mark(["root"], .request)]),
+                .text("rootAnswer", "IPは知らない\n次はcomに聞く"),
+                .together([.link(from: "resolver", to: "com", .request, label: "2. 聞く"), .mark(["com"], .request)]),
+                .text("comAnswer", "IPは知らない\n次はexample.com"),
             ]),
-            .init(caption: "example.comの権威サーバーが、登録されたIPアドレスを答えます。リゾルバーは、答えを保存してから端末に返します。", events: [
-                .link(from: "resolver", to: "example", .request),
-                .text("exampleAnswer", "③ 203.0.113.10"), .mark(["example", "exampleAnswer"], .response),
-                .text("answer", "保存して返す：203.0.113.10"), .mark(["answer", "resolver"], .response),
-                .link(from: "resolver", to: "client", .response),
+            .init(caption: "最後のサーバーが、IPアドレスを答えます。", events: [
+                .together([.link(from: "resolver", to: "example", .request, label: "3. 聞く"), .mark(["example"], .request)]),
+                .text("exampleAnswer", "登録されたIP\n203.0.113.10", .response),
+                .text("resolver", "リゾルバー\n答えを保存する", .response),
+                .together([.link(from: "resolverOut", to: "clientIn", .response, label: "答える"), .text("client", "端末\n203.0.113.10に接続", .response)]),
             ]),
         ]
     )
 
-    private static let cname = BlockDiagram(
-        blocks: [
-            .init(id: "www", text: "www.example.com", x: 0, width: 0.5, y: 0),
-            .init(id: "wwwRole", text: "自社のホスト名", x: 0.53, width: 0.47, y: 0, style: .label),
-            .init(id: "cname", text: "", x: 0.3, width: 0.7, y: 34, style: .label),
-            .init(id: "cdn", text: "d123.cdn.example.net", x: 0, width: 0.5, y: 68),
-            .init(id: "cdnRole", text: "CDNのホスト名", x: 0.53, width: 0.47, y: 68, style: .label),
-            .init(id: "a", text: "", x: 0.3, width: 0.7, y: 102, style: .label),
-            .init(id: "ip", text: "", x: 0, width: 0.5, y: 136),
-            .init(id: "ipRole", text: "", x: 0.53, width: 0.47, y: 136, style: .label),
+    private static let cname = RegionDiagram(
+        regions: [
+            .init(title: "自社が登録する", x: 0, width: 1, y: 0, height: 62),
+            .init(title: "CDN事業者が登録する", x: 0, width: 1, y: 114, height: 74),
         ],
-        steps: [
-            .init(caption: "自社が登録するのは、CDNのホスト名を指すCNAMEだけです。CDNのホスト名は、契約すると割り当てられます。", events: [
-                .mark(["www", "wwwRole"], .request),
-                .link(from: "www", to: "cdn", .request),
-                .text("cname", "CNAME：自社が登録"), .mark(["cname"], .request),
-            ]),
-            .init(caption: "CDNのホスト名のAは、CDN事業者が登録します。利用者は、このIPアドレスに接続します。", events: [
-                .mark(["cdn", "cdnRole"], .response),
-                .link(from: "cdn", to: "ip", .response),
-                .text("a", "A：CDN事業者が登録"), .mark(["a"], .response),
-                .text("ip", "203.0.113.20"), .text("ipRole", "接続先のIP"), .mark(["ip", "ipRole"], .response),
-            ]),
-            .init(caption: "IPアドレスが変わっても、直すのはCDN事業者のAだけです。自社の作業はありません。", events: [
-                .text("ip", "198.51.100.30"), .text("ipRole", "IPが変わった"), .mark(["ip", "ipRole"], .note),
-                .text("a", "A：CDN事業者が変更"), .mark(["a"], .note),
-                .text("cname", "CNAME：変更なし"),
-            ]),
-        ]
+        blocks: BlockDiagram(
+            blocks: [
+                .init(id: "wwwNote", text: "", x: 0.02, width: 0.44, y: 28, style: .note),
+                .init(id: "www", text: "www.example.com", x: 0.5, width: 0.48, y: 28),
+                .init(id: "cdnNote", text: "", x: 0.02, width: 0.44, y: 140, style: .note, lines: 2),
+                .init(id: "cdn", text: "d123.cdn.example.net", x: 0.5, width: 0.48, y: 147),
+                .init(id: "ipNote", text: "", x: 0.02, width: 0.44, y: 240, style: .note, lines: 2),
+                .init(id: "ip", text: "CDNのサーバー\n203.0.113.20", x: 0.5, width: 0.48, y: 240, lines: 2),
+            ],
+            steps: [
+                .init(caption: "自社は、CDNのホスト名を登録します。", events: [
+                    .mark(["www"], .request),
+                    .together([.link(from: "www", to: "cdn", .request, label: "CNAME：別のホスト名を指す"), .mark(["cdn"], .request)]),
+                    .text("cdnNote", "CDN（配信サービス）の\n契約で割り当てられた名前"),
+                    .text("wwwNote", "登録はこの1件だけ", .request),
+                ]),
+                .init(caption: "IPアドレスは、CDN事業者が登録します。", events: [
+                    .together([.link(from: "cdn", to: "ip", .response, label: "A：IPアドレスを指す"), .mark(["ip"], .response)]),
+                    .text("ipNote", "利用者は\nここに接続する", .response),
+                ]),
+                .init(caption: "CDNのIPアドレスが変わった場合を見ます。", events: [
+                    .together([.text("ip", "CDNのサーバー\n198.51.100.30", .note), .text("ipNote", "サーバーのIPが\n変わった", .note)]),
+                    .together([.link(from: "cdn", to: "ip", .note, label: "A：新しいIPに直す"), .text("cdnNote", "直すのは\nCDN事業者だけ", .note)]),
+                    .together([.link(from: "www", to: "cdn", .response, label: "CNAME：そのまま使える"), .text("wwwNote", "自社の作業はない", .response)]),
+                    .text("ipNote", "利用者は\n新しいIPに接続する", .response),
+                ], startsNewPage: true),
+            ]
+        )
     )
+
+    private static let participants = ["端末", "リゾルバー\n代わりに調べる", "権威サーバー\n登録した値を持つ"]
 
     private static let cache = SequenceDiagram(
-        participants: ["端末", "リゾルバー\n答えを保存", "権威サーバー\n値を登録"],
+        participants: participants,
         steps: [
-            .init(caption: "TTLが300なら、リゾルバーは答えを300秒間保存します。", events: [
+            .init(caption: "TTLの秒数だけ、答えを保存できます。", events: [
+                .marker("www.example.com のIPを調べる"),
                 .message(from: 0, to: 1, "wwwのIPは？", tone: .request),
                 .message(from: 1, to: 2, "wwwのIPは？", tone: .request),
-                .message(from: 2, to: 1, "203.0.113.10", detail: "TTL 300", tone: .response),
-                .note(at: 1, "…113.10を300秒保存"),
+                .message(from: 2, to: 1, "203.0.113.10", detail: "TTL 300\n300秒は保存可", tone: .response),
+                .note(at: 1, "答えを300秒保存"),
                 .message(from: 1, to: 0, "203.0.113.10", tone: .response),
             ]),
-            .init(caption: "登録を変えても、リゾルバーは保存した値を答えます。端末には、古いIPアドレスが届きます。", events: [
+            .init(caption: "登録を変えても、すぐには伝わりません。", events: [
                 .marker("保存から100秒後"),
-                .note(at: 2, "…113.20に変更"),
+                .note(at: 2, "登録を変更\n203.0.113.20"),
                 .message(from: 0, to: 1, "wwwのIPは？", tone: .request),
-                .note(at: 1, "キャッシュは残り200秒"),
-                .message(from: 1, to: 0, "203.0.113.10", detail: "古いIP", tone: .failure),
+                .note(at: 1, "保存した答えを使う\nあと200秒は聞き直さない"),
+                .message(from: 1, to: 0, "203.0.113.10", detail: "変更前のIP", tone: .failure),
             ], startsNewPage: true),
-            .init(caption: "期限が切れると、リゾルバーは権威サーバーに聞き直します。", events: [
+            .init(caption: "期限が切れると、新しい値が届きます。", events: [
                 .marker("保存から300秒後"),
-                .note(at: 1, "期限切れ：キャッシュを消す"),
+                .note(at: 1, "期限切れ\n保存した答えを消す"),
                 .message(from: 0, to: 1, "wwwのIPは？", tone: .request),
-                .message(from: 1, to: 2, "wwwのIPは？", tone: .request),
+                .message(from: 1, to: 2, "wwwのIPは？", detail: "聞き直す", tone: .request),
                 .message(from: 2, to: 1, "203.0.113.20", tone: .response),
-                .message(from: 1, to: 0, "203.0.113.20", detail: "新しいIP", tone: .response),
+                .message(from: 1, to: 0, "203.0.113.20", detail: "変更後のIP", tone: .response),
             ], startsNewPage: true),
         ]
     )
 
     private static let negativeCache = SequenceDiagram(
-        participants: ["端末", "リゾルバー\n答えを保存", "権威サーバー\n値を登録"],
+        participants: participants,
         steps: [
-            .init(caption: "登録する前のapi.example.comを開くと、「存在しない」という答えが保存されます。", events: [
+            .init(caption: "登録する前に開くと、「存在しない」と返ります。", events: [
+                .marker("登録する前に api.example.com を開く"),
                 .note(at: 2, "apiは未登録", tone: .waiting),
                 .message(from: 0, to: 1, "apiのIPは？", tone: .request),
                 .message(from: 1, to: 2, "apiのIPは？", tone: .request),
                 .message(from: 2, to: 1, "存在しない", detail: "NXDOMAIN", tone: .failure),
-                .note(at: 1, "「存在しない」を保存"),
+                .note(at: 1, "「存在しない」も\n答えとして保存する"),
                 .message(from: 1, to: 0, "存在しない", tone: .failure),
             ]),
-            .init(caption: "すぐに登録しても、保存した答えが残っている間は「存在しない」と返ります。", events: [
-                .marker("登録した直後"),
-                .note(at: 2, "apiを登録", tone: .response),
+            .init(caption: "登録しても、しばらくは開けません。", events: [
+                .marker("直後に登録して、もう一度開く"),
+                .note(at: 2, "apiを登録\n203.0.113.30", tone: .response),
                 .message(from: 0, to: 1, "apiのIPは？", tone: .request),
-                .note(at: 1, "キャッシュの答えを使う"),
-                .message(from: 1, to: 0, "存在しない", tone: .failure),
+                .note(at: 1, "保存した答えを使い\n聞き直さない"),
+                .message(from: 1, to: 0, "存在しない", detail: "登録したのに\n開けない", tone: .failure),
             ], startsNewPage: true),
-            .init(caption: "保存の期限が切れると、登録したIPアドレスが返ります。", events: [
-                .marker("キャッシュの期限が切れた後"),
+            .init(caption: "期限が切れると、開けるようになります。", events: [
+                .marker("保存した答えの期限が切れた後"),
                 .message(from: 0, to: 1, "apiのIPは？", tone: .request),
-                .message(from: 1, to: 2, "apiのIPは？", tone: .request),
+                .message(from: 1, to: 2, "apiのIPは？", detail: "聞き直す", tone: .request),
                 .message(from: 2, to: 1, "203.0.113.30", tone: .response),
-                .message(from: 1, to: 0, "203.0.113.30", tone: .response),
-            ]),
+                .message(from: 1, to: 0, "203.0.113.30", detail: "開ける", tone: .response),
+            ], startsNewPage: true),
         ]
     )
 
     private static let switching: TimelineDiagram = {
-        func segments(switchedAt time: Double) -> [TimelineDiagram.Segment] {
-            [
-                .init(start: 0, end: time, label: time < 20 ? "古い" : "古いサーバー", color: .orange),
-                .init(start: time, end: 90, label: "新しいサーバー", color: .blue),
-            ]
-        }
-        func lanes(_ a: Double, _ b: Double) -> [TimelineDiagram.Lane] {
-            [
-                .init(name: "登録値", segments: segments(switchedAt: 10)),
-                .init(name: "利用者A", segments: segments(switchedAt: a)),
-                .init(name: "利用者B", segments: segments(switchedAt: b)),
-            ]
+        let old = DiagramTone.note.color, new = DiagramTone.request.color
+        func user(_ name: String, changedAt change: Double, movedAt move: Double, late: String) -> TimelineDiagram.Lane {
+            .init(name: name, segments: [
+                .init(start: 0, end: change, label: change < 20 ? "古い" : "古いサーバーに接続", color: old),
+                .init(start: change, end: move, label: late, color: DiagramTone.failure.color),
+                .init(start: move, end: 100, label: move > 60 ? "新しい" : "新しいサーバーに接続", color: new),
+            ])
         }
         return TimelineDiagram(
             groups: [
-                .init(title: "TTL 60分のまま変更", lanes: lanes(35, 65), result: "移るまで最大60分"),
-                .init(title: "TTLを60秒にしてから変更", lanes: lanes(10.5, 11), result: "移るまで約1分"),
+                .init(title: "TTL（保存時間）が60分のまま変える", lanes: [
+                    .init(name: "登録", segments: [
+                        .init(start: 0, end: 10, label: "古い", color: old),
+                        .init(start: 10, end: 100, label: "新しいIPに変更", color: new),
+                    ]),
+                    user("利用者A", changedAt: 10, movedAt: 65, late: "古い答えの保存が残り55分"),
+                    user("利用者B", changedAt: 10, movedAt: 35, late: "残り25分"),
+                    .init(name: "", segments: [
+                        .init(start: 10, end: 65, label: "新旧の両方に接続が来る", color: DiagramTone.failure.color, style: .text),
+                    ]),
+                ], result: "移るまで最大60分"),
+                .init(title: "先にTTLを60秒にする", lanes: [
+                    .init(name: "TTL", segments: [
+                        .init(start: 0, end: 10, label: "60分", color: .gray),
+                        .init(start: 10, end: 100, label: "60秒に短くする", color: DiagramTone.response.color),
+                    ]),
+                    .init(name: "登録", segments: [
+                        .init(start: 0, end: 10, label: "古い", color: old),
+                        .init(start: 10, end: 70, label: "前の60分が過ぎるまで待つ", color: old),
+                        .init(start: 70, end: 100, label: "新しいIP", color: new),
+                    ]),
+                    user("利用者A", changedAt: 70, movedAt: 70.5, late: ""),
+                    user("利用者B", changedAt: 70, movedAt: 71, late: ""),
+                    .init(name: "", segments: [
+                        .init(start: 0, end: 100, label: "古い答えは60秒で消える → ほぼ同時に移る", color: DiagramTone.response.color, style: .text),
+                    ]),
+                ], result: "移るまで約1分"),
             ],
             steps: [
-                .init(caption: "10分の時点で登録値を変えても、利用者は保存された答えを使い、古いサーバーに接続します。", group: 0, until: 30),
-                .init(caption: "移る時刻は、リゾルバーが答えを保存した時刻で変わります。それまで、新旧の両方にアクセスが来ます。", group: 0, until: 90),
-                .init(caption: "先にTTLを短くし、前のTTLの60分を待ってから変えると、全員がほぼ同時に移ります。", group: 1, until: 90),
+                .init(caption: "登録を変えても、保存された古い答えが残ります。", group: 0, until: 65),
+                .init(caption: "移る時刻は、答えを保存した時刻で変わります。", group: 0, until: 100),
+                .init(caption: "先にTTLを短くし、古い答えが消えるのを待ちます。", group: 1, until: 70),
+                .init(caption: "その後に登録を変えると、短い時間で移ります。", group: 1, until: 100),
             ],
-            end: 90,
-            axisLabel: "経過時間（全体で90分）"
+            end: 100,
+            axisLabel: "経過時間（全体で100分）"
         )
     }()
 
     private static let troubleshooting = SequenceDiagram(
-        participants: ["端末", "リゾルバー", "権威サーバー"],
+        participants: participants,
         steps: [
-            .init(caption: "権威サーバーに直接聞き、登録した値を確かめます。違えば、登録を直します。", events: [
-                .note(at: 2, "① 登録は正しい？"),
-                .message(from: 0, to: 2, "dig @権威サーバー", tone: .request),
-                .message(from: 2, to: 0, "203.0.113.20（正しい）", tone: .response),
+            .init(caption: "まず、登録した値そのものを確かめます。", events: [
+                .note(at: 0, "正しいサーバーにつながらない", tone: .failure),
+                .marker("1. 登録した値は正しいか"),
+                .message(from: 0, to: 2, "dig @権威サーバー", detail: "DNSに聞くコマンドで、直接聞く", tone: .request),
+                .message(from: 2, to: 0, "203.0.113.20", detail: "正しい（違えば登録を直す）", tone: .response),
             ]),
-            .init(caption: "次に、いつも使うリゾルバーに聞きます。古い値なら、TTLの秒数だけ待ちます。", events: [
-                .note(at: 1, "② キャッシュが古い？"),
-                .message(from: 0, to: 1, "dig", tone: .request),
-                .message(from: 1, to: 0, "203.0.113.10", detail: "古い・TTL 1200", tone: .failure),
-                .note(at: 1, "1200秒待つ"),
+            .init(caption: "次に、いつも使うリゾルバーに聞きます。", events: [
+                .marker("2. 保存された答えが古くないか"),
+                .message(from: 0, to: 1, "dig", detail: "リゾルバーに\n聞く", tone: .request),
+                .message(from: 1, to: 0, "203.0.113.10", detail: "古い値\nTTL 1200", tone: .failure),
+                .note(at: 1, "保存した答えが残っている\n→ 1200秒待つ"),
             ]),
-            .init(caption: "digは正しいのにアプリだけ失敗するなら、端末を調べます。digは、ふつうhostsファイルとOSのキャッシュを見ません。", events: [
-                .note(at: 0, "③ 端末だけ違う？"),
+            .init(caption: "digが正しければ、残りは端末の中です。", events: [
+                .marker("3. 端末の中に違う答えがないか"),
                 .message(from: 0, to: 1, "dig", tone: .request),
                 .message(from: 1, to: 0, "203.0.113.20", detail: "正しい", tone: .response),
-                .note(at: 0, "アプリだけ失敗：hosts・OSのキャッシュを見る", tone: .failure),
+                .note(at: 0, "それでもアプリは失敗する", tone: .failure),
+                .note(at: 0, "アプリは、端末の中の答えも使う\nhostsファイル（自分で登録）\nOSのキャッシュ（保存した答え）"),
+                .note(at: 0, "digは、ふつうこの2つを見ない\n→ 別に調べる", tone: .waiting),
             ], startsNewPage: true),
         ]
     )
