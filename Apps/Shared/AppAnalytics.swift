@@ -1,5 +1,6 @@
 import FirebaseAnalytics
 import FirebaseCore
+import FirebaseInstallations
 import Foundation
 import KnowledgeUI
 import os
@@ -21,11 +22,8 @@ final class AppAnalytics {
 
     var isEnabled: Bool { choice ?? isConsentNotRequired }
 
-    /// 起動時に呼ぶ。GoogleService-Info.plist がないビルドでは、何も送らない
+    /// 起動時に呼ぶ
     func start() {
-        guard Self.canSend, Bundle.main.url(forResource: "GoogleService-Info", withExtension: "plist") != nil else { return }
-        FirebaseApp.configure()
-        isConfigured = true
         apply()
     }
 
@@ -39,8 +37,11 @@ final class AppAnalytics {
         choice = isEnabled
         UserDefaults.standard.set(isEnabled, forKey: Self.choiceKey)
         apply()
-        // オフにしたときは、それまでの利用と結び付く端末ごとの番号（アプリインスタンス ID）も消す
-        if !isEnabled, isConfigured { Analytics.resetAnalyticsData() }
+        // オフにしたときは、それまでの利用と結び付く端末ごとの番号（アプリインスタンス ID とインストール ID）も消す
+        if !isEnabled, isConfigured {
+            Analytics.resetAnalyticsData()
+            Installations.installations().delete { _ in }
+        }
     }
 
     func log(_ event: KnowledgeEvent) {
@@ -54,8 +55,18 @@ final class AppAnalytics {
     }
 
     private func apply() {
+        // Firebase は、計測を止めていても、開始するとインストール ID を Google に送る。送ってよいと決まるまで開始しない
+        if isEnabled, !isConfigured, Self.canSend, Self.hasConfiguration {
+            FirebaseApp.configure()
+            isConfigured = true
+        }
         guard isConfigured else { return }
         Analytics.setAnalyticsCollectionEnabled(isEnabled)
+    }
+
+    /// GoogleService-Info.plist がないビルドでは、何も送らない
+    private static var hasConfiguration: Bool {
+        Bundle.main.url(forResource: "GoogleService-Info", withExtension: "plist") != nil
     }
 
     /// 開発中の操作を利用者の数字に混ぜないよう、Debug ビルドは Firebase のデバッグモードのときだけ送る

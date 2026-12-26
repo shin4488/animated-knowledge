@@ -26,7 +26,7 @@ Google Analytics for Firebase で、どのテーマが読まれ、どこで読�
 | `topic_open` | テーマを開いた | `topic_id=http`、`open_source=list`（用語のリンクからなら `link`） |
 | `section_read` | 同じ節に3秒とどまった。1回の表示で、節ごとに1度 | `topic_id=formal-methods`、`section=04 反例を読む` |
 | `topic_finish` | ページの終わりが画面に入った。目次で最後の節へ移ったときも数える。1回の表示で1度 | `topic_id=http` |
-| `scene_start` | アニメーションを合計2秒以上再生した。1回の表示で、1本ごとに1度 | `topic_id=formal-methods`、`scene_id=fm-exploration` |
+| `scene_start` | アニメーションを合計2秒以上再生したか、最後まで再生した。1回の表示で、1本ごとに1度 | `topic_id=formal-methods`、`scene_id=fm-exploration` |
 | `scene_finish` | アニメーションを最後まで再生した（一時停止して、段階を1つずつ最後まで送ったときも含む）。1回の表示で、1本ごとに1度 | `scene_start` と同じ |
 | `code_copy` | コードをコピーした。コードの内容は送らない | `topic_id=http` |
 | `topics_reorder`、`topics_order_reset` | 一覧を並び替えた、標準の順番に戻した | なし |
@@ -44,8 +44,8 @@ flowchart TD
     Region -->|"いいえ・未確認"| Stop
 ```
 
-- 初めて起動したときは、UMP の確認が終わるまで送らない。このため、最初の画面の表示は記録されないことがある。
-- 設定でオフにすると、送るのをやめ、端末ごとの番号（アプリインスタンス ID）も消す。
+- 送ってよいと決まるまで、Firebase を開始しない。Firebase は、計測を止めていても、開始すると端末ごとの番号（インストール ID）を Google に送るため。初めて起動したときは UMP の確認が終わるまで待つので、最初の画面の表示は記録されないことがある。
+- 設定でオフにすると、送るのをやめ、端末ごとの番号（アプリインスタンス ID とインストール ID）も消す。
 - 広告識別子（IDFA）やベンダー識別子（IDFV）は収集せず、計測データを広告の配信やパーソナライズにも使わない。設定は `Config/Software-Info.plist` にある。
 
 ## 送る値を確かめる
