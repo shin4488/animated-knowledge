@@ -186,7 +186,8 @@ private struct StepListView: View {
                 HStack(alignment: .top, spacing: 10) {
                     Text("\(index + 1)")
                         .font(.caption.bold().monospacedDigit())
-                        .foregroundStyle(.white)
+                        // 丸の色は、ダーク表示では明るくなるため、背景と同じ色の数字にする
+                        .foregroundStyle(.background)
                         .frame(width: numberSize, height: numberSize)
                         .background(.tint, in: .circle)
                     BodyText(item)
