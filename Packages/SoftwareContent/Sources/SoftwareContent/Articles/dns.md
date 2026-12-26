@@ -35,14 +35,16 @@
 | TXT | 文字列 | ドメイン所有の確認、メール送信元の認証 |
 | NS | 権威サーバー | ドメインの管理を任せる |
 
-CNAMEは、IPアドレスの代わりに別のホスト名を指します。
+CNAMEは、IPアドレスの代わりに別のホスト名を指します。次は、自社の `www.example.com` をCDNから配信する例です。
 
-![www.example.comのCNAMEがCDNのホスト名を指してそのAレコードからIPアドレスを得ること、CDNがIPアドレスを変えても自分のレコードは変えなくてよいことを示した図](scene:dns-cname)
+![自社が登録するwww.example.comのCNAMEがCDNのホスト名を指し、CDN事業者が登録するAからIPアドレスを得ることと、IPアドレスが変わっても自社のCNAMEは変えなくてよいことを示した図](scene:dns-cname)
 
+> 上の例で、CNAMEが原因になる問題は2つあります。
+>
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
-> | `example.com` にCNAMEを置けない | CNAMEは[ほかの種類のレコードと一緒に置けず](https://www.rfc-editor.org/rfc/rfc1034.html#section-3.6.2)、ドメインそのものにはNSなどがある | DNS事業者が提供する、ALIASなどの代替機能を使う |
-> | 自社のサブドメインで、[第三者のページが開く](https://developer.mozilla.org/en-US/docs/Web/Security/Attacks/Subdomain_takeover) | 解約したサービスを指すCNAMEが残り、第三者がその名前を取得した | サービスの解約より先に、CNAMEを消す |
+> | `example.com` もCDNに向けたいが、CNAMEを登録できない | `example.com` には、ドメインの管理に使うNSなどがある。CNAMEは、[ほかの種類のレコードと一緒に置けない](https://www.rfc-editor.org/rfc/rfc1034.html#section-3.6.2) | DNS事業者が提供する、ALIASなどの代替機能を使う |
+> | CDNを解約した後、`www.example.com` で[第三者のページが開く](https://developer.mozilla.org/en-US/docs/Web/Security/Attacks/Subdomain_takeover) | `d123.cdn.example.net` を指すCNAMEが残り、第三者がその名前を取得した | CDNを解約する前に、CNAMEを消す |
 
 ## キャッシュとTTL
 
