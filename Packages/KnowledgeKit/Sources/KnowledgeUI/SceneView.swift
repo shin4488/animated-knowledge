@@ -10,7 +10,10 @@ struct SceneView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            CaptionedStage(scene: scene, description: description, player: player)
+            CaptionedStage(scene: scene, description: description, player: player) {
+                // 文字を選んでいる間に、次の段階の説明文に変わらないようにする
+                if player.isPlaying { playback.togglePlay(player) }
+            }
             controls
         }
         .padding(12)
@@ -45,6 +48,8 @@ struct SceneView: View {
             Text("\(player.moment.step + 1)/\(player.timeline.steps.count)")
                 .font(.caption.monospacedDigit())
                 .foregroundStyle(.secondary)
+                // 選べる文字にすると、読み上げ用の文が使われなくなる
+                .textSelection(.disabled)
                 .accessibilityLabel("\(player.timeline.steps.count)段階のうち\(player.moment.step + 1)")
                 .padding(.leading, 6)
         }

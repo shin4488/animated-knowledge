@@ -6,7 +6,12 @@ struct CaptionedStage: View {
     let scene: KnowledgeScene
     let description: String
     let player: ScenePlayer
+    /// 説明文を長押ししたときに行うこと
+    var onHoldCaption: () -> Void = {}
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// 説明文を長押ししてから、段階が変わるまで true
+    @State private var isCaptionHeld = false
+    @State private var captionID = 0
 
     var body: some View {
         let moment = player.moment
@@ -19,6 +24,17 @@ struct CaptionedStage: View {
             StageSlice(scene: scene, moment: moment, range: position ... scene.height)
                 .accessibilityHidden(true)
             CaptionView(text: scene.timeline.steps[moment.step].caption)
+                .id(captionID)
+                .simultaneousGesture(LongPressGesture().onEnded { _ in
+                    isCaptionHeld = true
+                    onHoldCaption()
+                })
+                .onChange(of: moment.step) {
+                    guard isCaptionHeld else { return }
+                    // 選んだ範囲が、次の説明文に残らないようにする
+                    captionID += 1
+                    isCaptionHeld = false
+                }
             LongestCaptionSpace(captions: scene.timeline.steps.map(\.caption))
         }
     }
@@ -80,6 +96,8 @@ private struct StageSlice: View {
         .clipped()
         // 図の配置は文字の大きさに合わせて決めているため、図の中の文字は拡大しない。同じ内容を説明文で読める
         .dynamicTypeSize(.large)
+        // 再生に合わせて動く文字は選べない
+        .textSelection(.disabled)
     }
 }
 

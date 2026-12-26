@@ -57,6 +57,7 @@ struct ArticleView: View {
                             onEvent(.topicFinished(topicID: topic.id))
                         }
                 }
+                .textSelection(.enabled)
                 .environment(\.codeCopyAction, CodeCopyAction(topicID: topic.id) {
                     onEvent(.codeCopied(topicID: topic.id))
                 })
