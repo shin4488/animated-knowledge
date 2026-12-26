@@ -10,7 +10,10 @@ struct SceneView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            CaptionedStage(scene: scene, description: description, player: player)
+            CaptionedStage(scene: scene, description: description, player: player) {
+                // 文字を選んでいる間に、次の段階の説明文に変わらないようにする
+                if player.isPlaying { playback.togglePlay(player) }
+            }
             controls
         }
         .padding(12)
