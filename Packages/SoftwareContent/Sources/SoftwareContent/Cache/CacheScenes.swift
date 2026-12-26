@@ -31,8 +31,8 @@ enum CacheScenes {
                 .init(title: "キャッシュあり", lanes: [query("1回目"), hit("2回目"), hit("3回目")], result: "集計は1回"),
             ],
             steps: [
-                .init(caption: "売れ筋の上位10件を、100万行から集計します。1回に37ミリ秒かかり、画面が開かれるたびに同じ計算を繰り返します。", group: 0, until: 37, motion: 2.5),
-                .init(caption: "1回目の結果をキャッシュに保存すると、2回目からは0.2ミリ秒で返せます。データベースの集計は、1回で済みます。", group: 1, until: 37, motion: 2.5),
+                .init(caption: "売れ筋の上位10件を、100万行から集計します。1回に37ミリ秒かかり、画面が開かれるたびに同じ計算を繰り返します。", group: 0, until: 37),
+                .init(caption: "1回目の結果をキャッシュに保存すると、2回目からは0.2ミリ秒で返せます。データベースの集計は、1回で済みます。", group: 1, until: 37),
             ],
             end: 40,
             axisLabel: "1回の読み取りにかかる時間"
@@ -114,9 +114,9 @@ enum CacheScenes {
                 ], result: "読み直しは10秒ごと"),
             ],
             steps: [
-                .init(caption: "価格を1200円で保存した25秒後に、データベースの価格が1000円に変わりました。", group: 0, until: 40, motion: 1.8),
-                .init(caption: "期限の60秒が過ぎるまで、キャッシュは古い価格を返し続けます。期限の後に読み直して、新しい価格になります。", group: 0, until: 90, motion: 2),
-                .init(caption: "期限を10秒にすると、古い価格が出るのは5秒で済みます。その代わり、データベースから読み直す回数は6倍になります。", group: 1, until: 90, motion: 3),
+                .init(caption: "価格を1200円で保存した25秒後に、データベースの価格が1000円に変わりました。", group: 0, until: 40),
+                .init(caption: "期限の60秒が過ぎるまで、キャッシュは古い価格を返し続けます。期限の後に読み直して、新しい価格になります。", group: 0, until: 90),
+                .init(caption: "期限を10秒にすると、古い価格が出るのは5秒で済みます。その代わり、データベースから読み直す回数は6倍になります。", group: 1, until: 90),
             ],
             end: 90,
             axisLabel: "保存してからの秒数（0〜90）"
@@ -154,7 +154,7 @@ enum CacheScenes {
                 .message(from: 1, to: 0, "なし", tone: .waiting),
                 .message(from: 0, to: 2, "読む", tone: .request),
                 .message(from: 2, to: 0, "1200円", tone: .response),
-            ], secondsPerEvent: 0.7),
+            ]),
             .init(caption: "その間に、価格が1000円に更新され、キャッシュも消されました。まだ空なので、消しても何も変わりません。", events: [
                 .message(from: 3, to: 2, "1000円", tone: .request),
                 .message(from: 3, to: 1, "消す", tone: .request),
@@ -177,23 +177,23 @@ enum CacheScenes {
             ],
             steps: [
                 .init(caption: "よく読まれるキーの期限が切れました。同時に来た読み取りは、すべてミスになります。", events:
-                    readers.map { .link(from: $0, to: "cache", .waiting) }, secondsPerEvent: 0.5),
+                    readers.map { .link(from: $0, to: "cache", .waiting) }),
                 .init(caption: "全員がデータベースで同じ集計を始めます。負荷が重なって1回あたりが遅くなり、その間にも次の読み取りが来ます。", events:
                     readers.map { .link(from: $0, to: "db", .failure) } + [
                         .mark(["db"], .failure), .text("result", "同じ集計が4回"), .mark(["result"], .failure),
-                    ], secondsPerEvent: 0.4),
+                    ]),
                 .init(caption: "作り直すのを1つに限ります。先に作り直す権利（ロック）を取った処理1だけが集計し、ほかは少し待ちます。", events: [
                     .mark(["r0"], .note), .text("r0", "作り直す"),
                     .mark(["r1", "r2", "r3"], .waiting), .text("r1", "待つ"), .text("r2", "待つ"), .text("r3", "待つ"),
                     .link(from: "r0", to: "db", .request),
                     .text("result", "集計は1回"), .mark(["result"], .response),
-                ], startsNewPage: true, secondsPerEvent: 0.4),
+                ], startsNewPage: true),
                 .init(caption: "結果を保存すると、待っていた読み取りは、キャッシュから受け取れます。", events: [
                     .link(from: "r0", to: "cache", .note),
                     .text("cache", "キャッシュ：保存済み"), .mark(["cache"], .response),
                     .link(from: "cache", to: "r1", .response), .link(from: "cache", to: "r2", .response), .link(from: "cache", to: "r3", .response),
                     .text("r1", "受け取る"), .text("r2", "受け取る"), .text("r3", "受け取る"), .mark(["r1", "r2", "r3"], .response),
-                ], secondsPerEvent: 0.35),
+                ]),
             ]
         )
     }()
@@ -223,20 +223,20 @@ enum CacheScenes {
                 .message(from: 1, to: 0, "なし", tone: .waiting),
                 .message(from: 0, to: 2, "商品99999を読む", tone: .request),
                 .message(from: 2, to: 0, "0件", tone: .failure),
-            ], secondsPerEvent: 0.7),
+            ]),
             .init(caption: "次に同じ商品を読んでも、キャッシュは空のままです。何度読んでも、毎回データベースまで届きます。", events: [
                 .message(from: 0, to: 1, "商品99999", tone: .request),
                 .message(from: 1, to: 0, "なし", tone: .waiting),
                 .message(from: 0, to: 2, "商品99999を読む", tone: .request),
                 .message(from: 2, to: 0, "0件", tone: .failure),
-            ], secondsPerEvent: 0.7),
+            ]),
             .init(caption: "「存在しない」という結果を、30秒の期限で保存します。次からは、キャッシュだけで「存在しない」と答えられます。", events: [
                 .message(from: 0, to: 2, "商品99999を読む", tone: .request),
                 .message(from: 2, to: 0, "0件", tone: .failure),
                 .message(from: 0, to: 1, "「存在しない」", detail: "期限 30秒", tone: .note),
                 .message(from: 0, to: 1, "商品99999", tone: .request),
                 .message(from: 1, to: 0, "存在しない", tone: .response),
-            ], startsNewPage: true, secondsPerEvent: 0.7),
+            ], startsNewPage: true),
         ]
     )
 
@@ -300,9 +300,9 @@ enum CacheScenes {
                 ]
             },
             steps: [
-                .init(caption: "1秒に1,000回の読み取りがあるとします。ヒット率が99%なら、データベースに届くのは10回だけです。", events: events(0, .response), secondsPerEvent: 0.4),
-                .init(caption: "ヒット率が90%に下がると、100回になります。9ポイントの低下で、負荷は10倍です。", events: events(1, .note), secondsPerEvent: 0.4),
-                .init(caption: "キャッシュが止まると、1,000回すべてが届きます。ふだんの100倍の負荷に、データベースは耐えられないことがあります。", events: events(2, .failure), secondsPerEvent: 0.4),
+                .init(caption: "1秒に1,000回の読み取りがあるとします。ヒット率が99%なら、データベースに届くのは10回だけです。", events: events(0, .response)),
+                .init(caption: "ヒット率が90%に下がると、100回になります。9ポイントの低下で、負荷は10倍です。", events: events(1, .note)),
+                .init(caption: "キャッシュが止まると、1,000回すべてが届きます。ふだんの100倍の負荷に、データベースは耐えられないことがあります。", events: events(2, .failure)),
             ]
         )
     }()

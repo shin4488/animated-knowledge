@@ -55,12 +55,12 @@ enum CORSScenes {
                 ]
             },
             steps: [
-                .init(caption: "パスだけが違うURLは、同じオリジンです。応答を、そのまま読めます。", events: row(0, "同じ", .response), secondsPerEvent: 0.8),
+                .init(caption: "パスだけが違うURLは、同じオリジンです。応答を、そのまま読めます。", events: row(0, "同じ", .response)),
                 .init(caption: "スキーム、ホスト、ポートの1つでも違えば、別のオリジンです。", events:
-                    row(1, "スキームが違う", .failure) + row(2, "ホストが違う", .failure) + row(3, "ポートが違う", .failure), secondsPerEvent: 0.6),
+                    row(1, "スキームが違う", .failure) + row(2, "ホストが違う", .failure) + row(3, "ポートが違う", .failure)),
                 .init(caption: "そのため、サブドメインを分けた自分のAPIも、開発用に別のポートで動かすAPIも、別のオリジンです。", events: [
                     .mark(["url2", "result2"], .note), .mark(["url3", "result3"], .note),
-                ], secondsPerEvent: 1),
+                ]),
             ]
         )
     }()
@@ -88,11 +88,11 @@ enum CORSScenes {
             },
             steps: [
                 .init(caption: "別のオリジンの画像、スクリプト、ページ（iframe）は、埋め込めます。JavaScriptからは、画素やHTMLを読めません。", events:
-                    row(0, "できる", "できない", .failure) + row(1, "できる", "できない", .failure), secondsPerEvent: 0.35),
+                    row(0, "できる", "できない", .failure) + row(1, "できる", "できない", .failure)),
                 .init(caption: "フォームの送信も、通信関数のfetchで送るGETも、別のオリジンに届き、処理されます。止まるのは、応答の読み取りだけです。", events:
-                    row(2, "届く", "できない", .failure) + row(3, "届く", "できない", .failure), secondsPerEvent: 0.35),
+                    row(2, "届く", "できない", .failure) + row(3, "届く", "できない", .failure)),
                 .init(caption: "応答に許可のヘッダーがあれば、fetchで中身を読めます。この許可の方法がCORSです。", events:
-                    row(4, "届く", "できる", .response), secondsPerEvent: 0.5),
+                    row(4, "届く", "できる", .response)),
             ]
         )
     }()
@@ -133,9 +133,9 @@ enum CORSScenes {
             },
             steps: [
                 .init(caption: "リンクやフォームでも送れる内容は、確認なしで送ります。CORSができる前から、別のオリジンに送れたためです。", events:
-                    row(0, "そのまま送る", .response) + row(1, "そのまま送る", .response), secondsPerEvent: 0.6),
+                    row(0, "そのまま送る", .response) + row(1, "そのまま送る", .response)),
                 .init(caption: "認証用のAuthorizationなど、フォームで作れない内容は、先にOPTIONSを送り、サーバーが受け付けるかを確かめます。", events:
-                    row(2, "OPTIONS", .note) + row(3, "OPTIONS", .note) + row(4, "OPTIONS", .note), secondsPerEvent: 0.5),
+                    row(2, "OPTIONS", .note) + row(3, "OPTIONS", .note) + row(4, "OPTIONS", .note)),
             ]
         )
     }()
@@ -160,8 +160,8 @@ enum CORSScenes {
                 .init(title: "結果を保存する（max-age: 600）", lanes: [.init(name: "3回送る", segments: lane(cached: true))], result: "約400ms"),
             ],
             steps: [
-                .init(caption: "応答に100ミリ秒かかるAPIへ、JSONを3回送りました。毎回OPTIONSで確かめると、1回の送信が2往復になります。", group: 0, until: 600, motion: 3.6),
-                .init(caption: "確認の結果を600秒保存すると、2回目からはPOSTだけで済みます。保存の時間は、Access-Control-Max-Ageで指定します。", group: 1, until: 400, motion: 2.4),
+                .init(caption: "応答に100ミリ秒かかるAPIへ、JSONを3回送りました。毎回OPTIONSで確かめると、1回の送信が2往復になります。", group: 0, until: 600),
+                .init(caption: "確認の結果を600秒保存すると、2回目からはPOSTだけで済みます。保存の時間は、Access-Control-Max-Ageで指定します。", group: 1, until: 400),
             ],
             end: 610,
             axisLabel: "経過時間"
@@ -216,11 +216,11 @@ enum CORSScenes {
             },
             steps: [
                 .init(caption: "届いたOriginをそのまま返すと、どのサイトも許可されます。Cookieも許可していれば、ログイン中の利用者のデータを、別のサイトに読まれます。", events:
-                    rule("届いた値を、そのまま返す", [true, true, true]), secondsPerEvent: 0.45),
+                    rule("届いた値を、そのまま返す", [true, true, true])),
                 .init(caption: "末尾だけを比べる条件も、危険です。だれでも取得できる別のドメインが、一致してしまいます。", events:
-                    rule("末尾が example.com", [true, false, true]), startsNewPage: true, secondsPerEvent: 0.45),
+                    rule("末尾が example.com", [true, false, true]), startsNewPage: true),
                 .init(caption: "許可するオリジンの一覧を作り、全体が一致したときだけ返します。", events:
-                    rule("一覧の値と、全体が一致", [true, false, false]), startsNewPage: true, secondsPerEvent: 0.45),
+                    rule("一覧の値と、全体が一致", [true, false, false]), startsNewPage: true),
             ]
         )
     }()
@@ -277,15 +277,15 @@ enum CORSScenes {
                 },
                 steps: [
                     .init(caption: "どのオリジンも許可していないAPIに、別のサイトのfetchからGETが届きました。応答は読まれませんが、処理は済んでいます。", events:
-                        row(0, from: "fetch", "処理する", "読めない", isSafe: (false, true)), secondsPerEvent: 0.6),
+                        row(0, from: "fetch", "処理する", "読めない", isSafe: (false, true))),
                     .init(caption: "フォームの送信は、CORSの確認を受けません。注文などの更新も、そのまま届きます。", events:
-                        row(1, from: "form", "処理する", "読めない", isSafe: (false, true)), secondsPerEvent: 0.6),
+                        row(1, from: "form", "処理する", "読めない", isSafe: (false, true))),
                     .init(caption: "curl（リクエストを送るコマンド）やほかのサーバーには、CORSの確認がありません。応答も読めます。", events:
-                        row(2, from: "curl", "処理する", "読める", isSafe: (false, false)), secondsPerEvent: 0.6),
+                        row(2, from: "curl", "処理する", "読める", isSafe: (false, false))),
                     .init(caption: "断るのは、APIの仕事です。リクエストごとに、利用者と権限、別のサイトから送られた操作でないかを確かめます。", events:
                         row(0, from: "fetch", "確かめる", "断る", isSafe: (true, true))
                             + row(1, from: "form", "確かめる", "断る", isSafe: (true, true))
-                            + row(2, from: "curl", "確かめる", "断る", isSafe: (true, true)), startsNewPage: true, secondsPerEvent: 0.3),
+                            + row(2, from: "curl", "確かめる", "断る", isSafe: (true, true)), startsNewPage: true),
                 ]
             )
         )
@@ -367,7 +367,7 @@ enum CORSScenes {
                 .link(from: "allow", to: "main", .failure, isBlocked: true),
                 .text("allowNote", "Allow-で始まる値"),
                 .mark(["allowNote"], .failure),
-            ], startsNewPage: true, secondsPerEvent: 0.5),
+            ], startsNewPage: true),
             .init(caption: "本体が500や502なら、本当の原因はサーバーの障害です。エラーの応答に許可のヘッダーがないため、CORSのエラーに見えています。", events: [
                 .link(from: "request", to: "status", .request),
                 .link(from: "status", to: "allow", .request),
@@ -376,7 +376,7 @@ enum CORSScenes {
                 .mark(["main"], .failure),
                 .text("mainNote", "サーバーの障害"),
                 .mark(["mainNote"], .failure),
-            ], startsNewPage: true, secondsPerEvent: 0.5),
+            ], startsNewPage: true),
             .init(caption: "本体が200なら、処理は成功しています。本体の応答にも、許可のヘッダーが1つだけ付いているかを見ます。", events: [
                 .link(from: "request", to: "status", .request),
                 .link(from: "status", to: "allow", .request),
@@ -386,7 +386,7 @@ enum CORSScenes {
                 .mark(["header"], .failure),
                 .text("headerNote", "ない・2つある・違う"),
                 .mark(["headerNote"], .failure),
-            ], startsNewPage: true, secondsPerEvent: 0.45),
+            ], startsNewPage: true),
         ]
     )
 }

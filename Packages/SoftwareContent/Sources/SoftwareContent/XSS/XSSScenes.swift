@@ -83,7 +83,7 @@ enum XSSScenes {
                         .text("to1", "文字で表示"), .mark(["to1"], .response),
                         .link(from: "from2", to: "to2", .failure),
                         .text("to2", "textContent"), .mark(["to2"], .response),
-                    ], startsNewPage: true, secondsPerEvent: 0.25),
+                    ], startsNewPage: true),
                 ]
             )
         )
@@ -137,15 +137,15 @@ enum XSSScenes {
             steps: [
                 .init(caption: "タグの間と、引用符で囲んだ属性では、エスケープした値は文字のままです。スクリプトにはなりません。", events: safe.indices.flatMap { index -> [BlockDiagram.Event] in
                     [.mark(["code\(index)"], .request), .text("escape\(index)", "防げる"), .mark(["escape\(index)"], .response)]
-                }, secondsPerEvent: 0.4),
+                }),
                 .init(caption: "引用符のない属性、リンクのURL、スクリプトの中では、エスケープしても動きます。<や>がなくても、スクリプトを書けるためです。", events: unsafe.indices.flatMap { offset -> [BlockDiagram.Event] in
                     let index = safe.count + offset
                     return [.mark(["code\(index)"], .request), .text("escape\(index)", "防げない"), .mark(["escape\(index)"], .failure)]
-                }, secondsPerEvent: 0.4),
+                }),
                 .init(caption: "残る3つには、場所に合う対策を加えます。テンプレートが自動でエスケープしていても、必要です。", events: [.text("extraHead", "加える対策")] + unsafe.indices.flatMap { offset -> [BlockDiagram.Event] in
                     let index = safe.count + offset
                     return [.text("extra\(index)", unsafe[offset].1), .mark(["extra\(index)"], .response)]
-                }, secondsPerEvent: 0.4),
+                }),
             ]
         )
     }()
@@ -200,7 +200,7 @@ enum XSSScenes {
                 .text("goodCheck", "変わらない"),
                 .link(from: "goodCheck", to: "goodResult", .response),
                 .text("goodResult", "開く"), .mark(["goodResult"], .response),
-            ], secondsPerEvent: 0.35),
+            ]),
             .init(caption: "URLを解析してスキームを取り出し、http: と https: だけをリンクにします。ほかのスキームは、リンクにせず、文字で表示します。", events: [
                 .text("checkHead", "スキーム"),
                 .link(from: "badInput", to: "badCheck", .failure),
@@ -211,7 +211,7 @@ enum XSSScenes {
                 .text("goodCheck", "https:"),
                 .link(from: "goodCheck", to: "goodResult", .response),
                 .text("goodResult", "開く"), .mark(["goodResult"], .response),
-            ], startsNewPage: true, secondsPerEvent: 0.35),
+            ], startsNewPage: true),
         ]
     )
 
@@ -266,11 +266,11 @@ enum XSSScenes {
             steps: [
                 .init(caption: "許可する要素と属性の一覧を、先に決めておきます。太字やリンクなど、一覧にあるものは、そのまま残します。", events: kept.indices.flatMap { index -> [BlockDiagram.Event] in
                     [.link(from: "code\(index)", to: "result\(index)", .response), .text("result\(index)", "そのまま"), .mark(["result\(index)"], .response)]
-                }, secondsPerEvent: 0.5),
+                }),
                 .init(caption: "一覧にない属性や要素は、除きます。除くものを一覧にすると、書き漏らした1つで動いてしまうためです。", events: removed.indices.flatMap { offset -> [BlockDiagram.Event] in
                     let index = kept.count + offset
                     return [.link(from: "code\(index)", to: "result\(index)", .note), .text("result\(index)", removed[offset].1), .mark(["result\(index)"], .note)]
-                }, secondsPerEvent: 0.5),
+                }),
             ]
         )
     }()
@@ -327,17 +327,17 @@ enum XSSScenes {
                 .init(caption: "何も指定しないと、ページの中のスクリプトはすべて動きます。ブラウザは、どれがアプリのものか区別できません。", events: rows.flatMap { row -> [BlockDiagram.Event] in
                     let tone: DiagramTone = row.0 == "own" ? .response : .failure
                     return [.link(from: row.0, to: row.0 + "Result", tone), .text(row.0 + "Result", "実行"), .mark([row.0 + "Result"], tone)]
-                }, secondsPerEvent: 0.35),
+                }),
                 .init(caption: "CSPのヘッダーに、nonceの値を書きます。同じ値を付けたスクリプトだけが動きます。", events: [
                     .text("header", "script-src 'nonce-r4nd'"),
                     .mark(["header"], .request),
                     .link(from: "own", to: "ownResult", .response),
                     .text("ownResult", "実行"),
                     .mark(["ownResult"], .response),
-                ], startsNewPage: true, secondsPerEvent: 0.5),
+                ], startsNewPage: true),
                 .init(caption: "入り込んだスクリプトには、この値がないため、ブラウザが止めます。値はレスポンスごとに変えるので、攻撃者は前もって書けません。", events: ["inline", "external"].flatMap { id -> [BlockDiagram.Event] in
                     [.link(from: id, to: id + "Result", .failure, isBlocked: true), .text(id + "Result", "止める"), .mark([id + "Result"], .response)]
-                }, secondsPerEvent: 0.5),
+                }),
             ]
         )
     }()
@@ -393,7 +393,7 @@ enum XSSScenes {
                 .text("test", "<b>x</b>"),
                 .link(from: "test", to: "shown", .response),
                 .text("shown", "<b>x</b>の検索結果"), .mark(["shown"], .response),
-            ], secondsPerEvent: 0.45),
+            ]),
         ]
     )
 }

@@ -19,119 +19,142 @@ enum TCPScenes {
     ]
 
     private static let order: BlockDiagram = {
-        func cell(_ row: String, _ index: Int) -> String { "\(row)\(index)" }
         func row(_ name: String, y: CGFloat, texts: [String]) -> [BlockDiagram.Block] {
-            texts.indices.map { .init(id: cell(name, $0), text: texts[$0], x: 0.25 + Double($0) * 0.153, width: 0.135, y: y) }
+            texts.indices.map { .init(id: "\(name)\($0 + 1)", text: texts[$0], x: 0.28 + Double($0) * 0.18, width: 0.15, y: y) }
         }
         return BlockDiagram(
             blocks: [
                 .init(id: "title", text: "TCPを使わない場合", x: 0, width: 1, y: 0, style: .label),
-                .init(id: "sentName", text: "送った順", x: 0, width: 0.24, y: 30, style: .label),
-                .init(id: "arrivedName", text: "届いた順", x: 0, width: 0.24, y: 90, style: .label),
-                .init(id: "readName", text: "アプリ", x: 0, width: 0.24, y: 150, style: .label),
-            ] + row("sent", y: 30, texts: ["1", "2", "3", "4", ""])
-                + row("arrived", y: 90, texts: ["", "", "", ""])
-                + row("read", y: 150, texts: ["", "", "", ""]),
+                .init(id: "sentName", text: "送る側の\nデータ", x: 0, width: 0.26, y: 25, style: .label, lines: 2),
+                .init(id: "heldName", text: "", x: 0, width: 0.26, y: 101, style: .label, lines: 2),
+                .init(id: "readName", text: "受け取る側の\nアプリ", x: 0, width: 0.26, y: 167, style: .label, lines: 2),
+                .init(id: "result", text: "", x: 0.28, width: 0.69, y: 208, style: .note),
+            ] + row("sent", y: 32, texts: ["1", "2", "3", "4"])
+                + row("held", y: 108, texts: ["", "", "", ""])
+                + row("read", y: 174, texts: [" ", " ", " ", " "]),
             steps: [
-                .init(caption: "4つに分けて送ったデータのうち、2が途中で失われました。そのままアプリに渡すと、データの途中が欠けます。", events: [
-                    .link(from: "sent0", to: "arrived0", .request), .text("arrived0", "1"),
-                    .link(from: "sent1", to: "arrived1", .request, isBlocked: true),
-                    .link(from: "sent2", to: "arrived1", .request), .text("arrived1", "3"),
-                    .link(from: "sent3", to: "arrived2", .request), .text("arrived2", "4"),
-                    .text("read0", "1"), .text("read1", "3"), .text("read2", "4"),
-                    .mark(["read1", "read2"], .failure),
-                ], secondsPerEvent: 0.45),
-                .init(caption: "TCPでは、受け取った側のOSが番号を確かめます。2が届くまで、3と4をアプリに渡さずに持っておきます。", events: [
+                .init(caption: "届かないデータがあると、途中が欠けます。", events: [
+                    .link(from: "sent1", to: "read1", .request), .text("read1", "1", .request),
+                    .link(from: "sent2", to: "read2", .failure, label: "消える", isBlocked: true),
+                    .link(from: "sent3", to: "read2", .request), .text("read2", "3", .failure),
+                    .link(from: "sent4", to: "read3", .request), .text("read3", "4", .failure),
+                    .text("result", "2が抜けたまま読んでしまう", .failure),
+                ]),
+                .init(caption: "TCPは、抜けた所より先をアプリに渡しません。", events: [
                     .text("title", "TCPを使う場合"),
-                    .text("arrived0", "1"), .text("arrived1", "3"), .text("arrived2", "4"),
-                    .text("read0", "1"), .mark(["read0"], .response),
-                    .mark(["arrived1", "arrived2"], .note),
-                ], startsNewPage: true, secondsPerEvent: 0.5),
-                .init(caption: "送った側が2を送り直すと、OSが順番に並べて渡します。アプリは、途中で失われたことを知らずに済みます。", events: [
-                    .text("sent4", "2"), .mark(["sent4"], .request),
-                    .link(from: "sent4", to: "arrived3", .request), .text("arrived3", "2"),
-                    .text("read1", "2"), .text("read2", "3"), .text("read3", "4"),
-                    .mark(["read0", "read1", "read2", "read3"], .response),
-                ], secondsPerEvent: 0.5),
+                    .text("heldName", "受け取る側の\nOS"),
+                    .text("held1", " "), .text("held2", " "), .text("held3", " "), .text("held4", " "),
+                    .together([.link(from: "sent1", to: "held1", .request), .text("held1", "1", .request)]),
+                    .together([.link(from: "held1", to: "read1", .response), .text("read1", "1", .response)]),
+                    .link(from: "sent2", to: "held2", .failure, label: "消える", isBlocked: true),
+                    .together([.link(from: "sent3", to: "held3", .request), .text("held3", "3", .note)]),
+                    .together([.link(from: "sent4", to: "held4", .request), .text("held4", "4", .note)]),
+                    .text("result", "3と4は、2が届くまでOSで待つ", .note),
+                ], startsNewPage: true),
+                .init(caption: "送り直しが届くと、順番どおりに渡します。", events: [
+                    .together([.link(from: "sent2", to: "held2", .request, label: "もう一度送る"), .text("held2", "2", .request)]),
+                    .together([.link(from: "held2", to: "read2", .response), .text("read2", "2", .response)]),
+                    .together([.link(from: "held3", to: "read3", .response), .text("read3", "3", .response)]),
+                    .together([.link(from: "held4", to: "read4", .response), .text("read4", "4", .response)]),
+                    .text("result", "1から4まで、欠けずにそろう", .response),
+                ]),
             ]
         )
     }()
 
-    private static let stream = BlockDiagram(
-        blocks: [
-            .init(id: "sendName", text: "sendで2回送る", x: 0, width: 1, y: 0, style: .label),
-            .init(id: "send1", text: #"{"id":1}"#, x: 0.06, width: 0.4, y: 26),
-            .init(id: "send2", text: #"{"id":2}"#, x: 0.54, width: 0.4, y: 26),
-            .init(id: "bytes", text: "", x: 0.06, width: 0.88, y: 92),
-            .init(id: "bytesName", text: "TCPが運ぶバイトの並び", x: 0, width: 1, y: 118, style: .label),
-            .init(id: "receiveName", text: "", x: 0, width: 1, y: 162, style: .label),
-            .init(id: "receive1", text: "", x: 0.06, width: 0.5, y: 188),
-            .init(id: "receive2", text: "", x: 0.6, width: 0.34, y: 188),
-        ],
-        steps: [
-            .init(caption: "送信する関数のsendを2回呼び、2件のデータを送りました。TCPは、区切りのない1つのバイトの並びとして運びます。", events: [
-                .link(from: "send1", to: "bytes", .request),
-                .link(from: "send2", to: "bytes", .request),
-                .text("bytes", #"{"id":1}{"id":2}"#),
-                .mark(["bytes"], .request),
-            ]),
-            .init(caption: "受け取る関数のrecvは、その時点で届いている分を返します。2件がつながったり、1件の途中で切れたりします。", events: [
-                .text("receiveName", "recvで受け取る"),
-                .text("receive1", #"{"id":1}{"i"#), .mark(["receive1"], .failure),
-                .text("receive2", #"d":2}"#), .mark(["receive2"], .failure),
-            ]),
-            .init(caption: "1件の終わりを改行で示すと決めます。改行が届くまでためてから解析すれば、どこで切れても正しく読めます。", events: [
-                .text("send1", #"{"id":1}\n"#), .text("send2", #"{"id":2}\n"#),
-                .text("bytes", #"{"id":1}\n{"id":2}\n"#), .mark(["bytes"], .request),
-                .text("receiveName", "改行までためて読む"),
-                .text("receive1", #"{"id":1}"#), .mark(["receive1"], .response),
-                .text("receive2", #"{"id":2}"#), .mark(["receive2"], .response),
-            ], startsNewPage: true, secondsPerEvent: 0.4),
-        ]
-    )
+    private static let stream: BlockDiagram = {
+        func bytes(_ content: String) -> String { "TCPが運ぶバイトの並び\n" + content }
+        return BlockDiagram(
+            blocks: [
+                .init(id: "sendName", text: "送る側：2件を別々に送る", x: 0, width: 1, y: 0, style: .label),
+                .init(id: "send1", text: #"{"id":1}"#, x: 0.06, width: 0.42, y: 28),
+                .init(id: "send2", text: #"{"id":2}"#, x: 0.52, width: 0.42, y: 28),
+                .init(id: "bytes", text: bytes(" "), x: 0.06, width: 0.88, y: 92, lines: 2),
+                .init(id: "bytesNote", text: "", x: 0.06, width: 0.88, y: 138, style: .note),
+                .init(id: "receiveName", text: "", x: 0, width: 0.26, y: 166, style: .label),
+                .init(id: "receive1", text: "", x: 0.06, width: 0.52, y: 200),
+                .init(id: "receive2", text: "", x: 0.62, width: 0.32, y: 200),
+                .init(id: "receive1Note", text: "", x: 0.06, width: 0.52, y: 232, style: .note, lines: 2),
+                .init(id: "receive2Note", text: "", x: 0.62, width: 0.32, y: 232, style: .note, lines: 2),
+            ],
+            steps: [
+                .init(caption: "どこまでが1件かを、TCPは伝えません。", events: [
+                    .together([.link(from: "send1", to: "bytes", .request), .text("bytes", bytes(#"{"id":1}"#), .request)]),
+                    .together([.link(from: "send2", to: "bytes", .request), .text("bytes", bytes(#"{"id":1}{"id":2}"#), .request)]),
+                    .text("bytesNote", "つながって、2件の区切りが残らない"),
+                ]),
+                .init(caption: "受け取る側は、届いた分だけを読みます。", events: [
+                    .together([.text("bytesNote", ""), .text("receiveName", "受け取る側")]),
+                    .together([.link(from: "bytes", to: "receive1", .request, label: "届いた分を読む"), .text("receive1", #"{"id":1}{"i"#, .failure)]),
+                    .text("receive1Note", "2件目の途中まで\n読んでしまう", .failure),
+                    .together([.link(from: "bytes", to: "receive2", .request), .text("receive2", #"d":2}"#, .failure)]),
+                    .text("receive2Note", "続きだけでは\n解析できない", .failure),
+                ]),
+                .init(caption: "1件の終わりに、印を付けて送ります。", events: [
+                    .text("send1", #"{"id":1}\n"#), .text("send2", #"{"id":2}\n"#),
+                    .text("sendName", "送る側：1件の終わりに改行(\\n)を付ける"),
+                    .mark(["send1", "send2"], .request),
+                    .together([
+                        .link(from: "send1", to: "bytes", .request), .link(from: "send2", to: "bytes", .request),
+                        .text("bytes", bytes(#"{"id":1}\n{"id":2}\n"#), .request),
+                    ]),
+                    .text("receiveName", "受け取る側"),
+                    .together([.link(from: "bytes", to: "receive1", .response, label: "改行までためて読む"), .text("receive1", #"{"id":1}"#, .response)]),
+                    .together([.link(from: "bytes", to: "receive2", .response), .text("receive2", #"{"id":2}"#, .response)]),
+                    .text("receive1Note", "どこで切れても\n1件ずつ読める", .response),
+                ], startsNewPage: true),
+            ]
+        )
+    }()
 
     private static let handshake = SequenceDiagram(
-        participants: ["クライアント", "サーバーのOS", "アプリ"],
+        participants: ["クライアント", "OS\nサーバー側", "アプリ\nサーバー側"],
         steps: [
-            .init(caption: "クライアントが、接続を求めるSYNを送ります。これから送るデータの、最初の番号も伝えます。", events: [
-                .message(from: 0, to: 1, "SYN", detail: "番号 1000", tone: .request),
+            .init(caption: "接続したいことを、相手に伝えます。", events: [
+                .message(from: 0, to: 1, "SYN", detail: "接続したい\n自分の番号は\n1000から", tone: .request),
             ]),
-            .init(caption: "サーバーのOSが、SYN-ACKを返します。番号を受け取ったことを確認し、自分の最初の番号も伝えます。", events: [
-                .message(from: 1, to: 0, "SYN-ACK", detail: "番号 5000", tone: .response),
+            .init(caption: "サーバーのOSが、受け入れます。", events: [
+                .message(from: 1, to: 0, "SYN-ACK", detail: "受け入れる\n自分の番号は\n5000から", tone: .response),
             ]),
-            .init(caption: "確認のACKが届くと、接続が完成します。OSが待ち行列に入れ、アプリがacceptという関数で受け取ります。", events: [
-                .message(from: 0, to: 1, "ACK", tone: .request),
-                .note(at: 1, "接続が完成", tone: .response),
-                .message(from: 1, to: 2, "accept", tone: .response),
+            .init(caption: "3回目の合図で、接続が完成します。", events: [
+                .message(from: 0, to: 1, "ACK", detail: "確認した", tone: .request),
+                .note(at: 1, "接続が完成\n待ち行列に入れる", tone: .response),
+                .message(from: 1, to: 2, "accept", detail: "接続を順に渡す", tone: .response),
             ]),
-            .init(caption: "接続を作るのはOSです。アプリが止まっていても接続は成功し、データを送った後の応答だけが返りません。", events: [
-                .marker("アプリが止まっている場合"),
-                .note(at: 2, "停止", tone: .failure),
+            .init(caption: "アプリの処理が止まっていても、接続できます。", events: [
+                .marker("アプリの処理が止まっている場合"),
+                .note(at: 2, "待ち受けたまま\n処理が進まない", tone: .failure),
                 .message(from: 0, to: 1, "SYN", tone: .request),
                 .message(from: 1, to: 0, "SYN-ACK", tone: .response),
-                .message(from: 0, to: 1, "ACK、データ", tone: .request),
-                .note(at: 0, "応答がない", tone: .waiting),
-            ], startsNewPage: true, secondsPerEvent: 0.7),
+                .message(from: 0, to: 1, "ACK", tone: .request),
+                .note(at: 1, "OSだけで接続が完成", tone: .response),
+                .message(from: 0, to: 1, "データ", tone: .request),
+                .note(at: 1, "アプリが読まない", tone: .failure),
+                .note(at: 0, "応答がないまま待つ", tone: .waiting),
+            ], startsNewPage: true),
         ]
     )
 
     private static let connectErrors = SequenceDiagram(
-        participants: ["クライアント", "途中の機器", "サーバー"],
+        participants: ["クライアント", "途中の機器\nファイアウォール", "サーバー"],
         steps: [
-            .init(caption: "そのポートで待ち受けるプログラム（プロセス）がないと、サーバーのOSが拒否を示すRSTを返します。すぐに失敗します。", events: [
-                .message(from: 0, to: 2, "SYN", tone: .request),
-                .note(at: 2, "待ち受けなし", tone: .failure),
-                .message(from: 2, to: 0, "RST", tone: .failure),
-                .note(at: 0, "Connection refused", tone: .failure),
+            .init(caption: "断られると、すぐに失敗します。", events: [
+                .message(from: 0, to: 2, "SYN", detail: "接続したい", tone: .request),
+                .note(at: 2, "このポートで待つ\nプログラムがない", tone: .failure),
+                .message(from: 2, to: 0, "RST", detail: "拒否", tone: .failure),
+                .note(at: 0, "Connection refused\n（すぐに失敗）", tone: .failure),
             ]),
-            .init(caption: "通信を制限するファイアウォールが捨てたときや、サーバーが止まっているときは、返事がありません。1秒ほど待って、送り直します。", events: [
-                .message(from: 0, to: 2, "SYN", tone: .request, isLost: true),
-                .marker("1秒後"),
-                .message(from: 0, to: 2, "SYN", tone: .request, isLost: true),
+            .init(caption: "途中で捨てられると、返事が来ません。", events: [
+                .message(from: 0, to: 1, "SYN", detail: "接続したい", tone: .request),
+                .note(at: 1, "通さずに捨てる", tone: .failure),
+                .note(at: 0, "返事を待つ", tone: .waiting),
+                .marker("約1秒後"),
+                .message(from: 0, to: 1, "SYN", detail: "もう一度送る", tone: .request),
+                .note(at: 1, "また捨てる", tone: .failure),
             ], startsNewPage: true),
-            .init(caption: "何度か送り直し、返事がなければあきらめます。Linuxの初期設定では、2分以上かかります。", events: [
-                .marker("131秒後"),
-                .note(at: 0, "Connection timed out", tone: .failure),
+            .init(caption: "あきらめるまでに、2分以上かかります。", events: [
+                .marker("送り直しを繰り返し、131秒後（Linux）"),
+                .note(at: 0, "Connection timed out\n（待たされて失敗）", tone: .failure),
             ]),
         ]
     )
@@ -139,24 +162,29 @@ enum TCPScenes {
     private static let retransmit = SequenceDiagram(
         participants: ["送る側", "受け取る側"],
         steps: [
-            .init(caption: "1から1000番までのデータを送りました。受け取った側は、次に必要な番号の1001をACKで返します。", events: [
-                .message(from: 0, to: 1, "1〜1000番", tone: .request),
-                .message(from: 1, to: 0, "ACK 1001", tone: .response),
+            .init(caption: "受け取ると、次に欲しい番号を返します。", events: [
+                .message(from: 0, to: 1, "1〜1000番のデータ", detail: "番号は1バイトごとに付ける", tone: .request),
+                .message(from: 1, to: 0, "ACK 1001", detail: "次は1001番が欲しい", tone: .response),
             ]),
-            .init(caption: "続きが失われ、その後ろの3つは届きました。受け取った側は、そのたびに、次に必要な1001をACKで返します。", events: [
-                .message(from: 0, to: 1, "1001〜2000番", tone: .request, isLost: true),
-                .message(from: 0, to: 1, "2001〜5000番", detail: "3つに分けて送る", tone: .request),
-                .message(from: 1, to: 0, "ACK 1001 を3回", tone: .note),
+            .init(caption: "途中が失われると、同じ番号を返し続けます。", events: [
+                .message(from: 0, to: 1, "1001番から", tone: .request, isLost: true),
+                .message(from: 0, to: 1, "2001番から", tone: .request),
+                .message(from: 1, to: 0, "ACK 1001", detail: "まだ1001番が欲しい", tone: .note),
+                .message(from: 0, to: 1, "3001番から、4001番から", tone: .request),
+                .message(from: 1, to: 0, "ACK 1001 を2回", detail: "まだ1001番が欲しい", tone: .note),
+            ], startsNewPage: true),
+            .init(caption: "失われた分だけを送り直します。", events: [
+                .note(at: 0, "同じACKが3回続いた\n→ 1001番が失われた", tone: .note),
+                .message(from: 0, to: 1, "1001番から", detail: "再送", tone: .request),
+                .message(from: 1, to: 0, "ACK 5001", detail: "5000番まで全部そろった", tone: .response),
             ]),
-            .init(caption: "同じACKが続くと、送る側は失われたと判断し、そこだけを送り直します。受け取り済みの分も合わせて、5001が返ります。", events: [
-                .message(from: 0, to: 1, "1001〜2000番", detail: "再送", tone: .request),
-                .message(from: 1, to: 0, "ACK 5001", tone: .response),
-            ]),
-            .init(caption: "最後のデータが失われると、後に続くものがなく、すぐには気付けません。返事を待つ時間が過ぎてから、送り直します。", events: [
-                .message(from: 0, to: 1, "5001〜6000番", tone: .request, isLost: true),
+            .init(caption: "最後が失われると、待ってから送り直します。", events: [
+                .message(from: 0, to: 1, "最後のデータ", tone: .request, isLost: true),
+                .note(at: 1, "後に続くデータがなく\n失われたと気付けない", tone: .waiting),
+                .note(at: 0, "ACKが来ない", tone: .waiting),
                 .marker("0.3秒待つ"),
-                .message(from: 0, to: 1, "5001〜6000番", detail: "再送", tone: .request),
-                .message(from: 1, to: 0, "ACK 6001", tone: .response),
+                .message(from: 0, to: 1, "最後のデータ", detail: "再送", tone: .request),
+                .message(from: 1, to: 0, "ACK", detail: "届いた", tone: .response),
             ], startsNewPage: true),
         ]
     )
@@ -166,36 +194,41 @@ enum TCPScenes {
         return BlockDiagram(
             blocks: [
                 .init(id: "senderName", text: "送る側", x: 0, width: 0.24, y: 0, style: .label),
-                .init(id: "bufferName", text: "受信バッファ", x: 0.34, width: 0.36, y: 0, style: .label),
-                .init(id: "appName", text: "アプリ", x: 0.8, width: 0.2, y: 0, style: .label),
-                .init(id: "sender", text: "送信中", x: 0, width: 0.24, y: 28),
-                .init(id: "app", text: "読む", x: 0.8, width: 0.2, y: 28),
-                .init(id: "window", text: "空き 4", x: 0.34, width: 0.36, y: 92),
-            ] + cells.indices.map { .init(id: cells[$0], text: " ", x: 0.34 + Double($0) * 0.0925, width: 0.0825, y: 28) },
+                .init(id: "bufferName", text: "受け取る側のOSの\n一時置き場(バッファ)", x: 0.3, width: 0.44, y: 0, style: .label, lines: 2),
+                .init(id: "appName", text: "受け取る側の\nアプリ", x: 0.77, width: 0.23, y: 0, style: .label, lines: 2),
+                .init(id: "sender", text: "送る", x: 0, width: 0.24, y: 46),
+                .init(id: "app", text: "読む", x: 0.8, width: 0.2, y: 46),
+                .init(id: "window", text: "空き 4", x: 0.34, width: 0.36, y: 118),
+                .init(id: "result", text: "", x: 0, width: 1, y: 160, style: .note),
+            ] + cells.indices.map { .init(id: cells[$0], text: " ", x: 0.34 + Double($0) * 0.0925, width: 0.0825, y: 46) },
             steps: [
-                .init(caption: "届いたデータは、アプリが読むまで、OSの受信バッファに置かれます。残りの空きを、ACKと一緒に知らせます。", events: [
-                    .link(from: "sender", to: "cell0", .request),
-                    .mark(["cell0"], .request), .mark(["cell1"], .request),
-                    .text("window", "空き 2"),
-                    .link(from: "window", to: "sender", .response),
+                .init(caption: "残りの空きは、ACKと一緒に知らせます。", events: [
+                    .together([.link(from: "sender", to: "cell0", .request), .text("cell3", "■", .request)]),
+                    .text("cell2", "■", .request),
+                    .text("result", "■（届いたデータ）は、読まれるまで残る", .request),
+                    .text("window", "空き 2", .note),
+                    .link(from: "window", to: "sender", .response, label: "あと2つ送れる"),
                 ]),
-                .init(caption: "アプリの読み取りが遅いと、バッファが埋まります。空きが0になると、送る側は送るのをやめて待ちます。", events: [
-                    .text("window", "空き 2"),
-                    .mark(["cell0", "cell1"], .request),
-                    .text("app", "遅い"), .mark(["app"], .failure),
-                    .mark(["cell2"], .request), .mark(["cell3"], .request),
-                    .text("window", "空き 0"), .mark(["window"], .failure),
-                    .link(from: "window", to: "sender", .response),
-                    .text("sender", "待つ"), .mark(["sender"], .waiting),
-                ], startsNewPage: true, secondsPerEvent: 0.4),
-                .init(caption: "アプリが読むと空きができ、送る側が再開します。遅い原因は、回線ではなく、受け取る側のアプリです。", events: [
-                    .text("window", "空き 0"),
-                    .mark(["cell2", "cell3"], .request),
-                    .link(from: "cell3", to: "app", .response), .mark(["app"], .response),
-                    .text("window", "空き 2"), .mark(["window"], .response),
-                    .link(from: "window", to: "sender", .response),
-                    .mark(["sender"], .request),
-                ], startsNewPage: true, secondsPerEvent: 0.5),
+                .init(caption: "アプリが遅いと、空きがなくなります。", events: [
+                    .text("window", "空き 2"), .text("cell3", "■"), .text("cell2", "■"),
+                    .text("app", "遅い", .failure),
+                    .together([.link(from: "sender", to: "cell0", .request), .text("cell1", "■", .request)]),
+                    .text("cell0", "■", .request),
+                    .text("window", "空き 0", .failure),
+                    .link(from: "window", to: "sender", .failure, label: "もう送れない"),
+                    .text("sender", "止まる", .waiting),
+                    .text("result", "回線が速くても、送る側は止まる", .failure),
+                ], startsNewPage: true),
+                .init(caption: "アプリが読むと、送る側が再開します。", events: [
+                    .text("window", "空き 0"), .text("sender", "止まる"),
+                    .text("cell0", "■"), .text("cell1", "■"), .text("cell2", "■"), .text("cell3", "■"),
+                    .together([.link(from: "cell3", to: "app", .response), .text("app", "読む", .response), .text("cell3", " ")]),
+                    .text("cell2", " "),
+                    .text("window", "空き 2", .response),
+                    .link(from: "window", to: "sender", .response, label: "あと2つ送れる"),
+                    .text("sender", "送る", .request),
+                    .text("result", "速くするには、読むアプリを直す", .response),
+                ], startsNewPage: true),
             ]
         )
     }()
@@ -205,52 +238,57 @@ enum TCPScenes {
         windows: [10, 20, 40, 80, 160, 112, 114, 119, 120, 123, 126, 129],
         lostAt: 4,
         steps: [
-            .init(caption: "新しい接続では、1往復あたり10個から送り始めます。ACKが返るたびに量を増やし、1往復ごとに2倍になります。", until: 5),
-            .init(caption: "パケットが1つ失われました。ネットワークが混雑していると判断し、送る量を7割に減らします。", until: 6),
-            .init(caption: "その後は、少しずつ増やします。7往復たっても、失われる前の160個には戻っていません。", until: 12),
+            .init(caption: "新しい接続は、少ない量から送り始めます。", note: "1往復ごとに\n2倍に増やす", until: 5),
+            .init(caption: "送りすぎて、混雑がひどくなるのを防ぎます。", note: "1つ失われた\n→ 混雑と判断し、7割に減らす", until: 6),
+            .init(caption: "減らした量は、すぐには戻りません。", note: "少しずつ増やす\n→ 7往復しても160に戻らない", until: 12),
         ]
     )
 
     private static let close = SequenceDiagram(
         participants: ["先に閉じる側", "閉じられる側"],
         steps: [
-            .init(caption: "アプリが、接続を閉じるcloseを呼ぶと、これ以上送らないことを示すFINを送ります。相手のOSがACKを返します。", events: [
-                .message(from: 0, to: 1, "FIN", tone: .request),
-                .message(from: 1, to: 0, "ACK", tone: .response),
-                .note(at: 1, "CLOSE_WAIT"),
+            .init(caption: "片方が、もう送らないことを伝えます。", events: [
+                .note(at: 0, "アプリがcloseを呼ぶ", tone: .request),
+                .message(from: 0, to: 1, "FIN", detail: "もう送らない", tone: .request),
+                .message(from: 1, to: 0, "ACK", detail: "分かった", tone: .response),
+                .note(at: 1, "CLOSE_WAIT\n自分のcloseを待つ状態"),
             ]),
-            .init(caption: "CLOSE_WAITは、閉じられた側のアプリがcloseを呼ぶのを待つ状態です。呼ばれると、逆向きも閉じます。", events: [
-                .message(from: 1, to: 0, "FIN", tone: .request),
-                .message(from: 0, to: 1, "ACK", tone: .response),
+            .init(caption: "もう片方も閉じると、終わります。", events: [
+                .note(at: 1, "アプリがcloseを呼ぶ", tone: .request),
+                .message(from: 1, to: 0, "FIN", detail: "こちらも送らない", tone: .request),
+                .message(from: 0, to: 1, "ACK", detail: "分かった", tone: .response),
                 .note(at: 1, "終了", tone: .response),
             ]),
-            .init(caption: "先に閉じた側は、TIME_WAITで一定の時間待ちます。遅れて届いたパケットが、次の接続に混ざるのを防ぎます。", events: [
-                .note(at: 0, "TIME_WAIT"),
+            .init(caption: "先に閉じた側だけ、しばらく残ります。", events: [
+                .marker("両方が閉じた後"),
+                .note(at: 1, "何も残らない", tone: .response),
+                .note(at: 0, "TIME_WAIT\n遅れて届くデータが次の接続に\n混ざらないよう、待つ状態"),
                 .marker("60秒（Linux）"),
                 .note(at: 0, "終了", tone: .response),
-            ]),
+            ], startsNewPage: true),
         ]
     )
 
     private static let remainingStates: TimelineDiagram = {
-        func lanes(_ label: String, color: Color, length: Double) -> [TimelineDiagram.Lane] {
+        func lanes(_ label: String, color: Color, length: Double, after: String? = nil) -> [TimelineDiagram.Lane] {
             (0 ..< 3).map { index in
-                let start = Double(index) * 14
+                let start = Double(index) * 14, end = min(start + 16 + length, 120)
                 return .init(name: "接続\(index + 1)", segments: [
                     .init(start: start, end: start + 16, label: "使用中", color: .blue),
-                    .init(start: start + 16, end: min(start + 16 + length, 120), label: label, color: color),
-                ])
+                    .init(start: start + 16, end: end, label: label, color: color),
+                ] + (after.map { [.init(start: end, end: 120, label: $0, color: DiagramTone.response.color, style: .text)] } ?? []))
             }
         }
         return TimelineDiagram(
             groups: [
-                .init(title: "先に閉じた側", lanes: lanes("TIME_WAIT", color: DiagramTone.note.color, length: 60)),
-                .init(title: "閉じられた後、closeを忘れた側", lanes: lanes("CLOSE_WAIT", color: DiagramTone.failure.color, length: 120)),
+                .init(title: "先に閉じた側", lanes: lanes("TIME_WAIT", color: DiagramTone.note.color, length: 60, after: "消える")),
+                .init(title: "閉じられた後、closeを忘れた側", lanes: lanes("CLOSE_WAIT のまま消えない", color: DiagramTone.failure.color, length: 120) + [
+                    .init(name: "次の接続", segments: [.init(start: 30, end: 120, label: "数の上限に達すると、受け取れない", color: DiagramTone.failure.color, style: .text)]),
+                ]),
             ],
             steps: [
-                .init(caption: "先に閉じた側に残るTIME_WAITは、Linuxでは60秒で消えます。多くても、それだけでは異常ではありません。", group: 0, until: 120, motion: 2.4),
-                .init(caption: "closeを忘れた側に残るCLOSE_WAITは、待っても消えません。接続するたびに増えていきます。", group: 1, until: 80, motion: 1.6),
-                .init(caption: "増え続けると、プロセスが開ける接続の数の上限に達し、新しい接続を受け取れなくなります。直すのは、アプリのコードです。", group: 1, until: 120, motion: 1.2),
+                .init(caption: "TIME_WAITは、60秒で自然に消えます。", group: 0, until: 120),
+                .init(caption: "CLOSE_WAITは、接続するたびに増えます。", group: 1, until: 120),
             ],
             end: 120,
             axisLabel: "経過時間（右端は120秒）"
@@ -260,96 +298,104 @@ enum TCPScenes {
     private static let pool = BlockDiagram(
         blocks: [
             .init(id: "workName", text: "処理", x: 0, width: 0.24, y: 0, style: .label),
-            .init(id: "poolName", text: "プール", x: 0.38, width: 0.24, y: 0, style: .label),
-            .init(id: "work1", text: "処理1", x: 0, width: 0.24, y: 28),
-            .init(id: "work2", text: "処理2", x: 0, width: 0.24, y: 68),
-            .init(id: "work3", text: "処理3", x: 0, width: 0.24, y: 108),
-            .init(id: "a", text: "接続A", x: 0.38, width: 0.24, y: 48),
-            .init(id: "b", text: "接続B", x: 0.38, width: 0.24, y: 88),
-            .init(id: "database", text: "データベース", x: 0.72, width: 0.28, y: 68),
+            .init(id: "poolName", text: "プール\n作った接続の置き場", x: 0.33, width: 0.38, y: 0, style: .label, lines: 2),
+            .init(id: "work1", text: "処理1", x: 0, width: 0.24, y: 48),
+            .init(id: "work2", text: "処理2", x: 0, width: 0.24, y: 92),
+            .init(id: "work3", text: "処理3", x: 0, width: 0.24, y: 136),
+            .init(id: "a", text: "接続A", x: 0.42, width: 0.2, y: 70),
+            .init(id: "b", text: "接続B", x: 0.42, width: 0.2, y: 114),
+            .init(id: "database", text: "データベース", x: 0.72, width: 0.28, y: 92),
+            .init(id: "result", text: "", x: 0, width: 1, y: 178, style: .note),
         ],
         lines: [("a", "database"), ("b", "database")],
         steps: [
-            .init(caption: "プールは、作った接続を閉じずに持っておきます。処理は、空いている接続を借り、終わったら返します。", events: [
-                .link(from: "work1", to: "a", .request), .mark(["a"], .request),
-                .link(from: "work2", to: "b", .request), .mark(["b"], .request),
+            .init(caption: "処理は、空いている接続を借ります。", events: [
+                .text("result", "データベースとは、つないだままにしておく"),
+                .together([.link(from: "work1", to: "a", .request, label: "借りる"), .text("a", "使用中", .request)]),
+                .together([.link(from: "work2", to: "b", .request, label: "借りる"), .text("b", "使用中", .request)]),
+                .text("work3", "空きを待つ", .waiting),
             ]),
-            .init(caption: "2本とも使用中なので、処理3は待ちます。接続の数に上限があるため、データベースへの接続が増えすぎません。", events: [
-                .text("work3", "待つ"), .mark(["work3"], .waiting),
-            ]),
-            .init(caption: "処理1が接続Aを返すと、処理3が借ります。つながったままなので、ハンドシェイクなしで使えます。", events: [
-                .text("work1", "返した"), .mark(["work1"], .response),
-                .link(from: "work2", to: "b", .request), .mark(["b"], .request),
-                .link(from: "work3", to: "a", .request), .mark(["a"], .request),
-            ], startsNewPage: true, secondsPerEvent: 0.5),
-            .init(caption: "エラーの後に返し忘れると、使える接続が減ります。すべてなくなると、どの処理も待ったまま進みません。", events: [
-                .text("a", "返却なし"), .text("b", "返却なし"), .mark(["a", "b"], .failure),
-                .text("work1", "待つ"), .text("work2", "待つ"), .text("work3", "待つ"),
-                .mark(["work1", "work2", "work3"], .waiting),
-            ], startsNewPage: true, secondsPerEvent: 0.4),
+            .init(caption: "返された接続を、次の処理が使います。", events: [
+                .text("b", "使用中"), .text("a", "使用中"), .text("work3", "空きを待つ"),
+                .text("work1", "終わった", .response),
+                .together([.link(from: "work1", to: "a", .response, label: "返す"), .text("a", "接続A", .response)]),
+                .together([.link(from: "work3", to: "a", .request, label: "借りる"), .text("a", "使用中", .request), .text("work3", "処理3")]),
+                .text("result", "つなぎ直さないので、すぐに使える", .response),
+            ], startsNewPage: true),
+            .init(caption: "使える接続がなくなり、全体が止まります。", events: [
+                .text("a", "使用中"), .text("b", "使用中"),
+                .text("work1", "エラーで終了", .failure),
+                .text("a", "返却なし", .failure),
+                .text("work2", "エラーで終了", .failure),
+                .text("b", "返却なし", .failure),
+                .text("work3", "空きを待つ", .waiting),
+                .text("result", "接続を返し忘れると、空きをずっと待つ", .failure),
+            ], startsNewPage: true),
         ]
     )
 
     private static let idle = SequenceDiagram(
-        participants: ["アプリ", "NATなど", "データベース"],
+        participants: ["アプリ", "途中の機器\nNATなど", "データベース"],
         steps: [
-            .init(caption: "NAT（アドレスの書き換え）やファイアウォールは、通す接続を記録しています。通信がない時間が続くと、その記録を消します。", events: [
+            .init(caption: "途中の機器は、通す接続を記録しています。", events: [
                 .message(from: 0, to: 2, "SQL", tone: .request),
+                .note(at: 1, "接続を記録", tone: .response),
                 .message(from: 2, to: 0, "結果", tone: .response),
                 .marker("通信のない時間が続く"),
-                .note(at: 1, "記録を消す"),
+                .note(at: 1, "使っていないとみなし\n記録を消す", tone: .failure),
             ]),
-            .init(caption: "両端のOSは、記録が消えたことを知りません。次に送ると、RSTが返って失敗するか、捨てられて返事がありません。", events: [
+            .init(caption: "記録がないので、次の通信が失敗します。", events: [
                 .message(from: 0, to: 1, "SQL", tone: .request),
-                .message(from: 1, to: 0, "RST", tone: .failure),
-                .note(at: 0, "Connection reset by peer", tone: .failure),
+                .note(at: 1, "知らない接続", tone: .failure),
+                .message(from: 1, to: 0, "RST", detail: "拒否", tone: .failure),
+                .note(at: 0, "Connection reset by peer\n（接続が切れた）", tone: .failure),
             ]),
-            .init(caption: "keepaliveを有効にすると、使っていない間も、OSが確認のパケットを送ります。通信があるので、記録は残ります。", events: [
+            .init(caption: "確認の通信を続けると、記録が残ります。", events: [
+                .marker("keepaliveを有効にした場合"),
                 .message(from: 0, to: 2, "SQL", tone: .request),
                 .message(from: 2, to: 0, "結果", tone: .response),
-                .marker("制限より短い間隔で送る"),
-                .message(from: 0, to: 2, "keepalive", tone: .request),
+                .marker("SQLを送らない間も、OSが送る"),
+                .message(from: 0, to: 2, "keepalive", detail: "記録が消える前に、接続を確認", tone: .request),
                 .message(from: 2, to: 0, "ACK", tone: .response),
-                .note(at: 1, "記録が残る", tone: .response),
-            ], startsNewPage: true, secondsPerEvent: 0.7),
+                .note(at: 1, "使っている\n→ 記録を残す", tone: .response),
+                .message(from: 0, to: 2, "SQL", detail: "そのまま使える", tone: .request),
+            ], startsNewPage: true),
         ]
     )
 
     private static let diagnosis = BlockDiagram(
         blocks: [
-            .init(id: "start", text: "接続だけを試す", x: 0.29, width: 0.42, y: 0),
+            .init(id: "start", text: "1. 接続だけを試す", x: 0.25, width: 0.5, y: 0),
             .init(id: "refused", text: "すぐ拒否", x: 0, width: 0.3, y: 58),
+            .init(id: "connected", text: "つながる", x: 0.35, width: 0.3, y: 58),
             .init(id: "timedOut", text: "返事がない", x: 0.7, width: 0.3, y: 58),
-            .init(id: "connected", text: "つながる", x: 0.32, width: 0.36, y: 58),
-            .init(id: "refusedNext", text: "", x: 0, width: 0.3, y: 86, style: .label),
-            .init(id: "timedOutNext", text: "", x: 0.7, width: 0.3, y: 86, style: .label),
-            .init(id: "reset", text: "途中で切れる", x: 0, width: 0.3, y: 146),
-            .init(id: "silent", text: "応答がない", x: 0.35, width: 0.3, y: 146),
-            .init(id: "slow", text: "遅い", x: 0.675, width: 0.325, y: 146),
-            .init(id: "resetNext", text: "", x: 0, width: 0.3, y: 174, style: .label),
-            .init(id: "silentNext", text: "", x: 0.35, width: 0.3, y: 174, style: .label),
-            .init(id: "slowNext", text: "", x: 0.675, width: 0.325, y: 174, style: .label),
+            .init(id: "refusedNext", text: "", x: 0, width: 0.3, y: 90, style: .note, lines: 3),
+            .init(id: "timedOutNext", text: "", x: 0.7, width: 0.3, y: 90, style: .note, lines: 4),
+            .init(id: "request", text: "", x: 0.25, width: 0.5, y: 172),
+            .init(id: "reset", text: "", x: 0, width: 0.31, y: 230),
+            .init(id: "silent", text: "", x: 0.345, width: 0.31, y: 230),
+            .init(id: "slow", text: "", x: 0.69, width: 0.31, y: 230),
+            .init(id: "resetNext", text: "", x: 0, width: 0.31, y: 262, style: .note, lines: 3),
+            .init(id: "silentNext", text: "", x: 0.345, width: 0.31, y: 262, style: .note, lines: 3),
+            .init(id: "slowNext", text: "", x: 0.69, width: 0.31, y: 262, style: .note, lines: 3),
         ],
         steps: [
-            .init(caption: "最初に、接続だけを試します。すぐに拒否されたら、相手まで届いています。プロセスとポートを調べます。", events: [
+            .init(caption: "接続だけを試し、結果を3つに分けます。", events: [
                 .mark(["start"], .request),
-                .link(from: "start", to: "refused", .failure), .mark(["refused"], .failure),
-                .text("refusedNext", "プロセス、ポート"),
+                .together([.link(from: "start", to: "refused", .failure), .mark(["refused"], .failure)]),
+                .text("refusedNext", "相手には届いた\nプロセスと\nポートを見る", .failure),
+                .together([.link(from: "start", to: "timedOut", .failure), .mark(["timedOut"], .failure)]),
+                .text("timedOutNext", "途中で消えたか\n相手が停止中\n宛先と経路と\n許可を見る", .failure),
+                .together([.link(from: "start", to: "connected", .response), .mark(["connected"], .response)]),
             ]),
-            .init(caption: "返事がなければ、途中で捨てられているか、相手が動いていません。IPアドレス、経路、ファイアウォールを調べます。", events: [
-                .link(from: "start", to: "timedOut", .failure), .mark(["timedOut"], .failure),
-                .text("timedOutNext", "経路と許可"),
-            ]),
-            .init(caption: "つながるなら、接続した後に起きることで分けます。途中で切れるときは、どちらが切ったかを調べます。", events: [
-                .link(from: "start", to: "connected", .response), .mark(["connected"], .response),
-                .link(from: "connected", to: "reset", .failure), .mark(["reset"], .failure),
-                .text("resetNext", "切った側のログ"),
-            ]),
-            .init(caption: "応答がなければ、相手のアプリの処理を調べます。遅いときは、サーバーまでの距離と、再送の数を調べます。", events: [
-                .link(from: "connected", to: "silent", .failure), .mark(["silent"], .failure),
-                .text("silentNext", "相手のアプリ"),
-                .link(from: "connected", to: "slow", .note), .mark(["slow"], .note),
-                .text("slowNext", "距離と再送"),
+            .init(caption: "つながるなら、その後の動きで分けます。", events: [
+                .together([.link(from: "connected", to: "request", .response), .text("request", "2. データを送る", .request)]),
+                .together([.link(from: "request", to: "reset", .failure), .text("reset", "途中で切れる", .failure)]),
+                .text("resetNext", "相手か途中の機器\n相手のログと\n制限時間を見る", .failure),
+                .together([.link(from: "request", to: "silent", .failure), .text("silent", "応答がない", .failure)]),
+                .text("silentNext", "接続はできている\n相手のアプリの\n処理を見る", .failure),
+                .together([.link(from: "request", to: "slow", .note), .text("slow", "遅い", .note)]),
+                .text("slowNext", "届いてはいる\n距離と再送の\n数を見る", .note),
             ]),
         ]
     )

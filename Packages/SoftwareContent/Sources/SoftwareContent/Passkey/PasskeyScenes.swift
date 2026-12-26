@@ -56,14 +56,14 @@ enum PasskeyScenes {
                 .init(caption: "ログイン済みの利用者が、パスキーを作ります。サーバーは、チャレンジと呼ぶランダムな値を送ります。", events: [
                     .mark(["challenge"], .response),
                     .link(from: "challenge", to: "browser", .response),
-                ], secondsPerEvent: 1),
+                ]),
                 .init(caption: "端末は、顔や指紋、PINで本人を確かめてから、このサイト専用の鍵の組を作ります。", events: [
                     .text("check", "Face IDで確認"),
                     .mark(["check"], .note),
                     .text("private", "秘密鍵"),
                     .text("public", "公開鍵"),
                     .mark(["private", "public"], .note),
-                ], secondsPerEvent: 0.5),
+                ]),
                 .init(caption: "サーバーに送るのは、公開鍵です。秘密鍵は送らないので、サーバーのデータが漏れても、ログインには使えません。", events: [
                     .link(from: "public", to: "stored", .request),
                     .text("stored", "公開鍵"),
@@ -110,11 +110,11 @@ enum PasskeyScenes {
             },
             steps: [
                 .init(caption: "パスキーは、RP IDと呼ぶドメインの名前に結び付きます。そのドメインと、サブドメインのページで使えます。", events:
-                    row(0, "使える", .response) + row(1, "使える", .response), secondsPerEvent: 0.6),
+                    row(0, "使える", .response) + row(1, "使える", .response)),
                 .init(caption: "似た名前でも、別のドメインでは使えません。RP IDに本物のドメインを書いても、ブラウザがエラーにします。", events:
-                    row(2, "使えない", .failure) + row(3, "使えない", .failure), secondsPerEvent: 0.6),
+                    row(2, "使えない", .failure) + row(3, "使えない", .failure)),
                 .init(caption: "自分の別のドメインでも使うなら、本物のサイトに、許可するオリジンの一覧を置きます。", events:
-                    row(3, "一覧にあれば使える", .note), secondsPerEvent: 0.8),
+                    row(3, "一覧にあれば使える", .note)),
             ]
         )
     }()
@@ -182,26 +182,26 @@ enum PasskeyScenes {
                 .init(caption: "ページを開いたら、パスキーを使う処理を始めておきます。画面には何も出ず、利用者が選ぶのを待ちます。", events: [
                     .text("state", "get() は、選ばれるのを待つ"),
                     .mark(["state"], .waiting),
-                ], secondsPerEvent: 0.8),
+                ]),
                 .init(caption: "入力欄に触れると、保存したパスキーとパスワードが、同じ候補の一覧に並びます。", events: [
                     .mark(["field"], .request),
                     .text("passkey", "sakura@example.com パスキー"),
                     .text("password", "sakura@example.com パスワード"),
-                ], secondsPerEvent: 0.6),
+                ]),
                 .init(caption: "パスキーを選ぶと、Face IDなどで確認して、ログインが終わります。", events: [
                     .mark(["passkey"], .response),
                     .text("screen", "Face IDで確認"),
                     .mark(["screen"], .note),
                     .text("state", "get() が署名を返す"),
                     .mark(["state"], .response),
-                ], secondsPerEvent: 0.5),
+                ]),
                 .init(caption: "パスキーがない人は、同じ画面で、パスワードを使います。どちらを使うかを、先に選ばせずに済みます。", events: [
                     .text("passkey", "sakura@example.com パスワード"),
                     .text("state", "get() は、待ったまま"),
                     .mark(["field"], .request),
                     .mark(["passkey"], .response),
                     .mark(["state"], .waiting),
-                ], startsNewPage: true, secondsPerEvent: 0.6),
+                ], startsNewPage: true),
             ]
         )
     )
@@ -228,11 +228,11 @@ enum PasskeyScenes {
             },
             steps: [
                 .init(caption: "パスワードだけを使う間は、偽サイトに入力すると、そのまま盗まれます。", events:
-                    row(0, "パスワード", "パスワード", .failure), secondsPerEvent: 0.5),
+                    row(0, "パスワード", "パスワード", .failure)),
                 .init(caption: "パスワードでログインした直後に、パスキーを作るよう勧めます。パスワードが残る間は、偽サイトに入力するおそれも残ります。", events:
-                    row(1, "どちらでも", "パスワード", .failure), secondsPerEvent: 0.5),
+                    row(1, "どちらでも", "パスワード", .failure)),
                 .init(caption: "パスキーでログインできていて、予備の手段もあることを確かめてから、パスワードを消せるようにします。", events:
-                    row(2, "パスキー", "なし", .response), secondsPerEvent: 0.5),
+                    row(2, "パスキー", "なし", .response)),
             ]
         )
     }()
@@ -263,7 +263,7 @@ enum PasskeyScenes {
                     .text("pcNote", "QRコード"),
                     .mark(["pc", "pcNote"], .note),
                     .link(from: "iphone", to: "pc", .note),
-                ], secondsPerEvent: 1),
+                ]),
                 .init(caption: "そのPCを使い続けるなら、PCの中にも、別のパスキーを作ります。サーバーは、1人の利用者に複数の公開鍵を保存します。", events: [
                     .mark(["iphone", "mac", "key1"], .response),
                     .text("pcNote", "別のパスキー"),
@@ -271,7 +271,7 @@ enum PasskeyScenes {
                     .text("key2", "公開鍵2"),
                     .link(from: "pc", to: "key2", .request),
                     .mark(["key2"], .request),
-                ], startsNewPage: true, secondsPerEvent: 0.6),
+                ], startsNewPage: true),
             ]
         )
     )
@@ -311,7 +311,7 @@ enum PasskeyScenes {
                     .link(from: "who", to: "way2", .failure, isBlocked: true),
                     .text("check", "保存したコードがない"),
                     .mark(["check"], .response),
-                ], startsNewPage: true, secondsPerEvent: 0.6),
+                ], startsNewPage: true),
             ]
         )
     }()
@@ -361,7 +361,7 @@ enum PasskeyScenes {
                 .link(from: "rp", to: "key", .failure, isBlocked: true),
                 .text("rpNote", "SecurityError"),
                 .mark(["rpNote"], .failure),
-            ], startsNewPage: true, secondsPerEvent: 0.45),
+            ], startsNewPage: true),
             .init(caption: "NotAllowedErrorは、取り消し、時間切れ、使えるパスキーがない場合の、どれでも同じです。画面では、別の方法を案内します。", events: [
                 .mark(["api", "rp"], .response),
                 .link(from: "api", to: "rp", .request),
@@ -370,7 +370,7 @@ enum PasskeyScenes {
                 .link(from: "key", to: "server", .failure, isBlocked: true),
                 .text("keyNote", "NotAllowedError"),
                 .mark(["keyNote"], .failure),
-            ], startsNewPage: true, secondsPerEvent: 0.4),
+            ], startsNewPage: true),
             .init(caption: "署名が返ったのにログインできなければ、サーバーの検証で落ちています。どの項目で落ちたかを、ログに残します。", events: [
                 .mark(["api", "rp", "key"], .response),
                 .link(from: "api", to: "rp", .request),
@@ -379,7 +379,7 @@ enum PasskeyScenes {
                 .mark(["server"], .failure),
                 .text("serverNote", "オリジン、チャレンジなど"),
                 .mark(["serverNote"], .failure),
-            ], startsNewPage: true, secondsPerEvent: 0.4),
+            ], startsNewPage: true),
         ]
     )
 }

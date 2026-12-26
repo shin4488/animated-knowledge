@@ -71,16 +71,13 @@ enum GitScenes {
             },
             steps: [
                 .init(caption: "コミットAは、その時点のすべてのファイルを記録します。最初のコミットなので、親はありません。", events:
-                    show(0, parent: "なし", app: "v1", readme: "v1") + [.mark(["app0", "readme0"], .request)],
-                    secondsPerEvent: 0.4),
+                    show(0, parent: "なし", app: "v1", readme: "v1") + [.mark(["app0", "readme0"], .request)]),
                 .init(caption: "app.jsを直して、コミットBを作ります。Bは、1つ前のAを親として記録します。変えていないREADMEは、Aと同じ内容を指すだけです。", events:
                     show(1, parent: "A", app: "v2", readme: "v1")
-                        + [.link(from: "parent1", to: "parent0", .request), .mark(["app1"], .request)],
-                    secondsPerEvent: 0.4),
+                        + [.link(from: "parent1", to: "parent0", .request), .mark(["app1"], .request)]),
                 .init(caption: "コミットCも同じです。親を順にたどると、変更の履歴になります。どのコミットからでも、その時点の全体を取り出せます。", events:
                     show(2, parent: "B", app: "v2", readme: "v2")
-                        + [.link(from: "parent2", to: "parent1", .request), .mark(["readme2"], .request)],
-                    secondsPerEvent: 0.4),
+                        + [.link(from: "parent2", to: "parent1", .request), .mark(["readme2"], .request)]),
             ]
         )
     }()
@@ -105,13 +102,13 @@ enum GitScenes {
                 .link(from: "w1", to: "s1", .request),
                 .text("s1", "login.js"),
                 .mark(["s1"], .request),
-            ], secondsPerEvent: 0.6),
+            ]),
             .init(caption: "git commitは、ステージの内容をコミットとして記録します。調査用のコードは入らず、作業ツリーに残ります。", events: [
                 .text("command", "git commit"),
                 .link(from: "s1", to: "r1", .request),
                 .text("r1", "login.js"),
                 .mark(["r1", "s1", "w1"], .response),
-            ], secondsPerEvent: 0.6),
+            ]),
         ]
     )
 
@@ -133,13 +130,13 @@ enum GitScenes {
         steps: [
             .init(caption: "ブランチは、1つのコミットを指す名前です。mainは、最新のCを指しています。HEADは、今いるブランチを示します。", events: [
                 .commit("A"), .commit("B"), .commit("C"), .point(["main"], to: "C"), .point(["HEAD2"], to: "C"),
-            ], secondsPerEvent: 0.5),
+            ]),
             .init(caption: "新しいブランチを作ると、同じCを指す名前が1つ増えます。ファイルはコピーされないので、すぐに終わります。", events: [
                 .text("command", "git switch -c feature"),
                 .point(["feature"], to: "C"),
                 .remove("HEAD2"),
                 .point(["HEAD"], to: "C"),
-            ], secondsPerEvent: 0.6),
+            ]),
             .init(caption: "コミットすると、今いるブランチの名前だけが、新しいコミットへ進みます。mainは動きません。", events: [
                 .text("command", "git commit"),
                 .commit("D"),
@@ -152,7 +149,7 @@ enum GitScenes {
                 .point(["HEAD2"], to: "C"),
                 .remove("feature"),
                 .fade(["D"]),
-            ], secondsPerEvent: 0.6),
+            ]),
         ]
     )
 
@@ -219,7 +216,7 @@ enum GitScenes {
                 .mark(["C2"], .response),
                 .commit("D2"),
                 .mark(["D2"], .response),
-            ], secondsPerEvent: 0.6),
+            ]),
             .init(caption: "featureという名前が、新しいD′へ移ります。履歴は、枝分かれのない1本になりました。", events: [
                 .point(["feature"], to: "D2"),
                 .fade(["C", "D"]),
@@ -334,7 +331,7 @@ enum GitScenes {
                 .text("log0", "HEAD@{0}　B　reset"),
                 .text("log1", "HEAD@{1}　D　commit"),
                 .text("log2", "HEAD@{2}　C　commit"),
-            ], secondsPerEvent: 0.6),
+            ]),
             .init(caption: "失敗する前は、HEAD@{1}（1つ前）のDでした。Dに新しい名前を付けると、CとDを、またたどれるようになります。", events: [
                 .mark(["log1"], .response),
                 .text("head", "git branch rescue HEAD@{1}"),
@@ -374,7 +371,7 @@ enum GitScenes {
                 .mark(["D1"], .note),
                 .text("result", "git push → rejected"),
                 .mark(["result", "C2"], .failure),
-            ], secondsPerEvent: 0.7),
+            ]),
             .init(caption: "git pull --rebaseで、Dを手元に取り込み、自分のCをDの先に作り直します。", setup: [
                 .commit("A1"), .commit("B1"), .commit("D1"), .commit("A2"), .commit("B2"),
                 .point(["remote"], to: "D1"), .point(["local"], to: "B2"),
@@ -384,14 +381,14 @@ enum GitScenes {
                 .mark(["D3"], .note),
                 .commit("C3"),
                 .point(["local"], to: "C3"),
-            ], startsNewPage: true, secondsPerEvent: 0.7),
+            ], startsNewPage: true),
             .init(caption: "今度は、GitHubのmainを、Dから先へ進めるだけです。どのコミットも外れないので、pushできます。", events: [
                 .text("result", "git push"),
                 .commit("C1"),
                 .mark(["C1", "C3"], .response),
                 .point(["remote"], to: "C1"),
                 .mark(["result"], .response),
-            ], secondsPerEvent: 0.7),
+            ]),
         ]
     )
 

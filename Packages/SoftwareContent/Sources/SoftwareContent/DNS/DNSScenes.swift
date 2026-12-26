@@ -154,9 +154,9 @@ enum DNSScenes {
                 .init(title: "TTLを60秒にしてから変更", lanes: lanes(10.5, 11), result: "移るまで約1分"),
             ],
             steps: [
-                .init(caption: "10分の時点で登録値を変えても、利用者は保存された答えを使い、古いサーバーに接続します。", group: 0, until: 30, motion: 1.8),
-                .init(caption: "移る時刻は、リゾルバーが答えを保存した時刻で変わります。それまで、新旧の両方にアクセスが来ます。", group: 0, until: 90, motion: 2.6),
-                .init(caption: "先にTTLを短くし、前のTTLの60分を待ってから変えると、全員がほぼ同時に移ります。", group: 1, until: 90, motion: 3),
+                .init(caption: "10分の時点で登録値を変えても、利用者は保存された答えを使い、古いサーバーに接続します。", group: 0, until: 30),
+                .init(caption: "移る時刻は、リゾルバーが答えを保存した時刻で変わります。それまで、新旧の両方にアクセスが来ます。", group: 0, until: 90),
+                .init(caption: "先にTTLを短くし、前のTTLの60分を待ってから変えると、全員がほぼ同時に移ります。", group: 1, until: 90),
             ],
             end: 90,
             axisLabel: "経過時間（全体で90分）"

@@ -29,14 +29,14 @@ enum JWTScenes {
                 .message(from: 1, to: 2, "だれの値か", tone: .request),
                 .message(from: 2, to: 1, "利用者42", tone: .response),
                 .message(from: 1, to: 0, "42の注文", tone: .response),
-            ], startsNewPage: true, secondsPerEvent: 0.7),
+            ], startsNewPage: true),
             .init(caption: "JWTでは、発行元が番号に署名を付けます。注文APIは、先に受け取った鍵で署名を確かめ、書き換えがないと分かれば中の番号を使います。", events: [
                 .message(from: 2, to: 1, "確かめる鍵", detail: "先に受け取る", tone: .response),
                 .message(from: 2, to: 0, "JWT", detail: "利用者42と署名", tone: .response),
                 .message(from: 0, to: 1, "JWT", tone: .request),
                 .note(at: 1, "署名を確かめる", tone: .response),
                 .message(from: 1, to: 0, "42の注文", tone: .response),
-            ], startsNewPage: true, secondsPerEvent: 0.7),
+            ], startsNewPage: true),
         ]
     )
 
@@ -89,8 +89,7 @@ enum JWTScenes {
             steps: [
                 .init(caption: "共通鍵の方式では、署名を作る鍵と確かめる鍵が同じです。確かめるだけのAPIも、トークンを作れる鍵を持つことになります。", events:
                     texts("key", ["共通鍵", "共通鍵", "共通鍵"]) + [.mark(ids("key"), .note)]
-                        + texts("can", ["作る", "作れる", "作れる"]) + [.mark(["can0"], .response), .mark(["can1", "can2"], .failure)],
-                    secondsPerEvent: 0.4),
+                        + texts("can", ["作る", "作れる", "作れる"]) + [.mark(["can0"], .response), .mark(["can1", "can2"], .failure)]),
                 .init(caption: "そのため、1つのAPIから鍵が漏れるだけで、すべてのAPIに通る偽のトークンを作られます。", events: [
                     .text("leak", "在庫APIから鍵が漏れると"),
                     .mark(["key2"], .failure),
@@ -135,9 +134,9 @@ enum JWTScenes {
                 .init(id: "note\(index)", text: "", x: 0.6, width: 0.4, y: CGFloat(index) * 46, style: .label),
             ] },
             steps: [
-                .init(caption: "1から3で、発行元が作ったものかを確かめます。4と5で、自分宛てで、今も使えるかを確かめます。すべて通ったら、中身を使います。", events: flow(upTo: 6, note: nil), secondsPerEvent: 0.3),
+                .init(caption: "1から3で、発行元が作ったものかを確かめます。4と5で、自分宛てで、今も使えるかを確かめます。すべて通ったら、中身を使います。", events: flow(upTo: 6, note: nil)),
                 .init(caption: "algとkidは、署名を確かめる前に読む値なので、信用できません。許可した一覧と比べるだけにします。署名なし（none）は、ここで断ります。", events: flow(upTo: 1, note: "許可した方式ではない"), startsNewPage: true),
-                .init(caption: "署名が正しくても、別のAPI向けに作られたトークンのことがあります。発行元と宛先が、設定した値と違えば断ります。", events: flow(upTo: 4, note: "在庫API向け"), startsNewPage: true, secondsPerEvent: 0.35),
+                .init(caption: "署名が正しくても、別のAPI向けに作られたトークンのことがあります。発行元と宛先が、設定した値と違えば断ります。", events: flow(upTo: 4, note: "在庫API向け"), startsNewPage: true),
             ]
         )
     }()
@@ -172,9 +171,9 @@ enum JWTScenes {
                         + columns.indices.map { .init(id: cell(row, $0), text: "", x: x($0), width: 0.19, y: 28 + CGFloat(row) * 31) }
                 },
             steps: [
-                .init(caption: "Base64urlから戻して中身を読むだけだと、7つのトークンがすべて通りました。赤は、通ってはいけないものです。", events: show(0), secondsPerEvent: 0.2),
-                .init(caption: "署名を確かめると、書き換えと署名なしを断れます。発行元が正しく作ったものは、宛先が違っても、期限が切れていても通ります。", events: show(1), secondsPerEvent: 0.2),
-                .init(caption: "発行元、宛先、期限も確かめ、期限の記載を必須にすると、正しいトークンだけが通ります。", events: show(2), secondsPerEvent: 0.2),
+                .init(caption: "Base64urlから戻して中身を読むだけだと、7つのトークンがすべて通りました。赤は、通ってはいけないものです。", events: show(0)),
+                .init(caption: "署名を確かめると、書き換えと署名なしを断れます。発行元が正しく作ったものは、宛先が違っても、期限が切れていても通ります。", events: show(1)),
+                .init(caption: "発行元、宛先、期限も確かめ、期限の記載を必須にすると、正しいトークンだけが通ります。", events: show(2)),
             ]
         )
     }()
@@ -207,7 +206,7 @@ enum JWTScenes {
                     .link(from: "value2", to: "value3", .failure),
                     .text("value3", "一致：利用者77になりすませる"),
                     .mark(["value3"], .failure),
-                ], startsNewPage: true, secondsPerEvent: 0.5),
+                ], startsNewPage: true),
                 .init(caption: "使う方式を、API側でRS256だけに決めておきます。HS256のトークンは、計算する前に断れます。", events: [
                     .text("value0", "HS256"),
                     .text("value1", "公開鍵の文字列"),
@@ -238,7 +237,7 @@ enum JWTScenes {
                 .message(from: 1, to: 2, "公開鍵の一覧", tone: .request),
                 .message(from: 2, to: 1, "k1, k2", tone: .response),
                 .note(at: 1, "k2で確かめる", tone: .response),
-            ], secondsPerEvent: 0.7),
+            ]),
         ]
     )
 
@@ -264,9 +263,9 @@ enum JWTScenes {
                 ], result: "失敗なし"),
             ],
             steps: [
-                .init(caption: "公開する鍵と署名する鍵を、同時にk1からk2へ替えた場合です。APIがまだk2を知らない間と、k1のトークンが残っている間、検証に失敗します。", group: 0, until: 25, motion: 3),
-                .init(caption: "先にk2を公開し、APIの保存した一覧が新しくなってから、署名をk2に替えます。", group: 1, until: 15, motion: 2.5),
-                .init(caption: "k1で署名したトークンの期限が、すべて切れてから、k1を一覧から外します。途中で失敗するトークンはありません。", group: 1, until: 25, motion: 2.5),
+                .init(caption: "公開する鍵と署名する鍵を、同時にk1からk2へ替えた場合です。APIがまだk2を知らない間と、k1のトークンが残っている間、検証に失敗します。", group: 0, until: 25),
+                .init(caption: "先にk2を公開し、APIの保存した一覧が新しくなってから、署名をk2に替えます。", group: 1, until: 15),
+                .init(caption: "k1で署名したトークンの期限が、すべて切れてから、k1を一覧から外します。途中で失敗するトークンはありません。", group: 1, until: 25),
             ],
             end: 25,
             axisLabel: "時間（右端が25分）"
@@ -290,7 +289,7 @@ enum JWTScenes {
                 .message(from: 1, to: 2, "t-1001は？", tone: .request),
                 .message(from: 2, to: 1, "拒否", tone: .failure),
                 .message(from: 1, to: 0, "401", tone: .failure),
-            ], startsNewPage: true, secondsPerEvent: 0.7),
+            ], startsNewPage: true),
             .init(caption: "期限が過ぎたトークンは、期限の確認で断れます。一覧に残すのは、期限までで足ります。", events: [
                 .note(at: 2, "期限が過ぎたら、t-1001を消す"),
             ]),

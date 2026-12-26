@@ -88,7 +88,7 @@ enum VPCScenes {
                 .init(caption: "VPCの範囲を、重ならないように切り分けてサブネットにします。役割ごとに分けると、経路と許可を別々に決められます。", events:
                     [.text("subnetTitle", "VPCの中のサブネット")] + subnets.indices.flatMap { index -> [BlockDiagram.Event] in
                         [.text("range\(index)", subnets[index].0), .text("use\(index)", subnets[index].1), .mark(["range\(index)"], .request)]
-                    }, secondsPerEvent: 0.35),
+                    }),
                 .init(caption: "各サブネットの先頭4個と最後の1個は、AWSが使います。/24で機器に割り当てられるのは、251個です。", events: [
                     .text("subnetTitle", "使えるのは 256 − 5 = 251個"),
                     .mark(["subnetTitle"], .note),
@@ -122,7 +122,7 @@ enum VPCScenes {
                     .mark([range(0)], .note), .mark([range(2)], .note),
                     .mark([range(0), target(0)], .response),
                     .text("result", "狭いほうを選ぶ"), .mark(["result"], .response),
-                ], startsNewPage: true, secondsPerEvent: 0.6),
+                ], startsNewPage: true),
                 .init(caption: "203.0.113.9は、すべてのアドレスを表す3行目だけに当てはまります。外への出口のNATゲートウェイに送られます。", events: [
                     .text("packet", "203.0.113.9"), .mark(["packet"], .request),
                     .mark([range(2), target(2)], .response),
@@ -321,7 +321,7 @@ enum VPCScenes {
                 .link(from: "route", to: "acl", .request),
                 .link(from: "acl", to: "databaseGroup", .request),
                 .link(from: "databaseGroup", to: "database", .request),
-            ], secondsPerEvent: 0.6),
+            ]),
             .init(caption: "返事も、経路とACLを通ります。セキュリティグループ（SG）は、許可した通信の返事なら通します。", events: [
                 .link(from: "database", to: "returnACL", .response),
                 .link(from: "returnACL", to: "returnRoute", .response),
@@ -334,7 +334,7 @@ enum VPCScenes {
                 .link(from: "acl", to: "databaseGroup", .failure, isBlocked: true),
                 .mark(["databaseGroup"], .failure),
                 .text("app", "timed out"), .mark(["app"], .failure),
-            ], startsNewPage: true, secondsPerEvent: 0.5),
+            ], startsNewPage: true),
         ]
     )
 

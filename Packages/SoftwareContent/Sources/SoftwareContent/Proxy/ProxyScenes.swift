@@ -86,7 +86,7 @@ enum ProxyScenes {
                 .link(from: "lb", to: "a", .request), .text("na", "処理中 1"),
                 .link(from: "lb", to: "b", .request), .text("nb", "処理中 1"),
                 .link(from: "lb", to: "c", .request), .text("nc", "処理中 1"),
-            ], secondsPerEvent: 0.4),
+            ]),
             .init(caption: "Aに時間のかかる処理が残り、BとCは終わっています。それでも、順番が来るとAに次のリクエストを送ります。", events: [
                 .text("na", "処理中 1"),
                 .link(from: "lb", to: "a", .failure),
@@ -99,7 +99,7 @@ enum ProxyScenes {
                 .link(from: "lb", to: "b", .request), .text("nb", "処理中 1"),
                 .link(from: "lb", to: "c", .request), .text("nc", "処理中 1"),
                 .mark(["b", "c", "nb", "nc"], .response),
-            ], startsNewPage: true, secondsPerEvent: 0.6),
+            ], startsNewPage: true),
         ]
     )
 
@@ -111,7 +111,7 @@ enum ProxyScenes {
                 .message(from: 1, to: 2, "/health", tone: .request),
                 .message(from: 0, to: 1, "200", tone: .response),
                 .message(from: 2, to: 1, "200", tone: .response),
-            ], secondsPerEvent: 0.7),
+            ]),
             .init(caption: "Bが止まりました。1回の失敗では外さず、決めた回数だけ続けて失敗したときに、振り分け先から外します。ここでは2回とします。", events: [
                 .note(at: 2, "停止", tone: .failure),
                 .message(from: 1, to: 2, "1回目", tone: .request, isLost: true),
@@ -154,9 +154,9 @@ enum ProxyScenes {
                 ]),
             ],
             steps: [
-                .init(caption: "新しい版に入れ替えるため、サーバーAを停止します。処理中のリクエストがあると、途中で切れて利用者にエラーが返ります。", group: 0, until: 60, motion: 3),
-                .init(caption: "先にAを振り分け先から外します。新しいリクエストはBに送られ、Aは処理中のリクエストだけを続けます。", group: 1, until: 40, motion: 2.2),
-                .init(caption: "処理中のリクエストが終わってからAを停止すると、エラーになるリクエストはありません。", group: 1, until: 60, motion: 1.4),
+                .init(caption: "新しい版に入れ替えるため、サーバーAを停止します。処理中のリクエストがあると、途中で切れて利用者にエラーが返ります。", group: 0, until: 60),
+                .init(caption: "先にAを振り分け先から外します。新しいリクエストはBに送られ、Aは処理中のリクエストだけを続けます。", group: 1, until: 40),
+                .init(caption: "処理中のリクエストが終わってからAを停止すると、エラーになるリクエストはありません。", group: 1, until: 60),
             ],
             end: 60,
             axisLabel: "経過時間（模式図）"

@@ -44,7 +44,7 @@ enum OAuthScenes {
                     .mark(["result1"], .failure),
                     .text("result2", "できてしまう"),
                     .mark(["result2"], .failure),
-                ], secondsPerEvent: 0.4),
+                ]),
                 .init(caption: "やめるには、パスワードを変えるしかありません。同じパスワードを渡した、ほかのアプリも動かなくなります。", events: [
                     .text("stopResult", "パスワードを変更"),
                     .mark(["stop", "stopResult"], .failure),
@@ -60,7 +60,7 @@ enum OAuthScenes {
                     .mark(["result2"], .waiting),
                     .text("stopResult", "このトークンだけ無効"),
                     .mark(["stop", "stopResult"], .response),
-                ], startsNewPage: true, secondsPerEvent: 0.35),
+                ], startsNewPage: true),
             ]
         )
     }()
@@ -125,7 +125,7 @@ enum OAuthScenes {
                     .text(cell(3, 2), "作る"),
                     .text(cell(3, 1), "受け取る"),
                     .mark([cell(3, 1), cell(3, 2)], .response),
-                ], secondsPerEvent: 0.5),
+                ]),
                 .init(caption: "以前は、トークンをURLでブラウザに直接返す方式もありました。履歴やログから漏れると、そのままAPIで使われるため、今は避けます。", events: [
                     .text("note", "以前の方式（response_type=token）"),
                     .text(cell(0, 0), "入力"),
@@ -166,7 +166,7 @@ enum OAuthScenes {
                     .link(from: "owner", to: "result", .response),
                     .text("result", "200"),
                     .mark(["result"], .response),
-                ], secondsPerEvent: 0.35),
+                ]),
                 .init(caption: "同じ予定を消そうとすると、scopeの確認で止まります。sakura本人なら消せる予定でも、このアプリには許していません。", events: [
                     .text("request", "DELETE /events/1"),
                     .link(from: "request", to: "scope", .request),
@@ -176,7 +176,7 @@ enum OAuthScenes {
                     .text("result", "403"),
                     .text("resultNote", "insufficient_scope"),
                     .mark(["result", "resultNote"], .failure),
-                ], startsNewPage: true, secondsPerEvent: 0.45),
+                ], startsNewPage: true),
                 .init(caption: "他人の予定9は、scopeが合っていても返しません。scopeは、利用者がもともと持っている権限を増やすものではありません。", events: [
                     .text("request", "GET /events/9"),
                     .link(from: "request", to: "scope", .request),
@@ -188,7 +188,7 @@ enum OAuthScenes {
                     .link(from: "owner", to: "result", .failure, isBlocked: true),
                     .text("result", "404"),
                     .mark(["result"], .failure),
-                ], startsNewPage: true, secondsPerEvent: 0.35),
+                ], startsNewPage: true),
             ]
         )
     }()
@@ -219,7 +219,7 @@ enum OAuthScenes {
                 .message(from: 1, to: 2, "/callback", detail: "A, state=m2q", tone: .failure),
                 .note(at: 2, "x7fと一致しない", tone: .failure),
                 .message(from: 2, to: 1, "400", tone: .failure),
-            ], secondsPerEvent: 0.7),
+            ]),
         ]
     )
 
@@ -236,7 +236,7 @@ enum OAuthScenes {
                 .message(from: 1, to: 2, "POST /token", detail: "code=S", tone: .request),
                 .message(from: 2, to: 1, "トークン", detail: "sakuraのもの", tone: .response),
                 .message(from: 1, to: 0, "ログイン成功", detail: "sakuraとして", tone: .failure),
-            ], secondsPerEvent: 0.7),
+            ]),
             .init(caption: "PKCEでは、ログインごとに値（verifier）を作り、そのハッシュ（元に戻せない値）を先に送り、コードと一緒に記録させます。", events: [
                 .note(at: 1, "sakura用のverifier 1を作る"),
                 .message(from: 1, to: 2, "ブラウザ経由", detail: "1のハッシュ", tone: .request),
@@ -247,7 +247,7 @@ enum OAuthScenes {
                 .message(from: 1, to: 2, "POST /token", detail: "S, verifier 2", tone: .request),
                 .note(at: 2, "ハッシュが不一致", tone: .failure),
                 .message(from: 2, to: 1, "invalid_grant", tone: .failure),
-            ], secondsPerEvent: 0.7),
+            ]),
         ]
     )
 
@@ -274,7 +274,7 @@ enum OAuthScenes {
                 .message(from: 2, to: 1, "IDトークン", detail: "nonce=n1", tone: .failure),
                 .note(at: 1, "n2と一致しない", tone: .failure),
                 .message(from: 1, to: 2, "401", tone: .failure),
-            ], secondsPerEvent: 0.7),
+            ]),
         ]
     )
 
@@ -289,7 +289,7 @@ enum OAuthScenes {
                 .message(from: 1, to: 2, "GET /userinfo", tone: .request),
                 .message(from: 2, to: 1, "sakura", tone: .response),
                 .message(from: 1, to: 0, "ログイン成功", detail: "sakuraとして", tone: .failure),
-            ], secondsPerEvent: 0.7),
+            ]),
             .init(caption: "IDトークンには、どのアプリのログインのために作られたか（aud）が書かれています。占いアプリ向けのものは、日程調整アプリでは使えません。", events: [
                 .message(from: 0, to: 1, "IDトークン", detail: "aud=占いアプリ", tone: .failure),
                 .note(at: 1, "自分宛てではない", tone: .failure),
@@ -355,7 +355,7 @@ enum OAuthScenes {
                     .mark(["second0", "second1", "second2"], .response),
                     .text("result", "どちらでログインしても、利用者42"),
                     .mark(["result"], .response),
-                ], startsNewPage: true, secondsPerEvent: 0.5),
+                ], startsNewPage: true),
             ]
         )
     }()
@@ -416,7 +416,7 @@ enum OAuthScenes {
                     .text("resultHead", "もう一度「ログイン」を押すと"),
                     .text("result", "ログイン画面が出る"),
                     .mark(["result"], .response),
-                ], startsNewPage: true, secondsPerEvent: 0.5),
+                ], startsNewPage: true),
                 .init(caption: "カレンダーとの連携をやめるときは、リフレッシュトークンも無効にします。消し忘れると、アプリはAPIを使い続けられます。", events: [
                     .text("action", "連携をやめる"),
                     .text("state2", "無効"),
@@ -460,7 +460,7 @@ enum OAuthScenes {
                 .text("tokenNote", "invalid_grant など"),
                 .mark(["token", "tokenNote"], .failure),
                 .link(from: "token", to: "api", .failure, isBlocked: true),
-            ], startsNewPage: true, secondsPerEvent: 0.5),
+            ], startsNewPage: true),
             .init(caption: "ログイン後にAPIが断ったら、WWW-Authenticateヘッダーで理由を見ます。401は期限や宛先、403はscopeです。", events: [
                 .link(from: "screen", to: "callback", .request),
                 .link(from: "callback", to: "token", .request),
@@ -468,7 +468,7 @@ enum OAuthScenes {
                 .mark(["screen", "callback", "token"], .response),
                 .text("apiNote", "401・403"),
                 .mark(["api", "apiNote"], .failure),
-            ], startsNewPage: true, secondsPerEvent: 0.5),
+            ], startsNewPage: true),
         ]
     )
 }

@@ -37,16 +37,16 @@ enum SSRFScenes {
                     .link(from: "user", to: "app", .request), .mark(["app"], .request),
                     .link(from: "app", to: "image", .request), .mark(["image"], .response),
                     .text("result", "利用者に、画像が返る"), .mark(["result"], .response),
-                ], secondsPerEvent: 0.5),
+                ]),
                 .init(caption: "管理画面は、社内のネットワークの中からだけ使えます。外から直接接続しようとしても、届きません。", events: [
                     .link(from: "user", to: "admin", .failure, isBlocked: true),
-                ], startsNewPage: true, secondsPerEvent: 1.2),
+                ], startsNewPage: true),
                 .init(caption: "管理画面のURLを入力すると、社内にあるアプリが代わりに接続します。画像の代わりに、管理画面の内容が利用者に返ります。", events: [
                     .text("url", "URL：http://10.0.3.8/users"), .mark(["url"], .failure),
                     .link(from: "user", to: "app", .failure), .mark(["app"], .failure),
                     .link(from: "app", to: "admin", .failure), .mark(["admin"], .failure),
                     .text("result", "利用者に、社内の情報が返る"), .mark(["result"], .failure),
-                ], startsNewPage: true, secondsPerEvent: 0.5),
+                ], startsNewPage: true),
             ]
         )
     )
@@ -76,7 +76,7 @@ enum SSRFScenes {
                 .init(caption: "3つ目は、サーバーの設定を返すメタデータです。AWSの仮想サーバーEC2では、割り当てた権限の、一時的な認証情報も返ります。", events: [
                     .link(from: "app", to: "meta", .failure), .mark(["meta", "metaNote"], .failure),
                     .text("key", "一時的な認証情報"), .link(from: "meta", to: "key", .failure), .mark(["key"], .failure),
-                ], secondsPerEvent: 0.5),
+                ]),
                 .init(caption: "認証情報が漏れると、攻撃者は自分のPCから、その権限の範囲でクラウドを操作できます。", events: [
                     .text("attacker", "攻撃者のPC"), .link(from: "key", to: "attacker", .failure), .mark(["attacker"], .failure),
                     .text("attackerNote", "クラウドを操作できる"), .mark(["attackerNote"], .failure),
@@ -111,9 +111,9 @@ enum SSRFScenes {
                 ]
             },
             steps: [
-                .init(caption: "接続先が数か所なら、URLを受け取らず、番号で選ばせます。利用者は、接続先を変えられません。", events: events(0, .response), secondsPerEvent: 0.4),
-                .init(caption: "決まったサイトだけなら、許可するホスト名の一覧をコードに書き、一致したときだけ接続します。", events: events(1, .response), secondsPerEvent: 0.4),
-                .init(caption: "Webhookのように、どのサイトも指定できる機能では、一覧を作れません。接続するIPアドレスを確かめ、ネットワークでも制限します。", events: events(2, .note), secondsPerEvent: 0.4),
+                .init(caption: "接続先が数か所なら、URLを受け取らず、番号で選ばせます。利用者は、接続先を変えられません。", events: events(0, .response)),
+                .init(caption: "決まったサイトだけなら、許可するホスト名の一覧をコードに書き、一致したときだけ接続します。", events: events(1, .response)),
+                .init(caption: "Webhookのように、どのサイトも指定できる機能では、一覧を作れません。接続するIPアドレスを確かめ、ネットワークでも制限します。", events: events(2, .note)),
             ]
         )
     }()
@@ -166,8 +166,8 @@ enum SSRFScenes {
                     .mark(["input0"], .failure),
                     .link(from: "input0", to: "check0", .request), .text("check0", rows[0].1), .mark(["check0"], .response),
                 ]),
-                .init(caption: "同じIPアドレスは、1つの整数でも書けます。文字の確認は通りますが、OSの変換で10.0.3.8になり、内部に接続します。", events: pass(1), secondsPerEvent: 0.45),
-                .init(caption: "攻撃者は、自分のドメイン名に内部のIPアドレスを登録できます。文字列では分からないため、変換した後のIPアドレスで確かめます。", events: pass(2), secondsPerEvent: 0.45),
+                .init(caption: "同じIPアドレスは、1つの整数でも書けます。文字の確認は通りますが、OSの変換で10.0.3.8になり、内部に接続します。", events: pass(1)),
+                .init(caption: "攻撃者は、自分のドメイン名に内部のIPアドレスを登録できます。文字列では分からないため、変換した後のIPアドレスで確かめます。", events: pass(2)),
             ]
         )
     }()
@@ -235,7 +235,7 @@ enum SSRFScenes {
             },
             steps: [
                 .init(caption: "ふつうの画像のURLは、上から順に、5つの段階を通ります。名前を調べるのは2だけで、4では調べ直しません。", events:
-                    [.text("url", "https://img.example.com/a.png"), .link(from: "url", to: ids[0], .request)] + links + [.mark(ids, .response)], secondsPerEvent: 0.45),
+                    [.text("url", "https://img.example.com/a.png"), .link(from: "url", to: ids[0], .request)] + links + [.mark(ids, .response)]),
                 .init(caption: "1では、サーバーのファイルを指すfileなど、使わないスキームを断ります。", events: stop(at: 0, url: "file:///etc/passwd", "file は使わない"), startsNewPage: true),
                 .init(caption: "3では、整数で書いたIPアドレスも、内部を指すドメイン名も、変換した後の同じ値で断れます。", events: stop(at: 2, url: "https://167772936/users", "10.0.3.8 は内部"), startsNewPage: true),
                 .init(caption: "5では、内部へ移動させる302を、移動せずに失敗として扱います。", events: stop(at: 4, url: "https://moved.example.net/go", "302 → 10.0.3.8"), startsNewPage: true),
@@ -283,7 +283,7 @@ enum SSRFScenes {
                 .message(from: 1, to: 2, "GET", tone: .failure),
                 .message(from: 2, to: 1, "認証情報", tone: .failure),
                 .message(from: 1, to: 0, "認証情報", tone: .failure),
-            ], secondsPerEvent: 0.7),
+            ]),
             .init(caption: "先にトークンを受け取る方式のIMDSv2だけを許可すると、トークンのないGETは、401で断られます。", events: [
                 .message(from: 0, to: 1, "URL", detail: "169.254…", tone: .failure),
                 .message(from: 1, to: 2, "GET", detail: "トークンなし", tone: .failure),
@@ -317,19 +317,19 @@ enum SSRFScenes {
                     .text("note0", "閉じている"),
                     .link(from: "input1", to: "screen1", .failure), .text("screen1", ports[1].1), .mark(["screen1"], .failure),
                     .text("note1", "SSHが動いている"), .mark(["note1"], .failure),
-                ], startsNewPage: true, secondsPerEvent: 0.4),
+                ], startsNewPage: true),
                 .init(caption: "画面に出す文を、1つにそろえます。詳しい理由は、サーバーのログに残します。", events: inputs + [
                     .link(from: "input0", to: "screen0", .request), .text("screen0", "取得できませんでした"), .mark(["screen0"], .response),
                     .text("note0", "ログ：Connection refused"),
                     .link(from: "input1", to: "screen1", .request), .text("screen1", "取得できませんでした"), .mark(["screen1"], .response),
                     .text("note1", "ログ：SSH-2.0-…"),
-                ], startsNewPage: true, secondsPerEvent: 0.4),
+                ], startsNewPage: true),
                 .init(caption: "取得できたときも、届いた内容をそのまま返しません。画像の機能なら、画像として読み込めたものだけを、変換して返します。", events: [
                     .text("inputHead", "届いた内容"), .text("input0", "画像"), .text("input1", "HTML"),
                     .link(from: "input0", to: "screen0", .response), .text("screen0", "変換した画像"), .mark(["screen0"], .response),
                     .link(from: "input1", to: "screen1", .request), .text("screen1", "取得できませんでした"), .mark(["screen1"], .response),
                     .text("note1", "ログ：画像ではない"),
-                ], startsNewPage: true, secondsPerEvent: 0.4),
+                ], startsNewPage: true),
             ]
         )
     }()

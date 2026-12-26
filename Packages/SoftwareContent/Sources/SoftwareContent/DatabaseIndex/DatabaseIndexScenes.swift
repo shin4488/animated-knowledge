@@ -26,7 +26,7 @@ enum DatabaseIndexScenes {
                 .message(from: 0, to: 1, "利用者 22", tone: .failure),
                 .marker("あと97回"),
                 .note(at: 0, "SQLは合計 101回", tone: .failure),
-            ], secondsPerEvent: 0.6),
+            ]),
             .init(caption: "必要な利用者のIDを集め、1つのSQLでまとめて取得します。SQLは2回で済み、件数が増えても回数は変わりません。", events: [
                 .message(from: 0, to: 1, "注文を100件", tone: .request),
                 .message(from: 1, to: 0, "100件", tone: .response),
@@ -54,10 +54,10 @@ enum DatabaseIndexScenes {
             steps: [
                 .init(caption: "user_id=42の行を探します。どこにあるか分からないため、先頭から1行ずつ読み、条件に合うかを調べます。", events: (0 ..< 4).flatMap { index -> [BlockDiagram.Event] in
                     [.mark([row(index)], users[index] == 42 ? .response : .waiting), .text("count", "読んだ行 \(index + 1)")]
-                }, secondsPerEvent: 0.4),
+                }),
                 .init(caption: "2行目で1件見つかっても、ほかにもあるかもしれません。最後の行まで読み終えて、初めて結果が決まります。", events: (4 ..< 8).flatMap { index -> [BlockDiagram.Event] in
                     [.mark([row(index)], users[index] == 42 ? .response : .waiting), .text("count", "読んだ行 \(index + 1)")]
-                }, secondsPerEvent: 0.4),
+                }),
                 .init(caption: "必要なのは2行ですが、8行すべてを読みました。行が100万件に増えれば、100万行を読みます。", events: [
                     .mark([row(1), row(5)], .response),
                 ]),
@@ -127,12 +127,12 @@ enum DatabaseIndexScenes {
                 .init(caption: "利用者42の新しい順の2件は、42の範囲の末尾から2つ読むだけで決まります。並べ替えも要りません。", events: [
                     .mark([entry(4)], .response), .text(note(4), "1件目"),
                     .mark([entry(3)], .response), .text(note(3), "2件目で終了"),
-                ], startsNewPage: true, secondsPerEvent: 0.6),
+                ], startsNewPage: true),
                 .init(caption: "created_atだけで3月分を探すと、該当する行が離れた場所に散らばります。範囲を1つに絞れず、全体を調べることになります。", events: [
                     .mark([entry(1)], .failure), .text(note(1), "3月"),
                     .mark([entry(4)], .failure), .text(note(4), "3月"),
                     .mark([entry(6)], .failure), .text(note(6), "3月"),
-                ], startsNewPage: true, secondsPerEvent: 0.5),
+                ], startsNewPage: true),
             ]
         )
     }()
@@ -162,10 +162,10 @@ enum DatabaseIndexScenes {
                 ]),
                 .init(caption: "doneの行は大半を占めます。インデックスを使うと、テーブルのあちこちを何度も読みに行くことになります。", events: (0 ..< 5).map { value in
                     .link(from: index(value), to: row(places[value] == 4 ? 5 : places[value]), .failure)
-                }, startsNewPage: true, secondsPerEvent: 0.5),
+                }, startsNewPage: true),
                 .init(caption: "それなら、テーブルを先頭から順に読むほうが早くなります。データベースはこの差を見積もり、インデックスがあっても使いません。", events: (0 ..< count).map { value in
                     .mark([row(value)], value == 4 ? .waiting : .response)
-                }, startsNewPage: true, secondsPerEvent: 0.35),
+                }, startsNewPage: true),
             ]
         )
     }()
@@ -192,7 +192,7 @@ enum DatabaseIndexScenes {
                 .link(from: "table", to: "i2", .note), .text("count", "書き込み 3か所"),
                 .link(from: "table", to: "i3", .note), .text("count", "書き込み 4か所"),
                 .link(from: "table", to: "i4", .note), .text("count", "書き込み 5か所"),
-            ], secondsPerEvent: 0.35),
+            ]),
             .init(caption: "検索に使っていないインデックスも、書き込みのたびに更新されます。使わない2つを消すと、書き込みは3か所に減ります。", events: [
                 .text("i3", ""),
                 .text("i4", ""),
@@ -202,7 +202,7 @@ enum DatabaseIndexScenes {
                 .link(from: "table", to: "i2", .note),
                 .text("count", "書き込み 3か所"),
                 .mark(["count"], .response),
-            ], startsNewPage: true, secondsPerEvent: 0.35),
+            ], startsNewPage: true),
         ]
     )
 

@@ -6,6 +6,8 @@ import SwiftUI
 struct CongestionChart {
     struct Step {
         var caption: String
+        /// 棒の上の空いたところに書く、増減の意味。はじめの段階は左、その後は右に置く
+        var note: String
         /// この段階の終わりまでに描く棒の数
         var until: Int
     }
@@ -26,9 +28,9 @@ struct CongestionChart {
         return KnowledgeScene(
             id: id,
             height: Self.titleHeight + Self.valueHeight + Self.barHeight + Self.axisHeight,
-            steps: zip(steps, starts).map { SceneStep($0.caption, motion: max(Double($0.until - $1) * 0.5, 1)) }
+            steps: zip(steps, starts).map { SceneStep($0.caption, motion: Double($0.until - $1) * 1.2 + 1, text: $0.note) }
         ) { moment in
-            CongestionChartView(chart: self, drawn: drawn(at: moment))
+            CongestionChartView(chart: self, drawn: drawn(at: moment), moment: moment)
         }
     }
 
@@ -42,6 +44,7 @@ struct CongestionChart {
 private struct CongestionChartView: View {
     let chart: CongestionChart
     let drawn: Double
+    let moment: SceneMoment
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -63,6 +66,13 @@ private struct CongestionChartView: View {
             .font(.system(size: 11))
             .foregroundStyle(.secondary)
             .frame(height: CongestionChart.axisHeight - 1)
+        }
+        .overlay(alignment: moment.step == 0 ? .topLeading : .topTrailing) {
+            Text(chart.steps[moment.step].note)
+                .font(.system(size: 11.5, weight: .semibold))
+                .foregroundStyle(moment.step == 1 ? DiagramTone.failure.color : DiagramTone.request.color)
+                .padding(.top, CongestionChart.titleHeight)
+                .opacity(moment.progress.part(0.4, 0.5))
         }
     }
 

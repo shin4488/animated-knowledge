@@ -35,7 +35,9 @@ struct InjectionDiagram {
         KnowledgeScene(
             id: id,
             height: (Self.titleHeight + Self.boxHeight) * 2 + Self.titleHeight * 2 + outputHeight + Self.spacing * 2,
-            steps: pages.map { SceneStep($0.caption, motion: 2.4) }
+            steps: pages.map { page in
+                SceneStep(page.caption, motion: 6, text: "入力：\(page.input)、\(page.verdict)、" + page.results.map(\.text).joined(separator: "、"))
+            }
         ) { moment in
             InjectionDiagramView(diagram: self, page: pages[moment.step], progress: moment.progress)
         }

@@ -3,22 +3,50 @@ import Testing
 @testable import KnowledgeCore
 
 struct SceneTimelineTests {
-    // 説明文が短いため、長さは動きの時間に 1.6 秒を足した値になる
-    private let timeline = SceneTimeline(steps: [SceneStep("一", motion: 1), SceneStep("二", motion: 2)])
+    // 説明文が1文字のため、図が動き始めるまで 0.1 秒、動き終わった後は 3 秒になる
+    private let timeline = SceneTimeline(steps: [
+        SceneStep("一", beats: [SceneBeat(motion: 1, text: "")]), SceneStep("二", beats: [SceneBeat(motion: 1.4, text: "")]),
+    ])
 
-    @Test func 動きの後に止まる時間を含めて段階を切り替える() {
+    @Test func 説明文が出てから図を動かし動いた後に止まる時間を含めて段階を切り替える() {
         #expect(timeline.moment(at: 0) == SceneMoment(step: 0, progress: 0))
-        #expect(timeline.moment(at: 0.5) == SceneMoment(step: 0, progress: 0.5))
-        #expect(timeline.moment(at: 1.5) == SceneMoment(step: 0, progress: 1))
-        #expect(timeline.moment(at: 2.6) == SceneMoment(step: 1, progress: 0))
+        #expect(timeline.moment(at: 0.1) == SceneMoment(step: 0, progress: 0))
+        #expect(timeline.moment(at: 0.9) == SceneMoment(step: 0, progress: 0.5))
+        #expect(timeline.moment(at: 1.7) == SceneMoment(step: 0, progress: 1))
+        #expect(timeline.moment(at: 4.71) == SceneMoment(step: 1, progress: 0))
         #expect(timeline.moment(at: 100) == SceneMoment(step: 1, progress: 1))
     }
 
-    @Test func 長い説明文は読む時間を確保し図が止まって見えないよう動きを4点5倍までゆっくりにする() {
-        let step = SceneStep(String(repeating: "あ", count: 35), motion: 1)
-        #expect(step.duration == 5 && step.motion == 3.4)
-        let longStep = SceneStep(String(repeating: "あ", count: 70), motion: 1)
-        #expect(longStep.duration == 10 && longStep.motion == 4.5)
+    @Test func 動きは1つずつ起こり現れた文字を読む時間を取ってから次へ進む() {
+        let step = SceneStep("", beats: [SceneBeat(motion: 1, text: "12345678"), SceneBeat(motion: 1, text: "")])
+        // 1つ目は動きに1秒、読む時間に2秒。2つ目は動きに1秒、止まる時間に0.6秒
+        #expect(abs(step.motion - 4.6) < 1e-9)
+        #expect(step.beatRanges[0].lowerBound == 0)
+        #expect(abs(step.beatRanges[0].upperBound - 1 / 4.6) < 1e-9)
+        #expect(abs(step.beatRanges[1].lowerBound - 3 / 4.6) < 1e-9)
+        #expect(abs(step.beatRanges[1].upperBound - 4 / 4.6) < 1e-9)
+    }
+
+    @Test func 段階の始めにまとめて現れる文字に目を通せるまで図を動かさない() {
+        let beats = [SceneBeat(motion: 1, text: "")]
+        // 説明文に0.5秒、始めの16文字に2秒
+        #expect(SceneStep("あいうえお", opening: ["12345678", "12345678"], beats: beats).lead == 2.5)
+        #expect(SceneStep("", opening: [String(repeating: "あ", count: 200)], beats: beats).lead == 3)
+    }
+
+    @Test func 長い説明文は読み終わるまで次の段階へ進まない() {
+        let step = SceneStep(String(repeating: "あ", count: 60), motion: 1)
+        #expect(step.lead == 2 && abs(step.duration - step.motion - 12) < 1e-9)
+    }
+
+    @Test func 続けて動く段階は現れる文字を読める速さまでゆっくりにする() {
+        #expect(SceneStep("", motion: 2, text: String(repeating: "あ", count: 40)).motion > 10)
+        #expect(SceneStep("", motion: 2, text: "あ").motion < 3)
+    }
+
+    @Test func 読み上げる文は説明文の後に図の中で現れる文字を続け1つの動きを1行にする() {
+        let beats = [SceneBeat(motion: 1, text: "はい", spokenText: "右から左へ、はい"), SceneBeat(motion: 1, text: ""), SceneBeat(motion: 1, text: "上\n下")]
+        #expect(SceneStep("始めます。", opening: ["左", "右"], beats: beats).narration == "始めます。\n左、右\n右から左へ、はい\n上 下")
     }
 
     @Test func 過ぎた段階は終わった状態になる() {

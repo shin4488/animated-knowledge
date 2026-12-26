@@ -108,7 +108,7 @@ enum SQLInjectionScenes {
                 .link(from: "users", to: "row0", .failure), .link(from: "users", to: "row1", .failure), .link(from: "users", to: "row2", .failure),
                 .text("row0", "1 admin@example.com"), .text("row1", "42 sato@example.com"), .text("row2", "43 ito@example.com"),
                 .mark(["row0", "row1", "row2"], .failure),
-            ], startsNewPage: true, secondsPerEvent: 0.45),
+            ], startsNewPage: true),
         ]
     )
 
@@ -124,7 +124,7 @@ enum SQLInjectionScenes {
                 .message(from: 1, to: 2, "条件つきのSQL", tone: .failure),
                 .message(from: 2, to: 1, "0件", tone: .waiting),
                 .message(from: 1, to: 0, "未登録", tone: .waiting),
-            ], secondsPerEvent: 0.7),
+            ]),
             .init(caption: "文字を変えて繰り返し、「登録済み」に戻った文字が答えです。画面に出ない値も、1文字ずつ分かります。", events: [
                 .message(from: 0, to: 1, "+ hで始まる", tone: .failure),
                 .message(from: 1, to: 0, "登録済み", tone: .failure),
@@ -159,17 +159,17 @@ enum SQLInjectionScenes {
                 .link(from: "and1", to: "user1", .waiting), .text("user1", "user_id = 42"),
                 .link(from: "and1", to: "item1", .waiting), .text("item1", "item = ''"),
                 .link(from: "or", to: "always", .failure), .text("always", "'1'='1'"), .mark(["always"], .failure),
-            ], secondsPerEvent: 0.3),
+            ]),
             .init(caption: "プレースホルダーを使うと、値の場所に$1と$2を置いたSQLだけで、先に形を決めます。入力は、まだ届いていません。", events: [
                 .text("sql", "user_id = $1 AND item = $2"), .mark(["sql"], .request),
                 .text("and2", "AND"),
                 .link(from: "and2", to: "user2", .waiting), .text("user2", "user_id = $1"),
                 .link(from: "and2", to: "item2", .waiting), .text("item2", "item = $2"),
-            ], startsNewPage: true, secondsPerEvent: 0.45),
+            ], startsNewPage: true),
             .init(caption: "値は、形が決まった後に、$1と$2の場所へ入ります。ORを含む文字列でも、itemと比べる1つの値になるだけです。", events: [
                 .text("value1", "42"), .link(from: "value1", to: "user2", .response), .mark(["value1"], .response),
                 .text("value2", "' OR '1'='1"), .link(from: "value2", to: "item2", .response), .mark(["value2"], .response),
-            ], secondsPerEvent: 0.5),
+            ]),
         ]
     )
 
@@ -191,7 +191,7 @@ enum SQLInjectionScenes {
                 .message(from: 0, to: 1, "完成したSQL", detail: "item = ''' OR ''1''=''1'", tone: .request),
                 .note(at: 1, "形を決める"),
                 .message(from: 1, to: 0, "0件", tone: .response),
-            ], startsNewPage: true, secondsPerEvent: 0.7),
+            ], startsNewPage: true),
         ]
     )
 
@@ -218,21 +218,21 @@ enum SQLInjectionScenes {
                     .text("sql", "ORDER BY $1"),
                 ] + rows(["本 1200円", "靴 8000円", "鞄 5000円"], .waiting) + [
                     .text("note", "並び替わらない"), .mark(["note"], .failure),
-                ], secondsPerEvent: 0.4),
+                ]),
                 .init(caption: "使える並び順を、コードに一覧で書いておきます。入力は一覧から選ぶためだけに使い、SQLには、コードに書いた文字だけを入れます。", events: [
                     .text("input", "price"), .mark(["input"], .note),
                     .link(from: "input", to: "list", .request),
                     .text("list", "一覧：price DESC"), .mark(["list"], .response),
                     .link(from: "list", to: "sql", .response),
                     .text("sql", "ORDER BY price DESC"),
-                ] + rows(["靴 8000円", "鞄 5000円", "本 1200円"], .response), startsNewPage: true, secondsPerEvent: 0.4),
+                ] + rows(["靴 8000円", "鞄 5000円", "本 1200円"], .response), startsNewPage: true),
                 .init(caption: "一覧にない入力は、既定の並び順にします。どのような入力でも、その文字がSQLに入ることはありません。", events: [
                     .text("input", "price, (SELECT …)"), .mark(["input"], .failure),
                     .link(from: "input", to: "list", .request),
                     .text("list", "一覧にない → 既定"), .mark(["list"], .note),
                     .link(from: "list", to: "sql", .response),
                     .text("sql", "ORDER BY id"),
-                ] + rows(["本 1200円", "靴 8000円", "鞄 5000円"], .response), startsNewPage: true, secondsPerEvent: 0.4),
+                ] + rows(["本 1200円", "靴 8000円", "鞄 5000円"], .response), startsNewPage: true),
             ]
         )
     }()
@@ -292,14 +292,14 @@ enum SQLInjectionScenes {
                 ] + targets.map { .link(from: "role", to: $0.0, .failure) } + [
                     .mark(targets.map(\.0), .failure),
                     .text("result", "すべてに届く"), .mark(["result"], .failure),
-                ], secondsPerEvent: 0.4),
+                ]),
                 .init(caption: "アプリ用のユーザーに、使うテーブルと操作だけを許可します。許可していないものは、SQLが届いてもデータベースが断ります。", events: [
                     .text("role", "アプリ用"), .mark(["role"], .response),
                     .link(from: "role", to: "salaries", .failure, isBlocked: true),
                     .link(from: "role", to: "drop", .failure, isBlocked: true),
                     .mark(["salaries", "drop"], .response),
                     .text("result", "範囲が狭くなる"), .mark(["result"], .response),
-                ], startsNewPage: true, secondsPerEvent: 0.6),
+                ], startsNewPage: true),
                 .init(caption: "ただし、アプリが使うテーブルは読まれます。被害の範囲を狭める設定なので、プレースホルダーの代わりにはなりません。", events: [
                     .link(from: "role", to: "orders", .failure),
                     .link(from: "role", to: "users", .failure),

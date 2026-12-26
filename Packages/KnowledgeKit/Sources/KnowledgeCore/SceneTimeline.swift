@@ -1,21 +1,58 @@
 import Foundation
 
-/// アニメーションの1段階。`motion` の間に図が動き、その後は少しだけ止まって次の段階へ進む
+/// 段階の中で順に起きる動き。1つずつ動かし、現れた文字を読む時間を取ってから次へ進む
+public struct SceneBeat: Sendable, Equatable {
+    /// 図が動く時間
+    let motion: TimeInterval
+    /// 動きと一緒に現れる文字
+    let text: String
+    /// VoiceOver での読み上げと、文字を大きくしている利用者への表示に使う内容
+    let spokenText: String
+
+    public init(motion: TimeInterval, text: String, spokenText: String? = nil) {
+        self.motion = motion
+        self.text = text
+        self.spokenText = spokenText ?? text
+    }
+
+    /// 図の中の文字は、動きと見比べながら読むため、1秒に4文字とする
+    var readingTime: TimeInterval { text.isEmpty ? 0.6 : max(Double(text.count) / 4, 1.2) }
+}
+
+/// アニメーションの1段階。説明文が出た後に図が動き始め、動き終わった図を見せてから次の段階へ進む
 public struct SceneStep: Sendable, Equatable {
     public let caption: String
-    /// 図が動く時間
+    /// 図が動き始めるまで待つ時間。説明文と、段階の始めにまとめて現れる文字に目を通せるようにする
+    public let lead: TimeInterval
+    /// 図が動き始めてから終わるまでの時間。途中で文字を読む時間を含む
     public let motion: TimeInterval
-    /// 説明文を読む時間（1秒に7文字）と、動き終わった図を見る時間を確保した長さ
     public let duration: TimeInterval
+    /// `motion` を 1 としたとき、それぞれの動きが始まる位置と終わる位置
+    public let beatRanges: [ClosedRange<Double>]
+    /// 説明文と、段階の中で現れる文字。1つの動きを1行にする
+    public let narration: String
 
-    /// `motion` には、図の動きを目で追うのに必要な、最も短い時間を渡す。
-    /// 説明文を読む時間のほうが長いときは、図が途中で止まって見えないよう、4.5倍までの範囲で動きをゆっくりにする
-    public init(_ caption: String, motion: TimeInterval = 1.2) {
-        let pause = 1.6
-        let readingTime = Double(caption.count) / 7
+    /// `opening` は、段階の始めにまとめて現れる文字。動き始めた後も見返せるため、読む時間は1秒に8文字とし、図が止まって見えないよう3秒までにする
+    public init(_ caption: String, opening: [String] = [], beats: [SceneBeat]) {
+        precondition(!beats.isEmpty, "段階には1つ以上の動きが必要")
+        let motion = beats.reduce(0) { $0 + $1.motion + $1.readingTime }
+        var start: TimeInterval = 0
+        beatRanges = beats.map { beat in
+            defer { start += beat.motion + beat.readingTime }
+            return start / motion ... (start + beat.motion) / motion
+        }
         self.caption = caption
-        duration = max(motion + pause, readingTime)
-        self.motion = min(max(motion, readingTime - pause), motion * 4.5)
+        self.motion = motion
+        lead = min(Double(caption.count) / 10, 2) + min(Double(opening.reduce(0) { $0 + $1.count }) / 8, 3)
+        // 動き終わった図を見直す時間。説明文が長いときは、読み終わるまで待つ
+        duration = lead + motion + max(3, Double(caption.count) / 5 - lead)
+        narration = ([caption, opening.joined(separator: "、")] + beats.map(\.spokenText)).filter { !$0.isEmpty }
+            .map { $0.replacing("\n", with: " ") }.joined(separator: "\n")
+    }
+
+    /// 図の全体が、続けて動く段階。`text` は段階の中で現れる文字で、読む時間が `motion` より長いときは、その分ゆっくり動かす
+    public init(_ caption: String, opening: [String] = [], motion: TimeInterval, text: String = "", spokenText: String? = nil) {
+        self.init(caption, opening: opening, beats: [SceneBeat(motion: max(motion, Double(text.count) / 4), text: "", spokenText: spokenText ?? text)])
     }
 }
 
@@ -57,11 +94,11 @@ public struct SceneTimeline: Sendable, Equatable {
     public func start(of step: Int) -> TimeInterval { starts[step] }
 
     /// 段階の動きが終わる時刻
-    public func settledTime(of step: Int) -> TimeInterval { starts[step] + steps[step].motion }
+    public func settledTime(of step: Int) -> TimeInterval { starts[step] + steps[step].lead + steps[step].motion }
 
     public func moment(at time: TimeInterval) -> SceneMoment {
         let step = starts.lastIndex { $0 <= time } ?? 0
-        let progress = (time - starts[step]) / steps[step].motion
+        let progress = (time - starts[step] - steps[step].lead) / steps[step].motion
         // 動きが終わる時刻でも、計算の誤差で 1 にわずかに届かないことがある
         return SceneMoment(step: step, progress: progress > 0.9999 ? 1 : max(progress, 0))
     }

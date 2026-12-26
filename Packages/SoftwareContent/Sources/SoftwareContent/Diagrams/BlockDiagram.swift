@@ -5,7 +5,8 @@ import SwiftUI
 /// テーブルの行、インデックスのノード、サーバーなどを四角で並べ、処理が進む順に色と矢印を付ける図
 struct BlockDiagram {
     struct Block {
-        enum Style { case box, label }
+        /// `note` は、近くの四角や矢印の意味を書く吹き出し
+        enum Style { case box, label, note }
         var id: String
         /// 空のときは表示しない。後の段階で文字が入ると現れる
         var text: String
@@ -15,41 +16,89 @@ struct BlockDiagram {
         /// 上端の位置
         var y: CGFloat
         var style = Style.box
+        /// 表示する行の数。途中の段階で増えるときは、最も多い数にする
+        var lines = 1
+
+        var height: CGFloat { 26 + 14 * CGFloat(lines - 1) }
+        var maxY: CGFloat { y + height }
 
         /// すぐ上かすぐ下に置かれている。見出しと、それが指す四角の組を見分けるために使う
         func isAdjacent(to other: Block) -> Bool {
-            abs(y - other.y) <= BlockDiagram.blockHeight + 6 && x < other.x + other.width && other.x < x + width
+            y <= other.maxY + 6 && other.y <= maxY + 6 && x < other.x + other.width && other.x < x + width
         }
     }
 
-    enum Event {
+    enum Event: Sendable {
         case mark([String], DiagramTone)
-        /// `isBlocked` は、途中で止まって届かないことを示す
-        case link(from: String, to: String, DiagramTone, isBlocked: Bool = false)
-        case text(String, String)
+        /// `label` は矢印の中ほどに書く、運ぶものや意味。`isBlocked` は、途中で止まって届かないことを示す
+        case link(from: String, to: String, DiagramTone, label: String? = nil, isBlocked: Bool = false)
+        /// 文字を変える。`tone` を渡すと、同時に色も付ける
+        case text(String, String, DiagramTone? = nil)
+        /// 同時に起きること。矢印を含むときは、色と文字の変化を、矢印が届いてから起こす
+        case together([Event])
+
+        fileprivate var parts: [Event] {
+            switch self {
+            case .together(let events): events.flatMap(\.parts)
+            case .text(let id, let text, let tone?): [.text(id, text), .mark([id], tone)]
+            default: [self]
+            }
+        }
 
         /// 動く四角と、矢印の両端の四角
         var blockIDs: [String] {
             switch self {
             case .mark(let ids, _): ids
-            case .link(let from, let to, _, _): [from, to]
-            case .text(let id, _): [id]
+            case .link(let from, let to, _, _, _): [from, to]
+            case .text(let id, _, _): [id]
+            case .together(let events): events.flatMap(\.blockIDs)
             }
+        }
+
+        fileprivate var isLink: Bool { if case .link = self { true } else { false } }
+        fileprivate var hasLink: Bool { parts.contains(where: \.isLink) }
+
+        /// 進み具合を、含まれる動きごとに分ける
+        fileprivate func timedParts(progress: Double) -> [(event: Event, progress: Double)] {
+            let arrival = hasLink && !parts.allSatisfy(\.isLink) ? 0.8 : nil
+            return parts.map { part in
+                guard let arrival else { return (part, progress) }
+                return (part, part.isLink ? progress.part(0, arrival) : progress.part(arrival, 1))
+            }.filter { $0.progress > 0 }
+        }
+
+        fileprivate var beat: SceneBeat {
+            let texts: [(shown: String, spoken: String)] = parts.compactMap { part in
+                switch part {
+                case .link(_, _, _, let label?, true): (label + "✕", label + "（届かない）")
+                case .link(_, _, _, nil, true): ("✕", "届かない")
+                case .link(_, _, _, let label?, false): (label, label)
+                case .text(_, let text, _): text.isBlank ? nil : (text, text)
+                case .link, .mark, .together: nil
+                }
+            }
+            return SceneBeat(
+                motion: !hasLink ? 0.5 : parts.count == 1 ? 1.1 : 1.3,
+                text: texts.map(\.shown).joined(), spokenText: texts.map(\.spoken).joined(separator: "、")
+            )
         }
     }
 
     struct Step {
         var caption: String
         var events: [Event]
-        /// それまでの色・矢印・文字の変更を消してから始める。先頭に並べた文字の変更は、はじめから表示しておく
+        /// それまでの色・矢印・文字の変更を消してから始める。先頭に並べた、色を付けない文字の変更は、はじめから表示しておく
         var startsNewPage = false
-        var secondsPerEvent = 0.7
 
         fileprivate var initialTexts: ArraySlice<Event> {
-            startsNewPage ? events.prefix { if case .text = $0 { true } else { false } } : []
+            startsNewPage ? events.prefix { if case .text(_, _, nil) = $0 { true } else { false } } : []
         }
 
         fileprivate var timedEvents: ArraySlice<Event> { events.dropFirst(initialTexts.count) }
+
+        fileprivate func sceneStep(opening: [String] = []) -> SceneStep {
+            SceneStep(caption, opening: opening, beats: timedEvents.isEmpty ? [SceneBeat(motion: 0.5, text: "")] : timedEvents.map(\.beat))
+        }
     }
 
     var blocks: [Block]
@@ -57,13 +106,11 @@ struct BlockDiagram {
     var lines: [(from: String, to: String)] = []
     var steps: [Step]
 
-    static let blockHeight: CGFloat = 26
-
-    var height: CGFloat { (blocks.map(\.y).max() ?? 0) + Self.blockHeight }
+    var height: CGFloat { blocks.map(\.maxY).max() ?? 0 }
 
     /// 段階ごとの、説明文を差し込む位置。動く四角と矢印の下端とし、表示中の四角、見出しと四角の組、矢印、`frames` の途中に当たるときは、その下まで下げる
     func captionPositions(avoiding frames: (_ step: Int) -> [ClosedRange<CGFloat>] = { _ in [] }) -> [CGFloat] {
-        let spans = Dictionary(uniqueKeysWithValues: blocks.map { ($0.id, $0.y ... $0.y + Self.blockHeight) })
+        let spans = Dictionary(uniqueKeysWithValues: blocks.map { ($0.id, $0.y ... $0.maxY) })
         func span(_ first: String, _ second: String) -> ClosedRange<CGFloat> {
             min(spans[first]!.lowerBound, spans[second]!.lowerBound) ... max(spans[first]!.upperBound, spans[second]!.upperBound)
         }
@@ -73,11 +120,11 @@ struct BlockDiagram {
         return steps.indices.map { step in
             let events = startedEvents(at: SceneMoment(step: step, progress: 1)).map(\.event)
             let shown = blocks.filter { !text(of: $0, after: events).isEmpty }
-            let labeled = shown.filter { $0.style == .label }.flatMap { label in
+            let labeled = shown.filter { $0.style != .box }.flatMap { label in
                 shown.filter { $0.style == .box && $0.isAdjacent(to: label) }.map { span(label.id, $0.id) }
             }
             let links = events.compactMap { event in
-                if case .link(let from, let to, _, _) = event { span(from, to) } else { nil }
+                if case .link(let from, let to, _, _, _) = event { span(from, to) } else { nil }
             }
             let avoided = shown.map { spans[$0.id]! } + labeled + slantedLines + links + frames(step)
             var position = steps[step].timedEvents.flatMap(\.blockIDs).map { spans[$0]!.upperBound }.max() ?? height
@@ -90,30 +137,39 @@ struct BlockDiagram {
 
     func text(of block: Block, after events: [Event]) -> String {
         events.reduce(block.text) { current, event in
-            if case .text(block.id, let text) = event { text } else { current }
+            if case .text(block.id, let text, _) = event { text } else { current }
         }
     }
 
-    func scene(id: String) -> KnowledgeScene {
+    /// ページの始めに、まとめて現れる文字。前のページにもあった文字は除く
+    private func openingTexts(of step: Int) -> [String] {
+        guard step == 0 || steps[step].startsNewPage else { return [] }
+        let previous = step == 0 ? [] : startedEvents(at: SceneMoment(step: step - 1, progress: 1)).map(\.event)
+        let known = step == 0 ? [] : Set(blocks.map { text(of: $0, after: previous) })
+        return blocks.map { text(of: $0, after: Array(steps[step].initialTexts)) }.filter { !$0.isBlank && !known.contains($0) }
+    }
+
+    /// `frameTitles` は、段階の始めに現れる、図の外側の文字
+    func scene(id: String, frameTitles: (_ step: Int) -> [String] = { _ in [] }) -> KnowledgeScene {
         KnowledgeScene(
             id: id,
             height: height,
-            steps: steps.map { SceneStep($0.caption, motion: max(Double($0.timedEvents.count) * $0.secondsPerEvent, 0.8)) },
+            steps: steps.indices.map { steps[$0].sceneStep(opening: frameTitles($0) + openingTexts(of: $0)) },
             captionPositions: captionPositions()
         ) { moment in
             BlockDiagramView(diagram: self, moment: moment)
         }
     }
 
-    /// 表示中のページで始まった動きと、それぞれの進み具合
-    func startedEvents(at moment: SceneMoment) -> [(event: Event, progress: Double)] {
+    /// 表示中のページで始まった動きと、それぞれの進み具合。`emphasis` は、次の段階へ進むと下がる
+    func startedEvents(at moment: SceneMoment) -> [(event: Event, progress: Double, emphasis: Double)] {
         let firstStep = steps[...moment.step].lastIndex(where: \.startsNewPage) ?? 0
         return (firstStep ... moment.step).flatMap { index in
-            let events = steps[index].timedEvents
-            return steps[index].initialTexts.map { ($0, 1) } + events.enumerated().compactMap { offset, event in
-                let progress = moment.progress(of: index)
-                    .part(Double(offset) / Double(events.count), Double(offset + 1) / Double(events.count))
-                return progress > 0 ? (event, progress) : nil
+            let step = steps[index]
+            let timed = zip(step.timedEvents, step.sceneStep().beatRanges).map { ($0, moment.progress(of: index).part($1)) }
+            let emphasis = moment.emphasis(of: index)
+            return (step.initialTexts.map { ($0, 1) } + timed.filter { $0.1 > 0 }).flatMap { event, progress in
+                event.timedParts(progress: progress).map { ($0.event, $0.progress, emphasis) }
             }
         }
     }
@@ -122,6 +178,7 @@ struct BlockDiagram {
 private struct BlockDiagramView: View {
     let diagram: BlockDiagram
     let moment: SceneMoment
+    @Environment(\.diagramBackdrops) private var backdrops
 
     var body: some View {
         let events = diagram.startedEvents(at: moment)
@@ -139,56 +196,91 @@ private struct BlockDiagramView: View {
                 ForEach(diagram.blocks, id: \.id) { block in
                     blockView(block, events: events)
                         .frame(width: frames[block.id]!.width, height: frames[block.id]!.height)
+                        // 下端を動かすと、説明文を挟んだ下側の図にはみ出す
+                        .scaleEffect(Self.scale(of: block, width: frames[block.id]!.width, events: events), anchor: .bottom)
                         .offset(x: frames[block.id]!.minX, y: frames[block.id]!.minY)
                 }
                 ForEach(events.indices, id: \.self) { index in
-                    if case .link(let from, let to, let tone, let isBlocked) = events[index].event {
+                    if case .link(let from, let to, let tone, let label, let isBlocked) = events[index].event {
                         let ends = Self.ends(from: frames[from]!, to: frames[to]!)
                         BlockArrow(
                             start: ends.start, end: ends.end, color: tone.color,
-                            isBlocked: isBlocked, progress: events[index].progress
+                            label: label, isBlocked: isBlocked, progress: events[index].progress,
+                            emphasis: events[index].emphasis,
+                            backdrops: { point in
+                                backdrops.filter {
+                                    ($0.x * geometry.size.width ... ($0.x + $0.width) * geometry.size.width).contains(point.x)
+                                        && ($0.y ... $0.y + $0.height).contains(point.y)
+                                }.map(\.color)
+                            }
                         )
+                        .opacity(1 - Self.replacement(of: events[index].event, in: events[(index + 1)...]))
                     }
                 }
             }
         }
     }
 
+    /// 同じ四角の間に、後から引かれた矢印の進み具合。前の矢印と文字が重ならないよう、入れ替える
+    private static func replacement(
+        of event: BlockDiagram.Event, in later: ArraySlice<(event: BlockDiagram.Event, progress: Double, emphasis: Double)>
+    ) -> Double {
+        guard case .link(let from, let to, _, _, _) = event else { return 0 }
+        let link = later.first { if case .link(from, to, _, _, _) = $0.event { true } else { false } }
+        return (link?.progress ?? 0).part(0, 0.3)
+    }
+
+    /// 色や文字が変わる間だけ少し大きくし、どこが変わったかに気付けるようにする
+    private static func scale(of block: BlockDiagram.Block, width: CGFloat, events: [(event: BlockDiagram.Event, progress: Double, emphasis: Double)]) -> CGFloat {
+        let progress = events.last { item in
+            switch item.event {
+            case .mark(let ids, _): ids.contains(block.id)
+            case .text(let id, _, _): id == block.id
+            case .link, .together: false
+            }
+        }?.progress ?? 1
+        // 幅の広い四角は、割合のままだと大きく広がるため、広がる幅を抑える
+        return 1 + min(0.08, 4 / width) * sin(.pi * progress)
+    }
+
     private func frame(of block: BlockDiagram.Block, width: CGFloat) -> CGRect {
-        CGRect(x: block.x * width, y: block.y, width: block.width * width, height: BlockDiagram.blockHeight)
+        CGRect(x: block.x * width, y: block.y, width: block.width * width, height: block.height)
     }
 
     @ViewBuilder
-    private func blockView(_ block: BlockDiagram.Block, events: [(event: BlockDiagram.Event, progress: Double)]) -> some View {
+    private func blockView(_ block: BlockDiagram.Block, events: [(event: BlockDiagram.Event, progress: Double, emphasis: Double)]) -> some View {
         let text = diagram.text(of: block, after: events.map(\.event))
-        let mark = events.reduce((color: Color.clear, progress: 0.0)) { current, item in
-            if case .mark(let ids, let tone) = item.event, ids.contains(block.id) {
-                (tone.color, item.progress.part(0, 0.4))
-            } else {
-                current
-            }
+        let marks = events.compactMap { item in
+            if case .mark(let ids, let tone) = item.event, ids.contains(block.id) { (tone: tone, progress: item.progress) } else { nil }
         }
         if !text.isEmpty {
             switch block.style {
             case .box:
+                let color = MarkColor(marks).color
                 label(text)
                     .font(.system(size: 11.5, weight: .medium, design: .monospaced))
-                    .background(mark.color.opacity(0.28 * mark.progress), in: .rect(cornerRadius: 5))
+                    .background(color.opacity(0.28), in: .rect(cornerRadius: 5))
                     .background(Color.primary.opacity(0.07), in: .rect(cornerRadius: 5))
-                    .overlay { RoundedRectangle(cornerRadius: 5).strokeBorder(mark.color.opacity(mark.progress), lineWidth: 1.5) }
+                    .overlay { RoundedRectangle(cornerRadius: 5).strokeBorder(color, lineWidth: 1.5) }
             case .label:
                 label(text)
                     .font(.system(size: 11.5, weight: .semibold))
-                    .foregroundStyle(mark.progress > 0 ? AnyShapeStyle(mark.color) : AnyShapeStyle(.secondary))
+                    .foregroundStyle(marks.last.map { AnyShapeStyle($0.tone.color) } ?? AnyShapeStyle(.secondary))
+            case .note:
+                label(text)
+                    .font(.system(size: 11, weight: .medium))
+                    .noteBackground((marks.last?.tone ?? .note).color)
             }
         }
     }
 
     private func label(_ text: String) -> some View {
         Text(text)
-            .lineLimit(1)
+            .lineLimit(text.lineCount)
+            .multilineTextAlignment(.center)
             .minimumScaleFactor(0.8)
-            .padding(.horizontal, 4)
+            // 文字のない四角は、量を表す細い帯にも使う
+            .padding(.horizontal, text.isBlank ? 0 : 4)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
@@ -214,33 +306,54 @@ private struct BlockArrow: View {
     let start: CGPoint
     let end: CGPoint
     let color: Color
+    let label: String?
     let isBlocked: Bool
     let progress: Double
+    let emphasis: Double
+    /// その位置の後ろに敷いてある枠の色
+    let backdrops: (CGPoint) -> [Color]
 
     var body: some View {
-        let travel = progress.part(0, 0.75) * (isBlocked ? 0.55 : 1)
+        let color = color.opacity(emphasis)
+        let reach = isBlocked ? 0.55 : 1
+        let travel = progress * reach
         let tip = CGPoint(x: start.x + (end.x - start.x) * travel, y: start.y + (end.y - start.y) * travel)
         let length = max(hypot(end.x - start.x, end.y - start.y), 1)
-        let unit = CGVector(dx: (end.x - start.x) / length, dy: (end.y - start.y) / length)
+        let direction = CGVector(dx: (end.x - start.x) / length, dy: (end.y - start.y) / length)
         ZStack(alignment: .topLeading) {
             Path { path in
                 path.move(to: start)
                 path.addLine(to: tip)
             }
             .stroke(color, style: StrokeStyle(lineWidth: 2, dash: isBlocked ? [4, 3] : []))
-            if isBlocked, progress >= 0.75 {
+            if isBlocked, progress >= 1 {
                 Image(systemName: "xmark")
                     .font(.system(size: 13, weight: .heavy))
-                    .foregroundStyle(DiagramTone.failure.color)
+                    .foregroundStyle(DiagramTone.failure.color.opacity(emphasis))
                     .position(tip)
             } else {
-                Path { path in
-                    path.move(to: tip)
-                    path.addLine(to: CGPoint(x: tip.x - unit.dx * 7 - unit.dy * 4, y: tip.y - unit.dy * 7 + unit.dx * 4))
-                    path.addLine(to: CGPoint(x: tip.x - unit.dx * 7 + unit.dy * 4, y: tip.y - unit.dy * 7 - unit.dx * 4))
-                    path.closeSubpath()
-                }
-                .fill(color)
+                Path.arrowHead(at: tip, direction: direction, length: 7, halfWidth: 4, travel: length * travel).fill(color)
+            }
+            if let label {
+                // 横向きの矢印では線の上に、縦や斜めの矢印では線に重ねて置く。伸びている間に四角と重ならないよう、伸び終わったときの中央に置く
+                let isHorizontal = abs(end.x - start.x) > abs(end.y - start.y) * 2
+                let middle = isHorizontal ? 0.5 : reach / 2
+                let center = CGPoint(x: start.x + (end.x - start.x) * middle, y: start.y + (end.y - start.y) * middle)
+                Text(label)
+                    .font(.system(size: 11, weight: .medium))
+                    .multilineTextAlignment(.center)
+                    // 背景は薄くせず、下の線が文字に透けないようにする
+                    .foregroundStyle(.primary.opacity(emphasis))
+                    .padding(.horizontal, 3)
+                    .background {
+                        if !isHorizontal {
+                            Rectangle().fill(StageBackground())
+                            ForEach(Array(backdrops(center).enumerated()), id: \.offset) { _, color in color }
+                        }
+                    }
+                    .fixedSize()
+                    .opacity(progress.part(0.2, 0.5))
+                    .position(x: center.x, y: center.y - (isHorizontal ? (isBlocked ? 9 : 5) + 7 * CGFloat(label.lineCount) : 0))
             }
         }
     }

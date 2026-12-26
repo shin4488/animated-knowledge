@@ -46,9 +46,9 @@ enum AsyncJSScenes {
             ]),
         ],
         steps: [
-            .init(caption: "コードを動かすスレッドは1つです。応答を待つ間もスレッドを止めると、クリックに反応できません。", group: 0, until: 88, motion: 3),
-            .init(caption: "非同期処理では、通信を始めたら、応答を待たずに次へ進みます。空いた時間に、クリックの処理が動きます。", group: 1, until: 50, motion: 2),
-            .init(caption: "応答が届いたら、続きのコードを動かします。待つ時間は同じでも、その間に画面が止まりません。", group: 1, until: 88, motion: 2),
+            .init(caption: "コードを動かすスレッドは1つです。応答を待つ間もスレッドを止めると、クリックに反応できません。", group: 0, until: 88),
+            .init(caption: "非同期処理では、通信を始めたら、応答を待たずに次へ進みます。空いた時間に、クリックの処理が動きます。", group: 1, until: 50),
+            .init(caption: "応答が届いたら、続きのコードを動かします。待つ時間は同じでも、その間に画面が止まりません。", group: 1, until: 88),
         ],
         end: 90,
         axisLabel: "経過時間（模式図）"
@@ -166,9 +166,9 @@ enum AsyncJSScenes {
                 ], result: "反応まで約50ミリ秒"),
             ],
             steps: [
-                .init(caption: "1秒の計算を始めて、100ミリ秒後にボタンを押しました。計算が終わるまで、クリックの処理も画面の更新も動きません。", group: 0, until: 1060, motion: 3),
-                .init(caption: "awaitで細かく区切っても、変わりません。続きはマイクロタスクに入り、クリックなどのタスクより先に動くためです。", group: 1, until: 1060, motion: 3),
-                .init(caption: "setTimeoutで区切ると、続きもタスクになります。間に、クリックの処理と画面の更新が入ります。", group: 2, until: 1060, motion: 3),
+                .init(caption: "1秒の計算を始めて、100ミリ秒後にボタンを押しました。計算が終わるまで、クリックの処理も画面の更新も動きません。", group: 0, until: 1060),
+                .init(caption: "awaitで細かく区切っても、変わりません。続きはマイクロタスクに入り、クリックなどのタスクより先に動くためです。", group: 1, until: 1060),
+                .init(caption: "setTimeoutで区切ると、続きもタスクになります。間に、クリックの処理と画面の更新が入ります。", group: 2, until: 1060),
             ],
             end: 1070,
             axisLabel: "経過時間（Chromeで測った例）"
@@ -190,8 +190,8 @@ enum AsyncJSScenes {
             ], result: "軽い処理は約2ミリ秒"),
         ],
         steps: [
-            .init(caption: "パスワードのハッシュのような重い計算を、名前がSyncで終わる関数で行います。後から届いた軽いリクエストは、終わるまで待たされます。", group: 0, until: 232, motion: 3),
-            .init(caption: "同じ計算を非同期の関数で行うと、Node.jsが別のスレッドで計算します。その間に、軽いリクエストの応答を返せます。", group: 1, until: 232, motion: 3),
+            .init(caption: "パスワードのハッシュのような重い計算を、名前がSyncで終わる関数で行います。後から届いた軽いリクエストは、終わるまで待たされます。", group: 0, until: 232),
+            .init(caption: "同じ計算を非同期の関数で行うと、Node.jsが別のスレッドで計算します。その間に、軽いリクエストの応答を返せます。", group: 1, until: 232),
         ],
         end: 235,
         axisLabel: "経過時間（Node.jsで測った例）"
@@ -211,9 +211,9 @@ enum AsyncJSScenes {
             ], result: "300ミリ秒"),
         ],
         steps: [
-            .init(caption: "1つずつawaitすると、前の応答が届いてから、次のリクエストを送ります。かかる時間は合計になります。", group: 0, until: 600, motion: 3),
-            .init(caption: "3つとも先に送り、まとめて待つと、いちばん遅い応答の時間で済みます。結果は、渡した順に並びます。", group: 1, until: 300, motion: 2),
-            .init(caption: "まとめられるのは、互いの結果を使わない通信だけです。注文の番号で明細を取るときは、順にawaitします。", group: 1, until: 600, motion: 1),
+            .init(caption: "1つずつawaitすると、前の応答が届いてから、次のリクエストを送ります。かかる時間は合計になります。", group: 0, until: 600),
+            .init(caption: "3つとも先に送り、まとめて待つと、いちばん遅い応答の時間で済みます。結果は、渡した順に並びます。", group: 1, until: 300),
+            .init(caption: "まとめられるのは、互いの結果を使わない通信だけです。注文の番号で明細を取るときは、順にawaitします。", group: 1, until: 600),
         ],
         end: 610,
         axisLabel: "経過時間"
@@ -237,8 +237,8 @@ enum AsyncJSScenes {
                 ], result: "6件とも成功"),
             ],
             steps: [
-                .init(caption: "同時に2件まで受け付けるサーバーに、6件を一度に送りました。残りの4件は、429（リクエストが多すぎる）で断られます。", group: 0, until: 200, motion: 2),
-                .init(caption: "枠を2つ用意し、1件終わるたびに次を取り出します。同時に送る数は2を超えず、6件とも成功します。", group: 1, until: 450, motion: 4),
+                .init(caption: "同時に2件まで受け付けるサーバーに、6件を一度に送りました。残りの4件は、429（リクエストが多すぎる）で断られます。", group: 0, until: 200),
+                .init(caption: "枠を2つ用意し、1件終わるたびに次を取り出します。同時に送る数は2を超えず、6件とも成功します。", group: 1, until: 450),
             ],
             end: 460,
             axisLabel: "経過時間"
