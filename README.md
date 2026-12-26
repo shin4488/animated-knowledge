@@ -10,7 +10,7 @@
 
 | 項目 | 内容 |
 | --- | --- |
-| 開発環境 | Xcode 26 以降 |
+| 開発環境 | Xcode 26.6 以降 |
 | 対象 | iPhone、iOS 18 以降 |
 
 1. `AnimatedKnowledge.xcodeproj` を Xcode で開く。
