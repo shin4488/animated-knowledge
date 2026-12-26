@@ -7,69 +7,46 @@ permissions:
 env:
   IDS: SOFTWARE_ADMOB_APP_ID=ca-app-pub-3940256099942544~1458002511 SOFTWARE_ADMOB_BANNER_UNIT_ID=ca-app-pub-3940256099942544/2435281174 SOFTWARE_ADMOB_INTERSTITIAL_UNIT_ID=ca-app-pub-3940256099942544/4411468910
 jobs:
+  build:
+    runs-on: xcode-27
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - run: sw_vers; xcodebuild -version
+      - run: |
+          xcodebuild build -project AnimatedKnowledge.xcodeproj -scheme Software -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath build/dd CODE_SIGNING_ALLOWED=NO ARCHS=arm64 $IDS > app.log 2>&1 || { grep -E ' error: |BUILD FAILED' app.log | cut -c1-300 | head -30; exit 1; }
+          tar -C build/dd/Build/Products/Release-iphonesimulator -cf app.tar Software.app
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: {name: app, path: app.tar, retention-days: 1}
   ios18:
+    needs: build
     runs-on: macos-15
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: {persist-credentials: false}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: {name: app}
+      - run: tar -xf app.tar
       - run: sudo xcode-select -s /Applications/Xcode_26.3.app && sw_vers && swift --version && xcrun simctl list runtimes
-      - name: アプリと確認用テストのビルド
+      - name: 確認用テストのビルド
         run: |
-          xcodebuild build -project AnimatedKnowledge.xcodeproj -scheme Software -destination 'generic/platform=iOS Simulator' -derivedDataPath build/dd CODE_SIGNING_ALLOWED=NO ARCHS=arm64 SWIFT_OPTIMIZATION_LEVEL=-O $IDS > app.log 2>&1 || { grep -E 'error' app.log | head -30; exit 1; }
-          xcodebuild build-for-testing -project tmp-check/UICheck.xcodeproj -scheme UICheck -destination 'generic/platform=iOS Simulator' -derivedDataPath build/ui ARCHS=arm64 > ui.log 2>&1 || { grep -E 'error' ui.log | head -30; exit 1; }
+          xcodebuild build-for-testing -project tmp-check/UICheck.xcodeproj -scheme UICheck -destination 'generic/platform=iOS Simulator' -derivedDataPath build/ui ARCHS=arm64 > ui.log 2>&1 || { grep -E ' error: ' ui.log | head -30; exit 1; }
       - name: iOS 18.5 で動かす
         if: ${{ !cancelled() }}
         run: |
           mkdir -p out
           D=$(xcrun simctl list devices 'iOS 18.5' available | grep 'iPhone SE (3rd' | grep -oE '[0-9A-F-]{36}' | head -1)
           E=$(xcrun simctl list devices 'iOS 18.5' available | grep 'iPhone 16 (' | grep -oE '[0-9A-F-]{36}' | head -1)
-          for X in $D $E; do xcrun simctl boot $X; xcrun simctl bootstatus $X -b > /dev/null; xcrun simctl install $X build/dd/Build/Products/Debug-iphonesimulator/Software.app; done
+          for X in $D $E; do xcrun simctl boot $X; xcrun simctl bootstatus $X -b > /dev/null; xcrun simctl install $X Software.app; done
           export TEST_RUNNER_OUT=$PWD/out
           (xcodebuild test-without-building -project tmp-check/UICheck.xcodeproj -scheme UICheck -destination "id=$D" -derivedDataPath build/ui -only-testing:UICheck/OldTests/testTopicsA -only-testing:UICheck/OldTests/testScreens > out/log-se.txt 2>&1) &
           (xcodebuild test-without-building -project tmp-check/UICheck.xcodeproj -scheme UICheck -destination "id=$E" -derivedDataPath build/ui -only-testing:UICheck/OldTests/testTopicsB -only-testing:UICheck/OldTests/testPlayback > out/log-16.txt 2>&1) &
           wait
           grep -hE '^QA\||error:|Test Case.*(passed|failed)|TEST (EXECUTE )?(SUCCEEDED|FAILED)|Executed' out/log-*.txt
           ls ~/Library/Logs/DiagnosticReports | grep -i software || echo 'クラッシュの記録なし'
-      - name: macOS 15（iOS 18 と同じ世代）でのテスト
-        if: ${{ !cancelled() }}
-        run: |
-          swift test --package-path Packages/KnowledgeKit 2>&1 | tail -5
-          swift build --build-tests --package-path Packages/SoftwareContent 2>&1 | tail -2
-          time swift test --skip-build --parallel --package-path Packages/SoftwareContent 2>&1 | tail -40
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with: {name: ios18, path: out, retention-days: 1}
 
-  test:
-    strategy: {fail-fast: false, matrix: {os: [macos-26-intel, macos-26]}}
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 40
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: {persist-credentials: false}
-      - run: sysctl -n machdep.cpu.brand_string hw.ncpu
-      - run: time swift test --package-path Packages/KnowledgeKit
-      - run: time swift build --build-tests --package-path Packages/SoftwareContent
-      - run: time swift test --skip-build --parallel --package-path Packages/SoftwareContent
-      - name: アプリのビルド（arm64だけ）
-        run: time xcodebuild build -project AnimatedKnowledge.xcodeproj -scheme Software -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO ARCHS=arm64 -showBuildTimingSummary | tail -60
-
-  codeql:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - {os: macos-26-intel, arch: x86_64, extra: SWIFT_COMPILATION_MODE=wholemodule}
-          - {os: macos-26, arch: arm64, extra: ''}
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: {persist-credentials: false}
-      - run: xcodebuild -resolvePackageDependencies -project AnimatedKnowledge.xcodeproj -scheme Software
-      - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
-        with: {languages: swift, build-mode: manual}
-      - run: xcodebuild build -project AnimatedKnowledge.xcodeproj -scheme Software -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO ARCHS=${{ matrix.arch }} ${{ matrix.extra }}
-      - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
-        with: {upload: never}
