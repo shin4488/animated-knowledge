@@ -32,9 +32,9 @@ enum DNSScenes {
                 .text("question", "www.example.comのIPは？"), .mark(["question"], .request),
                 .link(from: "client", to: "resolver", .request),
             ]),
-            .init(caption: "ルートとcomはIPアドレスを持たず、次に聞く相手を答えます。", events: [
+            .init(caption: "ルート（最初に聞くサーバー）とcomは、IPアドレスを持たず、次に聞く相手を答えます。", events: [
                 .link(from: "resolver", to: "root", .request),
-                .text("rootAnswer", "① 次はcomに聞く"), .mark(["root", "rootAnswer"], .note),
+                .text("rootAnswer", "① 次はcom"), .mark(["root", "rootAnswer"], .note),
                 .link(from: "resolver", to: "com", .request),
                 .text("comAnswer", "② 次はexample.com"), .mark(["com", "comAnswer"], .note),
             ]),
@@ -59,7 +59,7 @@ enum DNSScenes {
             .init(id: "ipRole", text: "", x: 0.53, width: 0.47, y: 136, style: .label),
         ],
         steps: [
-            .init(caption: "自社が登録するのは、CDNのホスト名を指すCNAMEだけです。", events: [
+            .init(caption: "自社が登録するのは、CDNのホスト名を指すCNAMEだけです。CDNのホスト名は、契約すると割り当てられます。", events: [
                 .mark(["www", "wwwRole"], .request),
                 .link(from: "www", to: "cdn", .request),
                 .text("cname", "CNAME：自社が登録"), .mark(["cname"], .request),
@@ -82,24 +82,24 @@ enum DNSScenes {
         participants: ["端末", "リゾルバー\n答えを保存", "権威サーバー\n値を登録"],
         steps: [
             .init(caption: "TTLが300なら、リゾルバーは答えを300秒間保存します。", events: [
-                .message(from: 0, to: 1, "IPは？", tone: .request),
-                .message(from: 1, to: 2, "IPは？", tone: .request),
+                .message(from: 0, to: 1, "wwwのIPは？", tone: .request),
+                .message(from: 1, to: 2, "wwwのIPは？", tone: .request),
                 .message(from: 2, to: 1, "203.0.113.10", detail: "TTL 300", tone: .response),
                 .note(at: 1, "…113.10を300秒保存"),
                 .message(from: 1, to: 0, "203.0.113.10", tone: .response),
             ]),
             .init(caption: "登録を変えても、リゾルバーは保存した値を答えます。端末には、古いIPアドレスが届きます。", events: [
-                .marker("100秒後"),
+                .marker("保存から100秒後"),
                 .note(at: 2, "…113.20に変更"),
-                .message(from: 0, to: 1, "IPは？", tone: .request),
-                .note(at: 1, "保存は残り200秒"),
+                .message(from: 0, to: 1, "wwwのIPは？", tone: .request),
+                .note(at: 1, "キャッシュは残り200秒"),
                 .message(from: 1, to: 0, "203.0.113.10", detail: "古いIP", tone: .failure),
             ], startsNewPage: true),
             .init(caption: "期限が切れると、リゾルバーは権威サーバーに聞き直します。", events: [
-                .marker("300秒後"),
-                .note(at: 1, "期限切れ：保存を消す"),
-                .message(from: 0, to: 1, "IPは？", tone: .request),
-                .message(from: 1, to: 2, "IPは？", tone: .request),
+                .marker("保存から300秒後"),
+                .note(at: 1, "期限切れ：キャッシュを消す"),
+                .message(from: 0, to: 1, "wwwのIPは？", tone: .request),
+                .message(from: 1, to: 2, "wwwのIPは？", tone: .request),
                 .message(from: 2, to: 1, "203.0.113.20", tone: .response),
                 .message(from: 1, to: 0, "203.0.113.20", detail: "新しいIP", tone: .response),
             ], startsNewPage: true),
@@ -109,7 +109,7 @@ enum DNSScenes {
     private static let negativeCache = SequenceDiagram(
         participants: ["端末", "リゾルバー\n答えを保存", "権威サーバー\n値を登録"],
         steps: [
-            .init(caption: "登録する前のホスト名を開くと、「存在しない」という答えが保存されます。", events: [
+            .init(caption: "登録する前のapi.example.comを開くと、「存在しない」という答えが保存されます。", events: [
                 .note(at: 2, "apiは未登録", tone: .waiting),
                 .message(from: 0, to: 1, "apiのIPは？", tone: .request),
                 .message(from: 1, to: 2, "apiのIPは？", tone: .request),
@@ -121,11 +121,11 @@ enum DNSScenes {
                 .marker("登録した直後"),
                 .note(at: 2, "apiを登録", tone: .response),
                 .message(from: 0, to: 1, "apiのIPは？", tone: .request),
-                .note(at: 1, "保存した答えを使う"),
+                .note(at: 1, "キャッシュの答えを使う"),
                 .message(from: 1, to: 0, "存在しない", tone: .failure),
             ], startsNewPage: true),
             .init(caption: "保存の期限が切れると、登録したIPアドレスが返ります。", events: [
-                .marker("期限が切れた後"),
+                .marker("キャッシュの期限が切れた後"),
                 .message(from: 0, to: 1, "apiのIPは？", tone: .request),
                 .message(from: 1, to: 2, "apiのIPは？", tone: .request),
                 .message(from: 2, to: 1, "203.0.113.30", tone: .response),
@@ -156,7 +156,7 @@ enum DNSScenes {
             steps: [
                 .init(caption: "10分の時点で登録値を変えても、利用者は保存された答えを使い、古いサーバーに接続します。", group: 0, until: 30, motion: 1.8),
                 .init(caption: "移る時刻は、リゾルバーが答えを保存した時刻で変わります。それまで、新旧の両方にアクセスが来ます。", group: 0, until: 90, motion: 2.6),
-                .init(caption: "先にTTLを短くしておくと、全員がほぼ同時に移ります。", group: 1, until: 90, motion: 3),
+                .init(caption: "先にTTLを短くし、前のTTLの60分を待ってから変えると、全員がほぼ同時に移ります。", group: 1, until: 90, motion: 3),
             ],
             end: 90,
             axisLabel: "経過時間（全体で90分）"
@@ -172,16 +172,16 @@ enum DNSScenes {
                 .message(from: 2, to: 0, "203.0.113.20（正しい）", tone: .response),
             ]),
             .init(caption: "次に、いつも使うリゾルバーに聞きます。古い値なら、TTLの秒数だけ待ちます。", events: [
-                .note(at: 1, "② 保存が古い？"),
+                .note(at: 1, "② キャッシュが古い？"),
                 .message(from: 0, to: 1, "dig", tone: .request),
                 .message(from: 1, to: 0, "203.0.113.10", detail: "古い・TTL 1200", tone: .failure),
                 .note(at: 1, "1200秒待つ"),
             ]),
-            .init(caption: "digが正しいのにアプリだけ失敗するなら、端末を調べます。hostsファイルとOSのキャッシュは、digの結果に出ません。", events: [
+            .init(caption: "digは正しいのにアプリだけ失敗するなら、端末を調べます。digは、ふつうhostsファイルとOSのキャッシュを見ません。", events: [
                 .note(at: 0, "③ 端末だけ違う？"),
                 .message(from: 0, to: 1, "dig", tone: .request),
                 .message(from: 1, to: 0, "203.0.113.20", detail: "正しい", tone: .response),
-                .note(at: 0, "アプリは失敗：hosts・OSのキャッシュを見る", tone: .failure),
+                .note(at: 0, "アプリだけ失敗：hosts・OSのキャッシュを見る", tone: .failure),
             ], startsNewPage: true),
         ]
     )
