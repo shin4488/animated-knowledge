@@ -86,13 +86,13 @@ enum CookieScenes {
             steps: [
                 .init(caption: "shop.example.comが、Domainを書かずに発行しました。付くのは、同じホストだけです。ポートの違いと、httpかhttpsかは区別しません。", events: [
                     .text("cookie", "id=1; Path=/"), .mark(["cookie"], .request),
-                ] + results([true, true, true, false, false]), startsNewPage: true, secondsPerEvent: 0.3),
+                ] + results([true, true, true, false, false]), startsNewPage: true),
                 .init(caption: "Domain=example.comを書くと、example.comと、そのすべてのサブドメインに付きます。書くほうが、範囲は広がります。", events: [
                     .text("cookie", "id=1; Path=/; Domain=example.com"), .mark(["cookie"], .request),
-                ] + results([true, true, true, true, true]), startsNewPage: true, secondsPerEvent: 0.3),
+                ] + results([true, true, true, true, true]), startsNewPage: true),
                 .init(caption: "Secureを書くと、httpのURLには付きません。Domainは書かず、Secureを書くのが、最も狭い範囲です。", events: [
                     .text("cookie", "id=1; Path=/; Secure"), .mark(["cookie"], .request),
-                ] + results([true, true, false, false, false]), startsNewPage: true, secondsPerEvent: 0.3),
+                ] + results([true, true, false, false, false]), startsNewPage: true),
             ]
         )
     }()
@@ -129,10 +129,10 @@ enum CookieScenes {
                         + values.indices.map { .init(id: "cell\(row)-\($0)", text: " ", x: 0.44 + Double($0) * 0.19, width: 0.18, y: y) }
                 },
             steps: [
-                .init(caption: "別サイトのリンクから開くGETです。Strictだけが付かず、最初に開いたページでは、ログインしていない状態になります。", events: fill(0, [true, true, false]), secondsPerEvent: 0.35),
-                .init(caption: "別サイトのフォームから送るPOSTです。Laxも付きません。", events: fill(1, [true, false, false]), secondsPerEvent: 0.35),
-                .init(caption: "画像、埋め込み（iframe）、JavaScriptのfetchです。別サイトを開いたまま送る通信には、Noneだけが付きます。", events: fill(2, [true, false, false]), secondsPerEvent: 0.35),
-                .init(caption: "同じサイトからの通信には、どの値でも付きます。サブドメインのblog.example.comから送った場合も同じです。", events: fill(3, [true, true, true]), secondsPerEvent: 0.35),
+                .init(caption: "別サイトのリンクから開くGETです。Strictだけが付かず、最初に開いたページでは、ログインしていない状態になります。", events: fill(0, [true, true, false])),
+                .init(caption: "別サイトのフォームから送るPOSTです。Laxも付きません。", events: fill(1, [true, false, false])),
+                .init(caption: "画像、埋め込み（iframe）、JavaScriptのfetchです。別サイトを開いたまま送る通信には、Noneだけが付きます。", events: fill(2, [true, false, false])),
+                .init(caption: "同じサイトからの通信には、どの値でも付きます。サブドメインのblog.example.comから送った場合も同じです。", events: fill(3, [true, true, true])),
             ]
         )
     }()
@@ -201,13 +201,13 @@ enum CookieScenes {
                     .text("other", "session=x0x0"),
                     .text("otherNote", "Domain=example.com"),
                     .mark(["other"], .failure),
-                ], secondsPerEvent: 0.45),
+                ]),
                 .init(caption: "shopへのリクエストには、両方が付きます。届くのは名前と値だけなので、サーバーは、どちらが自分のCookieか区別できません。", events: [
                     .text("request", "Cookie: session=k3v9; session=x0x0"),
                     .mark(["request"], .failure),
                     .text("requestNote", "どちらが本物か、分からない"),
                     .mark(["requestNote"], .failure),
-                ], secondsPerEvent: 0.6),
+                ]),
                 .init(caption: "名前を__Host-で始めると、ブラウザは、Domainを付けたCookieを断ります。blogからは、同じ名前のCookieを作れません。", events: [
                     .link(from: "shop", to: "own", .response),
                     .text("own", "__Host-session"),
@@ -216,7 +216,7 @@ enum CookieScenes {
                     .link(from: "blog", to: "other", .failure, isBlocked: true),
                     .text("request", "Cookie: __Host-session=k3v9"),
                     .mark(["request"], .response),
-                ], startsNewPage: true, secondsPerEvent: 0.5),
+                ], startsNewPage: true),
             ]
         )
     )
@@ -240,9 +240,9 @@ enum CookieScenes {
                 ], result: "使っている間は切れない"),
             ],
             steps: [
-                .init(caption: "Cookieとセッションの期限は、どちらも30分です。操作のたびに、サーバー側のセッションは延びますが、Cookieの期限は延びません。", group: 0, until: 28, motion: 2.2),
-                .init(caption: "30分たつと、ブラウザがCookieを消します。セッションは残っているのに、使っている途中でログインが切れます。", group: 0, until: 60, motion: 2.2),
-                .init(caption: "セッションを延ばすときに、同じCookieをもう一度返すと、ブラウザ側の期限も延びます。", group: 1, until: 60, motion: 3),
+                .init(caption: "Cookieとセッションの期限は、どちらも30分です。操作のたびに、サーバー側のセッションは延びますが、Cookieの期限は延びません。", group: 0, until: 28),
+                .init(caption: "30分たつと、ブラウザがCookieを消します。セッションは残っているのに、使っている途中でログインが切れます。", group: 0, until: 60),
+                .init(caption: "セッションを延ばすときに、同じCookieをもう一度返すと、ブラウザ側の期限も延びます。", group: 1, until: 60),
             ],
             end: 60,
             axisLabel: "ログインしてからの分数（0〜60）"
@@ -271,17 +271,17 @@ enum CookieScenes {
                     order(domain: "（なし）", path: "/") + [
                         .mark(["order-name", "order-path"], .response), .mark(["order-domain"], .failure),
                         .text("result", "残る"), .mark(["result"], .failure),
-                    ], startsNewPage: true, secondsPerEvent: 0.6),
+                    ], startsNewPage: true),
                 .init(caption: "Pathが違っても、消えません。書かないと、/account/logoutで返した指示は、/accountのCookieへの指示になります。", events:
                     order(domain: "example.com", path: "/account") + [
                         .mark(["order-name", "order-domain"], .response), .mark(["order-path"], .failure),
                         .text("result", "残る"), .mark(["result"], .failure),
-                    ], startsNewPage: true, secondsPerEvent: 0.6),
+                    ], startsNewPage: true),
                 .init(caption: "名前、Domain、Pathの3つが発行したときと同じなら、消えます。", events:
                     order(domain: "example.com", path: "/") + [
                         .mark(["order-name", "order-domain", "order-path"], .response),
                         .text("result", "消える"), .mark(["result"], .response),
-                    ], startsNewPage: true, secondsPerEvent: 0.6),
+                    ], startsNewPage: true),
             ]
         )
     }()
@@ -348,10 +348,10 @@ enum CookieScenes {
                 ]
             },
             steps: [
-                .init(caption: "ログインの応答に、Set-Cookieがあるかを見ます。なければ、発行する処理か、途中のプロキシを調べます。", events: stop(at: 0), secondsPerEvent: 0.5),
-                .init(caption: "あるのに保存されていなければ、ブラウザが断っています。属性と大きさを見ます。", events: stop(at: 1), startsNewPage: true, secondsPerEvent: 0.5),
-                .init(caption: "保存されていても、次のリクエストに付かなければ、送り先とSameSiteを見ます。", events: stop(at: 2), startsNewPage: true, secondsPerEvent: 0.4),
-                .init(caption: "付いているのに401（未ログイン）になるなら、原因はサーバー側です。セッションの期限と保存場所を見ます。", events: stop(at: 3), startsNewPage: true, secondsPerEvent: 0.35),
+                .init(caption: "ログインの応答に、Set-Cookieがあるかを見ます。なければ、発行する処理か、途中のプロキシを調べます。", events: stop(at: 0)),
+                .init(caption: "あるのに保存されていなければ、ブラウザが断っています。属性と大きさを見ます。", events: stop(at: 1), startsNewPage: true),
+                .init(caption: "保存されていても、次のリクエストに付かなければ、送り先とSameSiteを見ます。", events: stop(at: 2), startsNewPage: true),
+                .init(caption: "付いているのに401（未ログイン）になるなら、原因はサーバー側です。セッションの期限と保存場所を見ます。", events: stop(at: 3), startsNewPage: true),
             ]
         )
     }()

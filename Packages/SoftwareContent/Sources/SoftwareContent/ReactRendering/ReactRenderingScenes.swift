@@ -78,7 +78,7 @@ enum ReactRenderingScenes {
                     .mark(["call"], .request),
                     .text("title-next", "今回の結果"),
                     .text("next0", "h1 カート"), .text("next1", "p 合計 1個"), .text("next2", "button 足す"),
-                ], secondsPerEvent: 0.5),
+                ]),
                 .init(caption: "前回の結果と比べ、違うところを探します。ここでは、合計の文字だけが違います。", events: [
                     .link(from: "prev0", to: "next0", .waiting),
                     .link(from: "prev1", to: "next1", .note),
@@ -116,13 +116,13 @@ enum ReactRenderingScenes {
                     .mark(["legend-called"], .request),
                     .mark(["app"], .request), .mark(["header"], .request), .mark(["cart"], .request),
                     .mark(["list"], .request), .mark(["row1"], .request), .mark(["row2"], .request), .mark(["total"], .request),
-                ], secondsPerEvent: 0.35),
+                ]),
                 .init(caption: "Cartのstateを、0個から1個に変えました。呼ばれるのは、Cartと、その下だけです。Appと、隣のHeaderは呼ばれません。", events: [
                     .text("cart", "Cart：1個"),
                     .mark(["legend-called"], .request),
                     .mark(["cart"], .request),
                     .mark(["list"], .request), .mark(["row1"], .request), .mark(["row2"], .request), .mark(["total"], .request),
-                ], startsNewPage: true, secondsPerEvent: 0.5),
+                ], startsNewPage: true),
                 .init(caption: "Itemに渡した商品名は、前回と同じです。それでも、親が呼ばれると、子も呼ばれます。", events: [
                     .link(from: "list", to: "row1", .request),
                     .link(from: "list", to: "row2", .request),
@@ -383,10 +383,10 @@ enum ReactRenderingScenes {
                 ], result: "文字が出るまで約20ミリ秒"),
             ],
             steps: [
-                .init(caption: "1行に1ミリ秒かかる一覧を、200行描く例です。「t」を打っても、一覧を描き終わるまで、入力欄に文字が出ません。", group: 0, until: 205, motion: 2),
-                .init(caption: "0.1秒後に打った「o」も待たされます。「to」と表示されたのは、最初に打ってから約400ミリ秒後でした。", group: 0, until: 440, motion: 2),
-                .init(caption: "useDeferredValueを使うと、先に入力欄だけを描きます。約20ミリ秒で文字が出て、一覧は、その後で描き始めます。", group: 1, until: 100, motion: 1.5),
-                .init(caption: "描いている途中で次の文字が入ると、途中までの一覧を捨てます。入力欄を先に描き、最新の文字で描き直します。", group: 1, until: 440, motion: 2),
+                .init(caption: "1行に1ミリ秒かかる一覧を、200行描く例です。「t」を打っても、一覧を描き終わるまで、入力欄に文字が出ません。", group: 0, until: 205),
+                .init(caption: "0.1秒後に打った「o」も待たされます。「to」と表示されたのは、最初に打ってから約400ミリ秒後でした。", group: 0, until: 440),
+                .init(caption: "useDeferredValueを使うと、先に入力欄だけを描きます。約20ミリ秒で文字が出て、一覧は、その後で描き始めます。", group: 1, until: 100),
+                .init(caption: "描いている途中で次の文字が入ると、途中までの一覧を捨てます。入力欄を先に描き、最新の文字で描き直します。", group: 1, until: 440),
             ],
             end: 445,
             axisLabel: "最初の文字を打ってからの時間"

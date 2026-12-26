@@ -1,3 +1,4 @@
+import KnowledgeCore
 import SwiftUI
 
 /// 図の色。同じ意味のものを、どの図でも同じ色で示す
@@ -15,9 +16,78 @@ enum DiagramTone {
     }
 }
 
+/// 四角と矢印の後ろに敷いてある枠。矢印に重ねる文字の背景を、枠の色に合わせるために使う
+struct DiagramBackdrop {
+    /// 左端の位置と幅。図の幅を 1 とする
+    var x: Double
+    var width: Double
+    var y: CGFloat
+    var height: CGFloat
+    var color: Color
+}
+
+extension EnvironmentValues {
+    @Entry var diagramBackdrops: [DiagramBackdrop] = []
+}
+
+extension View {
+    /// 近くの動きの意味や結果を書く、点線の吹き出しの背景
+    func noteBackground(_ color: Color, cornerRadius: CGFloat = 8) -> some View {
+        background(color.opacity(0.14), in: .rect(cornerRadius: cornerRadius))
+            .overlay { RoundedRectangle(cornerRadius: cornerRadius).strokeBorder(color.opacity(0.7), style: .init(lineWidth: 1, dash: [3, 2])) }
+    }
+}
+
+extension Path {
+    /// 矢じり。伸び始めは、出発するものに重ならないよう、進んだ距離 `travel` までの長さにする
+    static func arrowHead(at tip: CGPoint, direction: CGVector, length: CGFloat, halfWidth: CGFloat, travel: CGFloat) -> Path {
+        let length = min(length, travel)
+        return Path { path in
+            path.move(to: tip)
+            for side in [halfWidth, -halfWidth] {
+                path.addLine(to: CGPoint(
+                    x: tip.x - direction.dx * length - direction.dy * side, y: tip.y - direction.dy * length + direction.dx * side
+                ))
+            }
+            path.closeSubpath()
+        }
+    }
+}
+
+/// 付けた順に並べた色から決まる、今の色。付け直すときは、前の色から移る
+struct MarkColor {
+    var color = Color.clear
+    /// 色が付いている割合
+    var coverage = 0.0
+
+    init(_ marks: [(tone: DiagramTone, progress: Double)]) {
+        guard let last = marks.last else { return }
+        if let previous = marks.dropLast().last {
+            color = previous.tone.color.mix(with: last.tone.color, by: last.progress)
+            coverage = 1
+        } else {
+            color = last.tone.color.opacity(last.progress)
+            coverage = last.progress
+        }
+    }
+}
+
 extension Double {
     /// 全体の進み具合のうち、`start` から `end` までの間を 0〜1 に直す
     func part(_ start: Double, _ end: Double) -> Double {
         Swift.min(Swift.max((self - start) / (end - start), 0), 1)
     }
+
+    func part(_ range: ClosedRange<Double>) -> Double { part(range.lowerBound, range.upperBound) }
+}
+
+extension SceneMoment {
+    /// 今の段階の動きを見分けられるよう、過ぎた段階の動きを薄くする
+    func emphasis(of step: Int) -> Double { 1 - 0.55 * progress(of: step + 1).part(0, 0.08) }
+}
+
+extension String {
+    /// 文字のない四角を描くための空白だけの文字を含む
+    var isBlank: Bool { allSatisfy(\.isWhitespace) }
+    var lineCount: Int { components(separatedBy: "\n").count }
 }

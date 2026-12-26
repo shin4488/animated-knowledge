@@ -60,7 +60,7 @@ enum CSRFScenes {
                     .link(from: "condition2", to: "result", .failure),
                     .text("result", "攻撃が成立する"),
                     .mark(["result"], .failure),
-                ], secondsPerEvent: 0.6),
+                ]),
                 .init(caption: "どれか1つを崩せば防げます。主な対策は、送り元を確かめることです。ほかの2つは、漏れに備えて重ねます。", events: [
                     .text("defenseHead", "崩す方法"),
                     .mark(["condition0", "condition1", "condition2"], .failure),
@@ -72,7 +72,7 @@ enum CSRFScenes {
                 } + [
                     .text("result", "成立しない"),
                     .mark(["result"], .response),
-                ], startsNewPage: true, secondsPerEvent: 0.4),
+                ], startsNewPage: true),
             ]
         )
     }()
@@ -117,13 +117,13 @@ enum CSRFScenes {
             steps: [
                 .init(caption: "JSONを受け取るAPIに、別サイトから3つの形式で送ります。フォーム形式は届きますが、JSONとして読めず、エラーになります。", events: fill(0, [
                     ("届く", .note), ("エラー", .response), ("415", .response),
-                ]), secondsPerEvent: 0.35),
+                ])),
                 .init(caption: "ただの文字を示すtext/plainも、許可を確かめずに届きます。本文がJSONの形なら、型を見ないアプリは、そのまま処理します。", events: fill(1, [
                     ("届く", .note), ("処理する", .failure), ("415", .response),
-                ]), secondsPerEvent: 0.35),
+                ])),
                 .init(caption: "JSONの型を付けると、ブラウザが止めます。型を見て、JSON以外を415で断れば、どの形式でも処理されません。", events: fill(2, [
                     ("届かない", .response), ("ー", .waiting), ("ー", .waiting),
-                ]), secondsPerEvent: 0.35),
+                ])),
             ]
         )
     }()
@@ -145,7 +145,7 @@ enum CSRFScenes {
                     .mark(["request"], .failure),
                     .text("result", "退会する"),
                     .mark(["result", "shop"], .failure),
-                ], secondsPerEvent: 0.6),
+                ]),
                 .init(caption: "サブドメインは、同じサイトです。blogに入ったスクリプトがshopへ送ると、最も厳しいStrictでもCookieが付きます。", events: [
                     .mark(["blog"], .failure),
                     .link(from: "blog", to: "shop", .failure),
@@ -153,14 +153,14 @@ enum CSRFScenes {
                     .mark(["request"], .failure),
                     .text("result", "アドレスが変わる"),
                     .mark(["result", "shop"], .failure),
-                ], startsNewPage: true, secondsPerEvent: 0.6),
+                ], startsNewPage: true),
                 .init(caption: "SameSiteを書いていないCookieは、FirefoxとSafariでは、別サイトのPOSTに付きます。Chromeでも、保存から2分間は付きます。", events: [
                     .link(from: "other", to: "shop", .failure),
                     .text("request", "POST /email  書かないと付く"),
                     .mark(["request"], .failure),
                     .text("result", "アドレスが変わる"),
                     .mark(["result", "shop"], .failure),
-                ], startsNewPage: true, secondsPerEvent: 0.6),
+                ], startsNewPage: true),
             ]
         )
     )
@@ -210,9 +210,9 @@ enum CSRFScenes {
                 ]
             },
             steps: [
-                .init(caption: "ブラウザは、送り元との関係をSec-Fetch-Siteで伝えます。アプリの画面からの更新だけを受け付けます。", events: show(0, "受け付ける", .response), secondsPerEvent: 0.5),
-                .init(caption: "サブドメインと別サイトからの更新は、断ります。ページのJavaScriptからは、このヘッダーを書き換えられません。", events: show(1, "断る", .failure) + show(2, "断る", .failure), secondsPerEvent: 0.35),
-                .init(caption: "ヘッダーがなければ、Originを自分のオリジンと比べます。どちらもなければ、断ります。", events: show(3, "Originを見る", .note), secondsPerEvent: 0.5),
+                .init(caption: "ブラウザは、送り元との関係をSec-Fetch-Siteで伝えます。アプリの画面からの更新だけを受け付けます。", events: show(0, "受け付ける", .response)),
+                .init(caption: "サブドメインと別サイトからの更新は、断ります。ページのJavaScriptからは、このヘッダーを書き換えられません。", events: show(1, "断る", .failure) + show(2, "断る", .failure)),
+                .init(caption: "ヘッダーがなければ、Originを自分のオリジンと比べます。どちらもなければ、断ります。", events: show(3, "Originを見る", .note)),
             ]
         )
     }()
@@ -264,9 +264,9 @@ enum CSRFScenes {
                 ], result: "受け付ける"),
             ],
             steps: [
-                .init(caption: "タブAで、トークン9f2cの入ったフォームを開いています。その間に、タブBでログインし直すと、有効な値が71abに変わります。", group: 0, until: 32, motion: 2.4),
-                .init(caption: "タブAのフォームには、古い9f2cが残っています。送ると、本人の操作なのに403になります。", group: 0, until: 60, motion: 2),
-                .init(caption: "画面を開き直すと、新しい値が入り、受け付けられます。403の画面で、開き直すことを案内し、入力した内容を残します。", group: 1, until: 60, motion: 2.6),
+                .init(caption: "タブAで、トークン9f2cの入ったフォームを開いています。その間に、タブBでログインし直すと、有効な値が71abに変わります。", group: 0, until: 32),
+                .init(caption: "タブAのフォームには、古い9f2cが残っています。送ると、本人の操作なのに403になります。", group: 0, until: 60),
+                .init(caption: "画面を開き直すと、新しい値が入り、受け付けられます。403の画面で、開き直すことを案内し、入力した内容を残します。", group: 1, until: 60),
             ],
             end: 60,
             axisLabel: "時間"

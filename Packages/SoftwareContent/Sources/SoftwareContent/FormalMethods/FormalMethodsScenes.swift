@@ -115,13 +115,13 @@ enum FormalMethodsScenes {
                     .mark(["operation"], .note),
                     .text("holder", "A"), .mark(["holder"], .note),
                     .text("token", "1"), .mark(["token"], .note),
-                ], secondsPerEvent: 0.4),
+                ]),
                 .init(caption: "期限切れも、操作として書きます。続けて処理Bが取得して保存すると、保存済みの番号が2になります。", events: [
                     .mark(["holder", "token"], .request),
                     .text("operation", "期限切れ"), .text("holder", "なし"), .mark(["holder"], .note),
                     .text("operation", "Bが取得"), .text("holder", "B"), .text("token", "2"), .mark(["token"], .note),
                     .text("operation", "Bが保存"), .text("stored", "2"), .mark(["stored"], .note),
-                ], secondsPerEvent: 0.4),
+                ]),
                 .init(caption: "性質は、どの操作の後でも守りたいことです。新しい結果を古い結果で上書きしないことを、番号の大小で表します。", events: [
                     .text("propertyHead", "性質"),
                     .text("property", "保存済みの番号は、小さくならない"),
@@ -156,7 +156,7 @@ enum FormalMethodsScenes {
                 .init(caption: "証明では、処理の数ではなく、操作を1つずつ見ます。取得と期限切れは、保存済みの番号を変えません。", events: [
                     .text("value0", rows[0].1), .text("check0", "減らない"), .mark(["value0", "check0"], .response),
                     .text("value1", rows[1].1), .text("check1", "減らない"), .mark(["value1", "check1"], .response),
-                ], secondsPerEvent: 0.5),
+                ]),
                 .init(caption: "保存は、記録以上の番号だけを受け付けます。そのため、保存でも番号は小さくなりません。", events: [
                     .text("value2", rows[2].1), .text("check2", "減らない"), .mark(["value2", "check2"], .response),
                 ]),
@@ -193,7 +193,7 @@ enum FormalMethodsScenes {
             },
             steps: [
                 .init(caption: "処理が2つ、ロックの取得が3回までなら、状態は81です。ツールは一瞬で調べ終わります。", events: events(0 ..< 1)),
-                .init(caption: "処理と回数を1つずつ増やすと、状態は8倍から10倍に増えていきます。", events: events(1 ..< 4), secondsPerEvent: 0.35),
+                .init(caption: "処理と回数を1つずつ増やすと、状態は8倍から10倍に増えていきます。", events: events(1 ..< 4)),
                 .init(caption: "そのため、小さい範囲から始めます。2つの処理だけでも、この記事の上書きの誤りは見つかりました。", events: [
                     .mark(["name0", "bar0", "count0"], .response),
                 ]),
@@ -227,8 +227,8 @@ enum FormalMethodsScenes {
                 } + [.init(id: result(row), text: "", x: 0.76, width: 0.24, y: y, style: .label)]
             },
             steps: [
-                .init(caption: "値0のカウンターに、AとBが1ずつ足します。それぞれ、今の値を読み、1を足して書きます。片方が終わってからもう片方が動けば、2になります。", events: run(0) + run(1), secondsPerEvent: 0.35),
-                .init(caption: "読んでから書くまでの間に、もう片方が読むと、どちらも0を読んで1を書きます。4つの操作でも順序は6通りあり、4通りで結果が誤ります。", events: (2 ..< 6).flatMap(run), secondsPerEvent: 0.25),
+                .init(caption: "値0のカウンターに、AとBが1ずつ足します。それぞれ、今の値を読み、1を足して書きます。片方が終わってからもう片方が動けば、2になります。", events: run(0) + run(1)),
+                .init(caption: "読んでから書くまでの間に、もう片方が読むと、どちらも0を読んで1を書きます。4つの操作でも順序は6通りあり、4通りで結果が誤ります。", events: (2 ..< 6).flatMap(run)),
                 .init(caption: "順番に呼び出すだけのテストは、上の2通りしか試しません。操作や処理の数が増えると、順序の数は急に増えます。", events: [
                     .mark((0 ..< 2).flatMap { row in (0 ..< 4).map { cell(row, $0) } }, .request),
                     .text("head", "テストで試した順序は、上の2行だけ"),
@@ -368,7 +368,7 @@ enum FormalMethodsScenes {
                 .mark(["done"], .response),
                 .text("result", "必ず終わる"),
                 .mark(["result"], .response),
-            ], startsNewPage: true, secondsPerEvent: 0.4),
+            ], startsNewPage: true),
         ]
     )
 }

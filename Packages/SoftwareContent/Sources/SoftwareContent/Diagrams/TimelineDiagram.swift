@@ -5,7 +5,8 @@ import SwiftUI
 /// 処理にかかる時間を、横軸を時間にした帯で比べる図
 struct TimelineDiagram {
     struct Segment {
-        enum Style { case bar, waiting, lost }
+        /// `text` は、帯を描かずに、空いている時間の意味だけを書く
+        enum Style { case bar, waiting, lost, text }
         var start: Double
         var end: Double
         var label = ""
@@ -30,7 +31,6 @@ struct TimelineDiagram {
         /// 描き進めるグループと時刻
         var group: Int
         var until: Double
-        var motion: TimeInterval
     }
 
     var groups: [Group]
@@ -50,7 +50,16 @@ struct TimelineDiagram {
             id: id,
             height: CGFloat(groups.count) * (Self.titleHeight + Self.groupSpacing)
                 + CGFloat(lanes) * Self.laneHeight + Self.axisHeight,
-            steps: steps.map { SceneStep($0.caption, motion: $0.motion) },
+            steps: steps.indices.map { index in
+                // 同時に描き終わる帯は、まとめて見られる
+                let ends = Set(segments(at: index, reaching: \.end).map(\.end))
+                let group = groups[steps[index].group]
+                let isFirst = !steps[..<index].contains { $0.group == steps[index].group }
+                return SceneStep(
+                    steps[index].caption, opening: isFirst ? [group.title] + group.lanes.map(\.name) : [],
+                    motion: max(Double(ends.count) * 1.5, 3), text: texts(at: index, ends: ends).joined(separator: "、")
+                )
+            },
             captionPositions: steps.map { step in
                 step.group == groups.count - 1 ? .infinity : groups[...step.group].reduce(-Self.groupSpacing) {
                     $0 + Self.titleHeight + CGFloat($1.lanes.count) * Self.laneHeight + Self.groupSpacing
@@ -59,6 +68,19 @@ struct TimelineDiagram {
         ) { moment in
             TimelineDiagramView(diagram: self, moment: moment)
         }
+    }
+
+    /// 段階の中で、帯のうち `time` の時刻まで描き進む帯
+    private func segments(at step: Int, reaching time: (Segment) -> Double) -> [Segment] {
+        let start = steps[..<step].filter { $0.group == steps[step].group }.map(\.until).max() ?? 0
+        return groups[steps[step].group].lanes.flatMap(\.segments).filter { start < time($0) && time($0) <= steps[step].until }
+    }
+
+    /// 段階の中で読めるようになる文字。帯の文字は、半分まで描いた段階で読めるものとする
+    private func texts(at step: Int, ends: Set<Double>) -> [String] {
+        let group = groups[steps[step].group]
+        let result = group.lanes.flatMap(\.segments).map(\.end).max().flatMap { ends.contains($0) ? group.result : nil }
+        return (segments(at: step, reaching: { ($0.start + $0.end) / 2 }).map(\.label) + [result ?? ""]).filter { !$0.isEmpty }
     }
 
     /// 現時点でそのグループをどこまで描くかを表す時刻
@@ -133,8 +155,19 @@ private struct TimelineDiagramView: View {
                 let segment = lane.segments[index]
                 let visible = min(playhead, segment.end) - segment.start
                 if visible > 0 {
-                    segmentView(segment, isComplete: playhead >= segment.end)
+                    let fullWidth = max((segment.end - segment.start) * scale - 1, 1)
+                    let textWidth = segment.label.estimatedWidth
+                    let padding = min(max((fullWidth - textWidth) / 2, 1), 4)
+                    let labelWidth = min(textWidth + padding * 2, fullWidth)
+                    segmentView(segment)
                         .frame(width: max(visible * scale - 1, 1), height: TimelineDiagram.laneHeight - 4)
+                        // 文字は動かないよう帯の始まりに寄せ、帯が文字の幅まで伸びたら出す。長い帯の意味を、途中でも読めるようにする
+                        .overlay(alignment: .leading) {
+                            segmentLabel(segment)
+                                .padding(.horizontal, padding)
+                                .frame(width: labelWidth, alignment: .leading)
+                                .opacity(visible * scale >= labelWidth ? 1 : 0)
+                        }
                         .offset(x: segment.start * scale)
                 }
             }
@@ -142,13 +175,21 @@ private struct TimelineDiagramView: View {
                 Rectangle()
                     .fill(Color.primary.opacity(0.5))
                     .frame(width: 1, height: TimelineDiagram.laneHeight)
-                    // 図の枠の外は切り取られるため、右端に着いたときも枠の中に置く
+                    // 右端に着いたときも、帯の範囲に収める
                     .offset(x: min(playhead * scale, width - 1))
             }
         }
     }
 
-    private func segmentView(_ segment: TimelineDiagram.Segment, isComplete: Bool) -> some View {
+    private func segmentLabel(_ segment: TimelineDiagram.Segment) -> some View {
+        Text(segment.label)
+            .font(.system(size: 10.5, weight: .medium))
+            .foregroundStyle(segment.style == .text ? segment.color : .primary)
+            .lineLimit(1)
+            .minimumScaleFactor(0.65)
+    }
+
+    private func segmentView(_ segment: TimelineDiagram.Segment) -> some View {
         ZStack {
             switch segment.style {
             case .bar:
@@ -162,16 +203,14 @@ private struct TimelineDiagramView: View {
                 Image(systemName: "xmark")
                     .font(.system(size: 11, weight: .heavy))
                     .foregroundStyle(DiagramTone.failure.color)
+            case .text: EmptyView()
             }
         }
-        // 文字の幅が帯の位置に影響しないよう、重ねて表示する
-        .overlay {
-            Text(segment.label)
-                .font(.system(size: 10.5, weight: .medium))
-                .lineLimit(1)
-                .minimumScaleFactor(0.65)
-                .padding(.horizontal, 1)
-                .opacity(isComplete ? 1 : 0)
-        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
+}
+
+private extension String {
+    /// 帯の文字の幅の目安。全角と半角で分ける
+    var estimatedWidth: CGFloat { reduce(0) { $0 + ($1.isASCII ? 6.5 : 10.6) } }
 }

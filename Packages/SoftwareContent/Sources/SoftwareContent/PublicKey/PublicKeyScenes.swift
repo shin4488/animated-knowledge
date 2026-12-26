@@ -60,7 +60,7 @@ enum PublicKeyScenes {
                 .text("privateWork", "復号する"),
                 .text("result", "持ち主だけが読める"),
                 .mark(["result"], .response),
-            ], secondsPerEvent: 0.6),
+            ]),
             .init(caption: "署名には、作る人の秘密鍵を使います。だれでも公開鍵で検証でき、持ち主が作ったものだと分かります。", events: [
                 .text("title", "電子署名：作った人を確かめる"),
                 .mark(["private"], .note),
@@ -70,7 +70,7 @@ enum PublicKeyScenes {
                 .text("publicWork", "検証する"),
                 .text("result", "持ち主が作ったと分かる"),
                 .mark(["result"], .response),
-            ], startsNewPage: true, secondsPerEvent: 0.6),
+            ], startsNewPage: true),
             .init(caption: "隠すつもりで秘密鍵を使うと、公開鍵を持つ全員が元に戻せます。署名にも、内容を隠す働きはありません。", events: [
                 .text("title", "取り違え：秘密鍵で隠そうとする"),
                 .mark(["private"], .failure),
@@ -80,7 +80,7 @@ enum PublicKeyScenes {
                 .text("publicWork", "元に戻る"),
                 .text("result", "だれでも読める"),
                 .mark(["result"], .failure),
-            ], startsNewPage: true, secondsPerEvent: 0.6),
+            ], startsNewPage: true),
         ]
     )
 
@@ -113,7 +113,7 @@ enum PublicKeyScenes {
                 .link(from: "key", to: "sealedKey", .request),
                 .text("sealedKey", "鍵の暗号文 256B"),
                 .mark(["sealedKey"], .request),
-            ], startsNewPage: true, secondsPerEvent: 0.5),
+            ], startsNewPage: true),
             .init(caption: "受け取った人は、秘密鍵で共通鍵を取り出し、その共通鍵でファイルを元に戻します。", events: [
                 .text("sourceHead", "受け取ったもの"),
                 .text("targetHead", "元に戻したもの"),
@@ -127,7 +127,7 @@ enum PublicKeyScenes {
                 .link(from: "file", to: "sealedFile", .response),
                 .text("sealedFile", "ファイル 5MB"),
                 .mark(["sealedFile"], .response),
-            ], startsNewPage: true, secondsPerEvent: 0.5),
+            ], startsNewPage: true),
         ]
     )
 
@@ -157,7 +157,7 @@ enum PublicKeyScenes {
                 .text("rightReceived", "届いた数 8"),
                 .link(from: "rightSent", to: "leftReceived", .request),
                 .text("leftReceived", "届いた数 19"),
-            ], secondsPerEvent: 0.55),
+            ]),
             .init(caption: "届いた数を、自分の秘密の数だけ掛け合わせます。19の6乗も、8の15乗も、23で割った余りは2になります。", events: [
                 .mark(["leftSecret", "leftReceived"], .note),
                 .text("leftShared", "共通の値 2"),
@@ -165,11 +165,11 @@ enum PublicKeyScenes {
                 .mark(["rightSecret", "rightReceived"], .note),
                 .text("rightShared", "共通の値 2"),
                 .mark(["rightShared"], .response),
-            ], secondsPerEvent: 0.6),
+            ]),
             .init(caption: "通信の途中で見えるのは、23、5、8、19だけです。実際の大きさの数では、今のコンピューターで秘密の数を求められません。", events: [
                 .mark(["leftSecret", "rightSecret", "leftShared", "rightShared"], .response),
                 .mark(["public", "leftSent", "rightSent", "leftReceived", "rightReceived"], .failure),
-            ], secondsPerEvent: 1),
+            ]),
         ]
     )
 
@@ -324,9 +324,9 @@ enum PublicKeyScenes {
             ], result: "それまでに替える"),
         ],
         steps: [
-            .init(caption: "暗号化された通信を、今は読めなくても、記録しておくことはできます。", group: 0, until: 1.6, motion: 1),
-            .init(caption: "将来、記録した鍵交換を解読できるようになると、過去の内容も読まれます。長く秘密にする通信ほど、早い移行が必要です。", group: 0, until: 10, motion: 3),
-            .init(caption: "ログインの署名は、その場の検証で役目が終わります。偽造できるようになる前に、方式を替えれば間に合います。", group: 1, until: 10, motion: 3),
+            .init(caption: "暗号化された通信を、今は読めなくても、記録しておくことはできます。", group: 0, until: 1.6),
+            .init(caption: "将来、記録した鍵交換を解読できるようになると、過去の内容も読まれます。長く秘密にする通信ほど、早い移行が必要です。", group: 0, until: 10),
+            .init(caption: "ログインの署名は、その場の検証で役目が終わります。偽造できるようになる前に、方式を替えれば間に合います。", group: 1, until: 10),
         ],
         end: 10,
         axisLabel: "年（解読できる時期は、仮の値）"

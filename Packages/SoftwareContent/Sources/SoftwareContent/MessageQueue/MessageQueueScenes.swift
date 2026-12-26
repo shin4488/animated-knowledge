@@ -43,8 +43,8 @@ enum MessageQueueScenes {
                 ], result: "応答まで 0.12秒"),
             ],
             steps: [
-                .init(caption: "注文を受けた後、確認のメールと請求書のPDFまで作ってから応答します。利用者は、すべて終わるまで待ちます。", group: 0, until: 1_220, motion: 2.5),
-                .init(caption: "アプリは、注文の保存と、依頼をキューに入れるところまでで応答します。残りは、ワーカーが後で実行します。", group: 1, until: 1_220, motion: 2.5),
+                .init(caption: "注文を受けた後、確認のメールと請求書のPDFまで作ってから応答します。利用者は、すべて終わるまで待ちます。", group: 0, until: 1_220),
+                .init(caption: "アプリは、注文の保存と、依頼をキューに入れるところまでで応答します。残りは、ワーカーが後で実行します。", group: 1, until: 1_220),
             ],
             end: 1_250,
             axisLabel: "経過時間（例）"
@@ -131,9 +131,9 @@ enum MessageQueueScenes {
                 ], result: "1回だけ実行"),
             ],
             steps: [
-                .init(caption: "受け取ったメッセージは、30秒の間、ほかのワーカーから見えません。ワーカーAの処理は、まだ終わっていません。", group: 0, until: 30, motion: 1.5),
-                .init(caption: "30秒が過ぎると、キューは「止まった」とみなし、ワーカーBにも渡します。同じ処理が、2つ同時に動きます。", group: 0, until: 76, motion: 2),
-                .init(caption: "時間のかかる処理では、終わるまで、隠す時間を延長し続けます。ワーカーが本当に止まれば延長も止まり、ほかに渡ります。", group: 1, until: 53, motion: 2.2),
+                .init(caption: "受け取ったメッセージは、30秒の間、ほかのワーカーから見えません。ワーカーAの処理は、まだ終わっていません。", group: 0, until: 30),
+                .init(caption: "30秒が過ぎると、キューは「止まった」とみなし、ワーカーBにも渡します。同じ処理が、2つ同時に動きます。", group: 0, until: 76),
+                .init(caption: "時間のかかる処理では、終わるまで、隠す時間を延長し続けます。ワーカーが本当に止まれば延長も止まり、ほかに渡ります。", group: 1, until: 53),
             ],
             end: 80,
             axisLabel: "受け取ってからの時間（0〜80秒）"
@@ -149,7 +149,7 @@ enum MessageQueueScenes {
                 .message(from: 0, to: 1, "注文1001", detail: "2回目", tone: .request),
                 .message(from: 1, to: 2, "+100", tone: .failure),
                 .note(at: 2, "200ポイント", tone: .failure),
-            ], secondsPerEvent: 0.7),
+            ]),
             .init(caption: "ポイントを足すときに、依頼のIDも記録します。2つの更新は、1つのトランザクションで、まとめて確定します。", events: [
                 .message(from: 0, to: 1, "注文1001", tone: .request),
                 .message(from: 1, to: 2, "IDを記録", tone: .note),
@@ -199,7 +199,7 @@ enum MessageQueueScenes {
                 .link(from: "n1", to: "c", .request), .link(from: "c", to: "t1", .request), .text("t1", "支払い済み"), .mark(["t1"], .request),
                 .link(from: "n3", to: "d", .request), .link(from: "d", to: "t2", .request),
                 .link(from: "n2", to: "c", .response), .text("t1", "発送済み"), .mark(["t1"], .response),
-            ], secondsPerEvent: 0.5),
+            ]),
         ]
     )
 
@@ -221,18 +221,18 @@ enum MessageQueueScenes {
                     .link(from: "bad", to: "worker", .failure), .mark(["bad", "worker"], .failure),
                     .text("count", "失敗 1回"), .text("count", "失敗 2回"), .text("count", "失敗 3回…"), .mark(["count"], .failure),
                     .mark(["next1", "next2"], .waiting),
-                ], secondsPerEvent: 0.4),
+                ]),
                 .init(caption: "通信の失敗など、待てば直るものもあります。再試行の間隔を1秒、2秒、4秒と延ばすと、その間に直って成功することがあります。", events: [
                     .text("bad", "注文1001"), .link(from: "bad", to: "worker", .request), .mark(["bad", "worker"], .note),
                     .text("count", "1秒後に再試行"), .text("count", "2秒後に再試行"), .text("count", "4秒後に再試行"), .mark(["count"], .note),
                     .link(from: "worker", to: "done", .response), .mark(["bad", "worker", "done"], .response),
-                ], startsNewPage: true, secondsPerEvent: 0.4),
+                ], startsNewPage: true),
                 .init(caption: "決めた回数だけ失敗したら、別のキューに移します。後ろの依頼が進み、移したものは、原因を調べて直した後に戻せます。", events: [
                     .link(from: "bad", to: "worker", .failure), .mark(["bad"], .failure), .text("count", "3回失敗"), .mark(["count"], .failure),
                     .link(from: "worker", to: "dead", .note), .text("deadNote", "人が調べる"), .mark(["dead", "deadNote"], .note),
                     .link(from: "next1", to: "worker", .request), .link(from: "next2", to: "worker", .request),
                     .link(from: "worker", to: "done", .response), .mark(["next1", "next2", "done"], .response),
-                ], startsNewPage: true, secondsPerEvent: 0.35),
+                ], startsNewPage: true),
             ]
         )
     }()
@@ -287,7 +287,7 @@ enum MessageQueueScenes {
                 .message(from: 1, to: 2, "送信予定", detail: "2回目", tone: .request),
                 .message(from: 2, to: 3, "依頼", tone: .request),
                 .note(at: 3, "同じ依頼が2件"),
-            ], startsNewPage: true, secondsPerEvent: 0.7),
+            ], startsNewPage: true),
         ]
     )
 
@@ -317,7 +317,7 @@ enum MessageQueueScenes {
                     .link(from: "a", to: "job0", .request), .mark(["a", "job0"], .request), .text("run0", "9:05"), .mark(["run0"], .note),
                     .link(from: "b", to: "run1", .response), .mark(["b", "job1"], .response), .text("run1", "9:05"), .mark(["run1"], .note),
                     .text("note", "別々の行を、同時に処理する"), .mark(["note"], .response),
-                ], startsNewPage: true, secondsPerEvent: 0.4),
+                ], startsNewPage: true),
                 .init(caption: "Aが途中で止まっても、行1は残ります。9:05を過ぎると、別のワーカーが取り直せます。", events: [
                     .text("a", "停止"), .mark(["a"], .failure),
                     .mark(["job0", "run0"], .failure),

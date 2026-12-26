@@ -33,8 +33,8 @@ enum CDNScenes {
             ], result: "28ミリ秒"),
         ],
         steps: [
-            .init(caption: "日本から、米国東部のサーバーに接続しました。1往復に約180ミリ秒かかり、接続、暗号化の準備、応答で3往復します。", group: 0, until: 580, motion: 3),
-            .init(caption: "近くの拠点に保存した応答なら、1往復は約5ミリ秒です。同じ3往復でも、28ミリ秒で終わります。", group: 1, until: 28, motion: 1.2),
+            .init(caption: "日本から、米国東部のサーバーに接続しました。1往復に約180ミリ秒かかり、接続、暗号化の準備、応答で3往復します。", group: 0, until: 580),
+            .init(caption: "近くの拠点に保存した応答なら、1往復は約5ミリ秒です。同じ3往復でも、28ミリ秒で終わります。", group: 1, until: 28),
         ],
         end: 600,
         axisLabel: "接続を始めてからの時間"
@@ -53,7 +53,7 @@ enum CDNScenes {
                 .init(caption: "60秒の間に、各地から同じページへ合計1,000件のリクエストが来る例です。CDNがなければ、すべてがオリジンに届きます。", events:
                     places.indices.map { .link(from: "u\($0)", to: "origin", .request) } + [
                         .mark(["origin"], .failure), .text("result", "オリジンに届くのは1,000件"), .mark(["result"], .failure),
-                    ], secondsPerEvent: 0.5),
+                    ]),
                 .init(caption: "CDNは、拠点ごとに最初の1件だけを取り寄せて保存し、残りは保存した応答を返します。オリジンに届くのは、3件です。", events:
                     places.indices.map { .text("e\($0)", "拠点") }
                     + places.indices.map { .link(from: "u\($0)", to: "e\($0)", .request) }
@@ -61,7 +61,7 @@ enum CDNScenes {
                     + [
                         .mark(places.indices.map { "e\($0)" }, .response),
                         .text("result", "オリジンに届くのは3件"), .mark(["result"], .response),
-                    ], startsNewPage: true, secondsPerEvent: 0.45),
+                    ], startsNewPage: true),
             ]
         )
     }()
@@ -138,13 +138,13 @@ enum CDNScenes {
             },
             steps: [
                 .init(caption: "max-age だけを書くと、CDNもブラウザも、同じ60秒の間そのまま使います。", events:
-                    events(0, cdn: ("60秒", .response), browser: ("60秒", .response)), secondsPerEvent: 0.4),
+                    events(0, cdn: ("60秒", .response), browser: ("60秒", .response))),
                 .init(caption: "s-maxage は、CDNなどの共有のキャッシュだけに効きます。CDNは300秒使い、ブラウザは毎回CDNに確認します。", events:
-                    events(1, cdn: ("300秒", .response), browser: ("毎回確認", .note)), secondsPerEvent: 0.4),
+                    events(1, cdn: ("300秒", .response), browser: ("毎回確認", .note))),
                 .init(caption: "private を付けると、CDNは保存しません。保存できるのは、その利用者のブラウザだけです。", events:
-                    events(2, cdn: ("保存しない", .waiting), browser: ("保存できる", .response)), secondsPerEvent: 0.4),
+                    events(2, cdn: ("保存しない", .waiting), browser: ("保存できる", .response))),
                 .init(caption: "no-store は、CDNにもブラウザにも保存させません。", events:
-                    events(3, cdn: ("保存しない", .waiting), browser: ("保存しない", .waiting)), secondsPerEvent: 0.4),
+                    events(3, cdn: ("保存しない", .waiting), browser: ("保存しない", .waiting))),
             ]
         )
     }()
@@ -162,8 +162,7 @@ enum CDNScenes {
                         .text("r\(index)", results[index].0), .mark(["r\(index)"], results[index].1),
                     ]
                 } + [.text("note", note), .mark(["note"], tone)],
-                startsNewPage: true,
-                secondsPerEvent: 0.3
+                startsNewPage: true
             )
         }
         return BlockDiagram(
@@ -209,7 +208,7 @@ enum CDNScenes {
                 .message(from: 3, to: 2, "Aの注文", tone: .response),
                 .note(at: 2, "保存する"),
                 .message(from: 2, to: 0, "Aの注文", tone: .response),
-            ], secondsPerEvent: 0.7),
+            ]),
             .init(caption: "利用者BのCookieは違いますが、キーは同じ /orders です。拠点は、保存してあるAの注文をBに返します。", events: [
                 .message(from: 1, to: 2, "/orders", detail: "Cookie: B", tone: .request),
                 .message(from: 2, to: 1, "Aの注文", tone: .failure),
@@ -221,7 +220,7 @@ enum CDNScenes {
                 .message(from: 2, to: 3, "/orders", tone: .request),
                 .message(from: 3, to: 2, "Bの注文", detail: "no-store", tone: .response),
                 .message(from: 2, to: 1, "Bの注文", tone: .response),
-            ], startsNewPage: true, secondsPerEvent: 0.7),
+            ], startsNewPage: true),
         ]
     )
 
@@ -247,9 +246,9 @@ enum CDNScenes {
                 ], result: "すぐに変わる"),
             ],
             steps: [
-                .init(caption: "保存されてから10分後に、オリジンの内容を更新し、CDNからも削除しました。拠点は、新しい内容を取り寄せます。", group: 0, until: 20, motion: 1.6),
-                .init(caption: "ブラウザに保存された分は、CDNから削除しても消えません。max-age の60分が過ぎるまで、古い内容が表示されます。", group: 0, until: 70, motion: 2.4),
-                .init(caption: "CDNだけに s-maxage で長く保存させ、ブラウザには毎回確認させます。CDNから削除すれば、すぐに新しい内容になります。", group: 1, until: 70, motion: 3),
+                .init(caption: "保存されてから10分後に、オリジンの内容を更新し、CDNからも削除しました。拠点は、新しい内容を取り寄せます。", group: 0, until: 20),
+                .init(caption: "ブラウザに保存された分は、CDNから削除しても消えません。max-age の60分が過ぎるまで、古い内容が表示されます。", group: 0, until: 70),
+                .init(caption: "CDNだけに s-maxage で長く保存させ、ブラウザには毎回確認させます。CDNから削除すれば、すぐに新しい内容になります。", group: 1, until: 70),
             ],
             end: 70,
             axisLabel: "保存してからの時間（0〜70分）"
@@ -295,9 +294,9 @@ enum CDNScenes {
                 ], result: "1ミリ秒で返る"),
             ],
             steps: [
-                .init(caption: "期限が切れた直後のリクエストは、オリジンが新しい応答を作り終えるまで待たされます。", group: 0, until: 213, motion: 2),
-                .init(caption: "stale-while-revalidate を付けると、期限が切れた応答（橙）をすぐに返し、裏で取り寄せます。", group: 1, until: 205, motion: 2),
-                .init(caption: "取り寄せが終わった後の2人目からは、新しい応答（緑）が返ります。", group: 1, until: 240, motion: 1),
+                .init(caption: "期限が切れた直後のリクエストは、オリジンが新しい応答を作り終えるまで待たされます。", group: 0, until: 213),
+                .init(caption: "stale-while-revalidate を付けると、期限が切れた応答（橙）をすぐに返し、裏で取り寄せます。", group: 1, until: 205),
+                .init(caption: "取り寄せが終わった後の2人目からは、新しい応答（緑）が返ります。", group: 1, until: 240),
             ],
             end: 240,
             axisLabel: "期限が切れた後の時間（ミリ秒）"
@@ -313,13 +312,13 @@ enum CDNScenes {
                 .message(from: 2, to: 1, "500", tone: .failure),
                 .note(at: 1, "期限切れの応答を使う"),
                 .message(from: 1, to: 0, "200 OK", tone: .response),
-            ], secondsPerEvent: 0.7),
+            ]),
             .init(caption: "保存していないページは、代わりに返すものがありません。エラーが、そのまま利用者に届きます。", events: [
                 .message(from: 0, to: 1, "GET /new", tone: .request),
                 .message(from: 1, to: 2, "GET /new", tone: .request),
                 .message(from: 2, to: 1, "500", tone: .failure),
                 .message(from: 1, to: 0, "500", tone: .failure),
-            ], secondsPerEvent: 0.7),
+            ]),
         ]
     )
 

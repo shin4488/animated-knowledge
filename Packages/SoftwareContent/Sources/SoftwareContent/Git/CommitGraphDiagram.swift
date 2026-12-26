@@ -38,7 +38,7 @@ struct CommitGraphDiagram {
         var height: CGFloat
     }
 
-    enum Event {
+    enum Event: Sendable {
         /// コミットが現れ、親へ矢印が伸びる
         case commit(String)
         /// 名前を付ける。すでにあるときは、指すコミットを変える
@@ -50,6 +50,16 @@ struct CommitGraphDiagram {
         /// 薄くしたコミットを、元に戻す
         case restore([String])
         case text(String, String)
+        /// 同時に起きること
+        case together([Event])
+
+        fileprivate var texts: [String] {
+            switch self {
+            case .text(_, let text): text.isEmpty ? [] : [text]
+            case .together(let events): events.flatMap(\.texts)
+            default: []
+            }
+        }
     }
 
     struct Step {
@@ -59,9 +69,14 @@ struct CommitGraphDiagram {
         var events: [Event]
         /// それまでの動きを消してから始める
         var startsNewPage = false
-        var secondsPerEvent = 0.8
         /// 図の上端から説明文を差し込む位置まで。省くと、図の下に置く
         var captionPosition: CGFloat = .infinity
+
+        fileprivate var sceneStep: SceneStep {
+            SceneStep(caption, beats: events.map { event in
+                SceneBeat(motion: 1, text: event.texts.joined(), spokenText: event.texts.joined(separator: "、"))
+            })
+        }
     }
 
     var commits: [Commit]
@@ -78,7 +93,7 @@ struct CommitGraphDiagram {
         KnowledgeScene(
             id: id,
             height: height,
-            steps: steps.map { SceneStep($0.caption, motion: max(Double($0.events.count) * $0.secondsPerEvent, 0.8)) },
+            steps: steps.map(\.sceneStep),
             captionPositions: steps.map(\.captionPosition)
         ) { moment in
             CommitGraphView(diagram: self, state: state(at: moment))
@@ -106,9 +121,8 @@ struct CommitGraphDiagram {
         for index in firstStep ... moment.step {
             let step = steps[index]
             step.setup.forEach { apply($0, progress: 1, to: &state) }
-            for (offset, event) in step.events.enumerated() {
-                let progress = moment.progress(of: index)
-                    .part(Double(offset) / Double(step.events.count), Double(offset + 1) / Double(step.events.count))
+            for (event, range) in zip(step.events, step.sceneStep.beatRanges) {
+                let progress = moment.progress(of: index).part(range)
                 if progress > 0 { apply(event, progress: progress, to: &state) }
             }
         }
@@ -116,8 +130,6 @@ struct CommitGraphDiagram {
     }
 
     private func apply(_ event: Event, progress: Double, to state: inout State) {
-        // 動き終わった後も、止まって見える時間を残す
-        let progress = progress.part(0, 0.8)
         switch event {
         case .commit(let id): state.commits[id] = progress
         case .point(let ids, let commit):
@@ -127,6 +139,7 @@ struct CommitGraphDiagram {
         case .fade(let ids): ids.forEach { state.faded[$0] = progress }
         case .restore(let ids): ids.forEach { state.faded[$0] = progress < 1 ? 1 - progress : nil }
         case .text(let id, let text): state.texts[id] = text
+        case .together(let events): events.forEach { apply($0, progress: progress, to: &state) }
         }
     }
 }

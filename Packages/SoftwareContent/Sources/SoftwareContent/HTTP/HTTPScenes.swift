@@ -67,8 +67,8 @@ enum HTTPScenes {
             ], result: "130ms"),
         ],
         steps: [
-            .init(caption: "1回目のリクエストは、DNS・TCP・TLSの準備に120msかかり、HTTPのやり取りと合わせて250msになります。", group: 0, until: 250, motion: 3),
-            .init(caption: "接続を閉じずに2回目を送ると、準備の120msがなくなり、HTTPのやり取りの130msだけで終わります。", group: 1, until: 130, motion: 1.6),
+            .init(caption: "1回目のリクエストは、DNS・TCP・TLSの準備に120msかかり、HTTPのやり取りと合わせて250msになります。", group: 0, until: 250),
+            .init(caption: "接続を閉じずに2回目を送ると、準備の120msがなくなり、HTTPのやり取りの130msだけで終わります。", group: 1, until: 130),
         ],
         end: 260,
         axisLabel: "経過時間"
@@ -141,34 +141,34 @@ enum HTTPScenes {
                 .message(from: 1, to: 2, "GET", detail: "/orders/1", tone: .request),
                 .message(from: 2, to: 1, "200", tone: .response),
                 .message(from: 1, to: 0, "200", tone: .response),
-            ], secondsPerEvent: 0.7),
+            ]),
             .init(caption: "404：リクエストはアプリまで届きましたが、対象のデータやURLがありませんでした。", events: [
                 .message(from: 0, to: 1, "GET", detail: "/orders/999", tone: .request),
                 .message(from: 1, to: 2, "GET", detail: "/orders/999", tone: .request),
                 .note(at: 2, "注文999がない"),
                 .message(from: 2, to: 1, "404", tone: .failure),
                 .message(from: 1, to: 0, "404", tone: .failure),
-            ], startsNewPage: true, secondsPerEvent: 0.7),
+            ], startsNewPage: true),
             .init(caption: "500：アプリの処理中に例外が起き、アプリ自身がエラーを返しました。", events: [
                 .message(from: 0, to: 1, "GET", detail: "/orders/1", tone: .request),
                 .message(from: 1, to: 2, "GET", detail: "/orders/1", tone: .request),
                 .note(at: 2, "例外が発生", tone: .failure),
                 .message(from: 2, to: 1, "500", tone: .failure),
                 .message(from: 1, to: 0, "500", tone: .failure),
-            ], startsNewPage: true, secondsPerEvent: 0.7),
+            ], startsNewPage: true),
             .init(caption: "502：プロキシがアプリに接続できないか、正しいレスポンスを受け取れません。エラーを返すのはプロキシです。", events: [
                 .message(from: 0, to: 1, "GET", detail: "/orders/1", tone: .request),
                 .message(from: 1, to: 2, "GET", tone: .request, isLost: true),
                 .note(at: 1, "接続を拒否された", tone: .failure),
                 .message(from: 1, to: 0, "502", tone: .failure),
-            ], startsNewPage: true, secondsPerEvent: 0.7),
+            ], startsNewPage: true),
             .init(caption: "504：アプリの応答が、プロキシの待ち時間の上限までに届きません。アプリ側では処理が続いていることがあります。", events: [
                 .message(from: 0, to: 1, "GET", detail: "/orders/1", tone: .request),
                 .message(from: 1, to: 2, "GET", detail: "/orders/1", tone: .request),
                 .note(at: 2, "処理に90秒"),
                 .note(at: 1, "60秒で打ち切り", tone: .failure),
                 .message(from: 1, to: 0, "504", tone: .failure),
-            ], startsNewPage: true, secondsPerEvent: 0.7),
+            ], startsNewPage: true),
         ]
     )
 
@@ -298,7 +298,7 @@ enum HTTPScenes {
                 .message(from: 1, to: 0, "200 OK（no-cache）", detail: "app.3f9a.jsを参照", tone: .response),
                 .message(from: 0, to: 1, "GET /app.3f9a.js", tone: .request),
                 .message(from: 1, to: 0, "200 OK", detail: "max-age=31536000", tone: .response),
-            ], startsNewPage: true, secondsPerEvent: 0.8),
+            ], startsNewPage: true),
             .init(caption: "デプロイするとファイル名が変わり、HTMLが新しい名前を参照します。URLが違うため古いキャッシュは使われず、新しいファイルを取得します。", events: [
                 .marker("デプロイ後"),
                 .message(from: 0, to: 1, "GET /", tone: .request),
@@ -306,7 +306,7 @@ enum HTTPScenes {
                 .note(at: 0, "保存済みのapp.3f9a.jsは使わない"),
                 .message(from: 0, to: 1, "GET /app.8b21.js", tone: .request),
                 .message(from: 1, to: 0, "200 OK", detail: "max-age=31536000", tone: .response),
-            ], startsNewPage: true, secondsPerEvent: 0.8),
+            ], startsNewPage: true),
         ]
     )
 
@@ -340,10 +340,10 @@ enum HTTPScenes {
                 }),
             ],
             steps: [
-                .init(caption: "HTTP/1.1では、CSSを受信し終えるまで、同じ接続でJSのレスポンスを受け取れません。点線は待ち時間を示します。", group: 0, until: 30, motion: 1.2),
-                .init(caption: "JS、画像の順に、前のレスポンスが終わってから次が始まります。リクエストの往復も毎回待ちます。", group: 0, until: 110, motion: 3),
-                .init(caption: "HTTP/2では、3つのリクエストを同時に送ります。レスポンスはフレームに分かれ、1つの接続の中で混ざって届きます。", group: 1, until: 40, motion: 1.6),
-                .init(caption: "前のファイルの完了を待つ時間がなくなり、同じ回線の速さでも早く終わります。", group: 1, until: 90, motion: 2),
+                .init(caption: "HTTP/1.1では、CSSを受信し終えるまで、同じ接続でJSのレスポンスを受け取れません。点線は待ち時間を示します。", group: 0, until: 30),
+                .init(caption: "JS、画像の順に、前のレスポンスが終わってから次が始まります。リクエストの往復も毎回待ちます。", group: 0, until: 110),
+                .init(caption: "HTTP/2では、3つのリクエストを同時に送ります。レスポンスはフレームに分かれ、1つの接続の中で混ざって届きます。", group: 1, until: 40),
+                .init(caption: "前のファイルの完了を待つ時間がなくなり、同じ回線の速さでも早く終わります。", group: 1, until: 90),
             ],
             end: 114,
             axisLabel: "経過時間（模式図）"
@@ -372,10 +372,10 @@ enum HTTPScenes {
                 ]),
             ],
             steps: [
-                .init(caption: "3つのファイルのパケットを順に受信している途中で、JSのパケットが1つ失われました（赤い印）。", group: 0, until: 4, motion: 1.8),
-                .init(caption: "TCPは接続全体で順序を守ります。後から届いたCSSと画像のデータも、JSの再送が届くまでブラウザに渡されません。", group: 0, until: 9, motion: 2.4),
-                .init(caption: "HTTP/3がTCPの代わりに使うQUICでも、JSのパケットが同じように失われたとします。", group: 1, until: 4, motion: 1.8),
-                .init(caption: "QUICは、ファイルごとの流れ（ストリーム）の中で順序を守ります。待つのはJSだけで、CSSと画像は届いた時点で処理できます。", group: 1, until: 9, motion: 2.4),
+                .init(caption: "3つのファイルのパケットを順に受信している途中で、JSのパケットが1つ失われました（赤い印）。", group: 0, until: 4),
+                .init(caption: "TCPは接続全体で順序を守ります。後から届いたCSSと画像のデータも、JSの再送が届くまでブラウザに渡されません。", group: 0, until: 9),
+                .init(caption: "HTTP/3がTCPの代わりに使うQUICでも、JSのパケットが同じように失われたとします。", group: 1, until: 4),
+                .init(caption: "QUICは、ファイルごとの流れ（ストリーム）の中で順序を守ります。待つのはJSだけで、CSSと画像は届いた時点で処理できます。", group: 1, until: 9),
             ],
             end: 9.3,
             axisLabel: "経過時間（模式図）"

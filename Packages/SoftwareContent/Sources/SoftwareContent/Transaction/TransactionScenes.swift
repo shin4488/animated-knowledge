@@ -60,7 +60,7 @@ enum TransactionScenes {
                 .message(from: 2, to: 1, "COMMIT", tone: .request),
                 .message(from: 0, to: 1, "もう一度読む", tone: .request),
                 .message(from: 1, to: 0, "10", tone: .response),
-            ], startsNewPage: true, secondsPerEvent: 0.8),
+            ], startsNewPage: true),
         ]
     )
 
@@ -72,7 +72,7 @@ enum TransactionScenes {
                 .message(from: 1, to: 0, "10", tone: .response),
                 .message(from: 2, to: 1, "在庫を読む", tone: .request),
                 .message(from: 1, to: 2, "10", tone: .response),
-            ], secondsPerEvent: 0.7),
+            ]),
             .init(caption: "それぞれのアプリが10から1を引き、9を書き込みます。処理Bの書き込みが、処理Aの結果を上書きします。", events: [
                 .message(from: 0, to: 1, "9に更新", tone: .request),
                 .message(from: 2, to: 1, "9に更新", tone: .request),
@@ -131,7 +131,7 @@ enum TransactionScenes {
                 .message(from: 1, to: 0, "ない", tone: .response),
                 .message(from: 2, to: 1, "ある?", tone: .request),
                 .message(from: 1, to: 2, "ない", tone: .response),
-            ], secondsPerEvent: 0.7),
+            ]),
             .init(caption: "どちらも追加に進むため、2枚になります。まだ存在しない行にはロックをかけられず、FOR UPDATEでは防げません。", events: [
                 .message(from: 0, to: 1, "追加", tone: .request),
                 .message(from: 2, to: 1, "追加", tone: .request),
@@ -213,9 +213,9 @@ enum TransactionScenes {
                 ]),
             ],
             steps: [
-                .init(caption: "処理Aが行を更新し、確定しないまま決済のAPIを呼びます。応答を待つ間も、行のロックは続きます。", group: 0, until: 40, motion: 2),
-                .init(caption: "同じ行を更新する処理Bは、APIの応答が返り、処理Aが確定するまで進めません。APIが遅れるほど、待つ処理が増えます。", group: 0, until: 80, motion: 2),
-                .init(caption: "「受付済み」として先に確定し、APIはトランザクションの外で呼びます。ロックは短く済み、処理Bはすぐに更新できます。", group: 1, until: 80, motion: 3),
+                .init(caption: "処理Aが行を更新し、確定しないまま決済のAPIを呼びます。応答を待つ間も、行のロックは続きます。", group: 0, until: 40),
+                .init(caption: "同じ行を更新する処理Bは、APIの応答が返り、処理Aが確定するまで進めません。APIが遅れるほど、待つ処理が増えます。", group: 0, until: 80),
+                .init(caption: "「受付済み」として先に確定し、APIはトランザクションの外で呼びます。ロックは短く済み、処理Bはすぐに更新できます。", group: 1, until: 80),
             ],
             end: 80,
             axisLabel: "経過時間（模式図）"

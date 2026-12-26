@@ -2,7 +2,7 @@
 
 1つのテーマを、短いアニメーションと説明文で上から順に学べる iPhone アプリ。最初のアプリはソフトウェアエンジニア向けで、統計学など別の分野のアプリも同じ仕組みで追加できる構成にしている。
 
-![HTTPの記事のアニメーション。DNSの名前解決、TCP接続、TLSハンドシェイク、HTTPリクエストを順に示す](docs/images/connection.gif)
+![TCPの記事のアニメーション。途中で失われたデータを送り直し、受け取った側のOSが順番にそろえてからアプリに渡す流れを示す](docs/images/tcp-order.gif)
 
 画面と動きの仕様は [docs/specification.md](docs/specification.md)、記事の書き方は [docs/writing-guide.md](docs/writing-guide.md)、利用状況の計測は [docs/analytics.md](docs/analytics.md) にある。
 

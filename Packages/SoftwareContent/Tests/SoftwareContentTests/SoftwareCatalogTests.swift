@@ -41,7 +41,7 @@ struct SoftwareCatalogTests {
     @Test func アニメーションの長さが仕様の範囲に収まる() throws {
         for topic in try SoftwareCatalog.topics() {
             for scene in topic.scenes {
-                #expect((10 ... 50).contains(scene.timeline.duration), "\(topic.id)/\(scene.id): \(scene.timeline.duration)秒")
+                #expect((20 ... 135).contains(scene.timeline.duration), "\(topic.id)/\(scene.id): \(scene.timeline.duration)秒")
             }
         }
     }

@@ -10,6 +10,7 @@ struct CaptionedStage: View {
     var onSelectCaption: () -> Void = {}
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.displayScale) private var displayScale
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     /// 説明文の文字を選び始めてから、段階が変わるまで true
     @State private var isCaptionSelected = false
     @State private var captionID = 0
@@ -24,7 +25,7 @@ struct CaptionedStage: View {
                 .accessibilityAddTraits(.isImage)
             StageSlice(scene: scene, moment: moment, range: position ... scene.height)
                 .accessibilityHidden(true)
-            CaptionView(text: scene.timeline.steps[moment.step].caption)
+            CaptionView(text: caption(of: scene.timeline.steps[moment.step]), spokenText: scene.timeline.steps[moment.step].narration)
                 .id(captionID)
                 // 文字は、長押しとダブルタップのどちらでも選べる
                 .simultaneousGesture(LongPressGesture().onEnded { _ in selectCaption() })
@@ -35,8 +36,13 @@ struct CaptionedStage: View {
                     captionID += 1
                     isCaptionSelected = false
                 }
-            LongestCaptionSpace(captions: scene.timeline.steps.map(\.caption))
+            LongestCaptionSpace(captions: scene.timeline.steps.map(caption))
         }
+    }
+
+    /// 図の中の文字は拡大しないため、文字を大きくしている利用者には、同じ内容を説明文に続けて表示する
+    private func caption(of step: SceneStep) -> String {
+        dynamicTypeSize.isAccessibilitySize ? step.narration : step.caption
     }
 
     private func selectCaption() {
@@ -52,12 +58,15 @@ struct CaptionedStage: View {
     }
 }
 
+/// 読み上げる内容も引数で受け取る。外側で指定すると再生中に更新され続け、文字を選び始められない
 private struct CaptionView: View {
     let text: String
+    let spokenText: String
     private static let inset: CGFloat = 8
 
     var body: some View {
         Text(text)
+            .accessibilityLabel(spokenText)
             .font(.subheadline)
             .lineSpacing(4)
             .fixedSize(horizontal: false, vertical: true)
@@ -77,7 +86,7 @@ private struct LongestCaptionSpace: View {
 
     var body: some View {
         ZStack {
-            ForEach(Array(captions.enumerated()), id: \.offset) { _, caption in CaptionView(text: caption) }
+            ForEach(Array(captions.enumerated()), id: \.offset) { _, caption in CaptionView(text: caption, spokenText: caption) }
         }
         .hidden()
     }
@@ -100,12 +109,17 @@ private struct StageSlice: View {
                     .offset(y: -CaptionedStageLayout.pixelAligned(range.lowerBound * scale, displayScale: displayScale))
             }
         }
-        .clipped()
-        // 図の配置は文字の大きさに合わせて決めているため、図の中の文字は拡大しない。同じ内容を説明文で読める
+        .clipShape(HorizontalOverflow())
+        // 図の配置は文字の大きさに合わせて決めているため、図の中の文字は拡大しない
         .dynamicTypeSize(.large)
         // 再生に合わせて動く文字は選べない
         .textSelection(.disabled)
     }
+}
+
+/// 上下だけを切り取る。動きの途中で図の幅を少し超える部分は、図の左右の余白に描く
+private struct HorizontalOverflow: Shape {
+    func path(in rect: CGRect) -> Path { Path(rect.insetBy(dx: -4, dy: 0)) }
 }
 
 /// 上の図、下の図、表示中の説明文、高さを測るための説明文の順に受け取って並べる

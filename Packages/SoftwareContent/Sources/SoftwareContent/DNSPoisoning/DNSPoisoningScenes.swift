@@ -108,7 +108,7 @@ enum DNSPoisoningScenes {
                 .note(at: 1, "外れ：捨てる", tone: .waiting),
                 .message(from: 2, to: 1, "本物の答え", tone: .response),
                 .note(at: 1, "本物を3600秒保存", tone: .response),
-            ], secondsPerEvent: 0.7),
+            ]),
             .init(caption: "a1、a2のように、保存されていない名前を次々に聞くと、待たずに何度でも試せます。", events: [
                 .message(from: 0, to: 1, "a1のIPは？", tone: .request),
                 .message(from: 1, to: 2, "a1のIPは？", tone: .request),
@@ -118,7 +118,7 @@ enum DNSPoisoningScenes {
                 .message(from: 1, to: 2, "a2のIPは？", tone: .request),
                 .message(from: 0, to: 1, "偽の答え", tone: .failure),
                 .note(at: 1, "当たり：受け入れる", tone: .failure),
-            ], startsNewPage: true, secondsPerEvent: 0.7),
+            ], startsNewPage: true),
             .init(caption: "偽の答えには、偽の権威サーバーの名前も書けます。受け入れられると、期限が切れた後のwwwの問い合わせも、攻撃者に届きます。", events: [
                 .note(at: 0, "当たった答えの中身：\nexample.comの権威サーバーは、攻撃者のサーバー", tone: .failure),
                 .message(from: 0, to: 1, "偽の答え", tone: .failure),

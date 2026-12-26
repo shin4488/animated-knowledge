@@ -17,6 +17,11 @@ struct RegionDiagram {
         var tones: [Int: DiagramTone] = [:]
         /// 名前を下端に置く。上端から出る矢印と重なるときに使う
         var isTitleAtBottom = false
+
+        fileprivate func fill(at moment: SceneMoment) -> Color { (tones[moment.step]?.color ?? .primary).opacity(0.05) }
+
+        /// 四角の入れ替わりとそろえるため、段階が変わると同時に現れ、消える
+        fileprivate func isVisible(at step: Int) -> Bool { steps?.contains(step) ?? true }
     }
 
     /// 外側の範囲から順に並べる
@@ -24,18 +29,24 @@ struct RegionDiagram {
     var blocks: BlockDiagram
 
     func scene(id: String) -> KnowledgeScene {
-        let inner = blocks.scene(id: id)
+        let inner = blocks.scene(id: id) { step in
+            regions.filter { $0.isVisible(at: step) && (step == 0 || !$0.isVisible(at: step - 1)) }.map(\.title)
+        }
         return KnowledgeScene(
             id: id,
             height: max(inner.height, regions.map { $0.y + $0.height }.max() ?? 0),
             steps: inner.timeline.steps,
             captionPositions: blocks.captionPositions { step in
-                regions.filter { $0.steps?.contains(step) ?? true }.map { $0.y ... $0.y + $0.height }
+                regions.filter { $0.isVisible(at: step) }.map { $0.y ... $0.y + $0.height }
             }
         ) { moment in
+            let regions = regions.filter { $0.isVisible(at: moment.step) }
             ZStack(alignment: .topLeading) {
                 RegionsView(regions: regions, moment: moment)
                 inner.stage(at: moment)
+                    .environment(\.diagramBackdrops, regions.map {
+                        DiagramBackdrop(x: $0.x, width: $0.width, y: $0.y, height: $0.height, color: $0.fill(at: moment))
+                    })
             }
         }
     }
@@ -61,21 +72,13 @@ private struct RegionsView: View {
                         width: region.width * geometry.size.width, height: region.height,
                         alignment: region.isTitleAtBottom ? .bottomLeading : .topLeading
                     )
-                    .background((color ?? .primary).opacity(0.05), in: .rect(cornerRadius: 8))
+                    .background(region.fill(at: moment), in: .rect(cornerRadius: 8))
                     .overlay {
                         RoundedRectangle(cornerRadius: 8)
                             .strokeBorder(color ?? Color.primary.opacity(0.3), lineWidth: color == nil ? 1 : 1.5)
                     }
-                    .opacity(visibility(of: region))
                     .offset(x: region.x * geometry.size.width, y: region.y)
             }
         }
-    }
-
-    /// 表示する段階の始めに現れ、終わった次の段階の始めに消える
-    private func visibility(of region: RegionDiagram.Region) -> Double {
-        guard let steps = region.steps else { return 1 }
-        let appeared = steps.lowerBound == 0 ? 1 : moment.progress(of: steps.lowerBound).part(0, 0.2)
-        return appeared * (1 - moment.progress(of: steps.upperBound + 1).part(0, 0.2))
     }
 }

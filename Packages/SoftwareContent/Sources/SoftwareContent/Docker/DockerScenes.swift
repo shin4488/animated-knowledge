@@ -49,7 +49,7 @@ enum DockerScenes {
                     .mark(["code2", "node2"], .response),
                     .text("result", "PCと同じ動作になる"),
                     .mark(["result"], .response),
-                ], secondsPerEvent: 0.5),
+                ]),
             ]
         )
     )
@@ -130,7 +130,7 @@ enum DockerScenes {
                     .text("out2", "ホストでは PID 9955"),
                     .text("in2", "中では PID 1"),
                     .mark(["in2"], .note),
-                ], secondsPerEvent: 0.5),
+                ]),
                 .init(caption: "PID 1のプロセスが終わると、コンテナも止まります。コンテナが動いている時間は、このプロセスが動いている時間と同じです。", events: [
                     .text("in1", "PID 1 が終了"),
                     .mark(["p1", "in1"], .failure),
@@ -160,21 +160,18 @@ enum DockerScenes {
             },
             steps: [
                 .init(caption: "命令は上から順に実行され、結果が層として残ります。この例は、全体をコピーしてから、npm ciでパッケージを入れます。", events:
-                    run(0, "実行", .request) + run(1, "実行", .request) + run(2, "実行", .request),
-                    secondsPerEvent: 0.45),
+                    run(0, "実行", .request) + run(1, "実行", .request) + run(2, "実行", .request)),
                 .init(caption: "コードを1行直して、もう一度ビルドします。COPYの対象が変わったので、その下もすべてやり直しになり、パッケージを入れ直します。", events:
                     [.text("title", "コードを1行直した後")]
-                        + run(0, "キャッシュ", .response) + run(1, "変わった", .failure) + run(2, "やり直し", .failure),
-                    secondsPerEvent: 0.45),
+                        + run(0, "キャッシュ", .response) + run(1, "変わった", .failure) + run(2, "やり直し", .failure)),
                 .init(caption: "順序を変えます。先に、パッケージの一覧だけをコピーして入れます。よく変わるコードは、最後にコピーします。", events:
                     [.text("title", "順序を変えて、1回目のビルド")] + ordered + run(0, "実行", .request)
                         + run(1, "実行", .request) + run(2, "実行", .request) + run(3, "実行", .request),
-                    startsNewPage: true, secondsPerEvent: 0.35),
+                    startsNewPage: true),
                 .init(caption: "同じようにコードを直しても、一覧は変わらないため、npm ciまではキャッシュを使います。最後のコピーだけで終わります。", events:
                     [.text("title", "コードを1行直した後")]
                         + run(0, "キャッシュ", .response) + run(1, "キャッシュ", .response)
-                        + run(2, "キャッシュ", .response) + run(3, "実行", .request),
-                    secondsPerEvent: 0.4),
+                        + run(2, "キャッシュ", .response) + run(3, "実行", .request)),
             ]
         )
     }()
@@ -208,7 +205,7 @@ enum DockerScenes {
                     .mark(["app"], .response),
                     .text("result", "-p 8080:3000 で接続できる"),
                     .mark(["result"], .response),
-                ], startsNewPage: true, secondsPerEvent: 0.5),
+                ], startsNewPage: true),
                 .init(caption: "転送された通信は、コンテナのIPアドレスに届きます。アプリが127.0.0.1（自分自身）だけで待っていると、受け取れません。", events: [
                     .text("hostPort", "localhost:8080"), .text("containerPort", "172.17.0.2:3000"), .text("app", "127.0.0.1:3000"),
                     .link(from: "browser", to: "hostPort", .request),
@@ -216,7 +213,7 @@ enum DockerScenes {
                     .link(from: "containerPort", to: "app", .request, isBlocked: true),
                     .text("result", "Connection reset by peer"),
                     .mark(["result", "app"], .failure),
-                ], startsNewPage: true, secondsPerEvent: 0.5),
+                ], startsNewPage: true),
                 .init(caption: "アプリが待ち受けるアドレスを0.0.0.0にすると、どのIPアドレスに届いた通信も受け取れます。", events: [
                     .text("hostPort", "localhost:8080"), .text("containerPort", "172.17.0.2:3000"), .text("app", "0.0.0.0:3000"),
                     .link(from: "browser", to: "hostPort", .request),
@@ -225,7 +222,7 @@ enum DockerScenes {
                     .mark(["app"], .response),
                     .text("result", "接続できる"),
                     .mark(["result"], .response),
-                ], startsNewPage: true, secondsPerEvent: 0.5),
+                ], startsNewPage: true),
             ]
         )
     )
@@ -250,7 +247,7 @@ enum DockerScenes {
                     .mark(["self"], .failure),
                     .text("result", "ECONNREFUSED"),
                     .mark(["result"], .failure),
-                ], secondsPerEvent: 0.6),
+                ]),
                 .init(caption: "同じネットワークに置いたコンテナには、名前で接続できます。Dockerが、dbという名前を、そのコンテナのIPアドレスに変えます。", events: [
                     .text("self", "db:5432"),
                     .mark(["db", "port"], .response),
@@ -258,7 +255,7 @@ enum DockerScenes {
                     .link(from: "self", to: "port", .request),
                     .text("result", "db → 172.23.0.2 に接続できる"),
                     .mark(["result"], .response),
-                ], startsNewPage: true, secondsPerEvent: 0.6),
+                ], startsNewPage: true),
                 .init(caption: "コンテナどうしの接続に、-p は要りません。-p は、ホストから接続するポートにだけ付けます。", events: [
                     .mark(["self"], .response),
                     .text("result", "db は公開しなくてよい"),
@@ -300,7 +297,7 @@ enum DockerScenes {
                     .mark(["layer2"], .failure),
                     .text("result", "注文100件が消えた"),
                     .mark(["result"], .failure),
-                ], startsNewPage: true, secondsPerEvent: 0.5),
+                ], startsNewPage: true),
                 .init(caption: "ボリュームは、コンテナの外に置く保存場所です。データベースの保存先に割り当てると、書いたデータはボリュームに入ります。", events: [
                     .link(from: "bottom1", to: "top1", .request),
                     .text("data", "注文100件"),
@@ -311,7 +308,7 @@ enum DockerScenes {
                     .text("data", "注文100件"),
                     .link(from: "bottom2", to: "top2", .response),
                     .mark(["data"], .response),
-                ], startsNewPage: true, secondsPerEvent: 0.6),
+                ], startsNewPage: true),
             ]
         )
     )
@@ -362,8 +359,8 @@ enum DockerScenes {
             },
             lines: [("limit", "limitEnd")],
             steps: [
-                .init(caption: "docker run -m 200m で、メモリの上限を200MBにしました。動かすのは、1秒に20MBずつ使用量が増えるプログラムです。", events: show(0) + show(1), secondsPerEvent: 0.4),
-                .init(caption: "使用量は増え続け、9秒で193MBになりました。アプリのログには、まだ何の異常も出ていません。", events: show(2) + show(3), secondsPerEvent: 0.4),
+                .init(caption: "docker run -m 200m で、メモリの上限を200MBにしました。動かすのは、1秒に20MBずつ使用量が増えるプログラムです。", events: show(0) + show(1)),
+                .init(caption: "使用量は増え続け、9秒で193MBになりました。アプリのログには、まだ何の異常も出ていません。", events: show(2) + show(3)),
                 .init(caption: "上限を超えようとすると、カーネルが強制終了します（OOMKilled：メモリ不足）。アプリは、エラーの記録も後始末もできません。", events: [
                     .text("name4", "10秒"),
                     .text("bar4", "SIGKILL"),

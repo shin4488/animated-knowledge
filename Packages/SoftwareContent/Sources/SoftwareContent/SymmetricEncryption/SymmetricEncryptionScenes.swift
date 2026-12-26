@@ -44,14 +44,14 @@ enum SymmetricEncryptionScenes {
                 .link(from: "stored", to: "leaked", .waiting),
                 .text("leaked", "82af21dc2e67…"),
                 .mark(["leaked"], .response),
-            ], startsNewPage: true, secondsPerEvent: 0.6),
+            ], startsNewPage: true),
             .init(caption: "アプリは、鍵を使って元に戻します。アプリを乗っ取られたり、権限の確認が漏れていたりすると、暗号化していても読まれます。", events: [
                 .text("appHead", "アプリ"),
                 .link(from: "key", to: "app", .note),
                 .link(from: "stored", to: "app", .request),
                 .text("app", "090-0000-0000"),
                 .mark(["app"], .note),
-            ], secondsPerEvent: 0.6),
+            ]),
         ]
     )
 
@@ -76,7 +76,7 @@ enum SymmetricEncryptionScenes {
                 .init(id: "cipher", text: "", x: 0.2, width: 0.8, y: 138),
             ],
             steps: [
-                .init(caption: "平文と鍵を渡すと、暗号文になります。暗号文だけを見ても、元の内容は分かりません。", events: encrypt, secondsPerEvent: 0.5),
+                .init(caption: "平文と鍵を渡すと、暗号文になります。暗号文だけを見ても、元の内容は分かりません。", events: encrypt),
                 .init(caption: "復号には、同じ鍵を使います。暗号化する側と復号する側の両方が、同じ鍵を持っている必要があります。", events: [
                     .text("plainHead", "暗号文"),
                     .text("plain", "82af21dc2e67…"),
@@ -89,7 +89,7 @@ enum SymmetricEncryptionScenes {
                     .link(from: "operation", to: "cipher", .response),
                     .text("cipher", "090-0000-0000"),
                     .mark(["cipher"], .response),
-                ], startsNewPage: true, secondsPerEvent: 0.5),
+                ], startsNewPage: true),
                 .init(caption: "鍵が1ビットでも違えば、元に戻りません。逆に、鍵をなくすと、作った本人にも戻せません。", events: [
                     .text("plainHead", "暗号文"),
                     .text("plain", "82af21dc2e67…"),
@@ -103,7 +103,7 @@ enum SymmetricEncryptionScenes {
                     .link(from: "operation", to: "cipher", .failure, isBlocked: true),
                     .text("cipher", "元に戻せない"),
                     .mark(["cipher"], .failure),
-                ], startsNewPage: true, secondsPerEvent: 0.5),
+                ], startsNewPage: true),
             ]
         )
     }()
@@ -173,19 +173,17 @@ enum SymmetricEncryptionScenes {
             steps: [
                 .init(caption: "AES-GCMは、鍵とノンスから使い捨てのバイト列を作り、平文と1バイトずつ混ぜて暗号文にします。平文1は「AAAA」です。", events:
                     fill("stream", stream) + [.mark(ids("stream"), .note)]
-                        + fill("plain1", ["A", "A", "A", "A"]) + fill("cipher1", cipher1) + [.mark(ids("cipher1"), .request)],
-                    secondsPerEvent: 0.2),
+                        + fill("plain1", ["A", "A", "A", "A"]) + fill("cipher1", cipher1) + [.mark(ids("cipher1"), .request)]),
                 .init(caption: "別の平文に同じ鍵とノンスを使うと、同じバイト列がもう一度使われます。平文2は、暗証番号の「7391」です。", events:
                     [.text("title", "同じノンスAで、別の平文を暗号化"), .mark(ids("stream"), .failure)]
-                        + fill("plain2", ["7", "3", "9", "1"]) + fill("cipher2", cipher2) + [.mark(ids("cipher2"), .request)],
-                    secondsPerEvent: 0.3),
+                        + fill("plain2", ["7", "3", "9", "1"]) + fill("cipher2", cipher2) + [.mark(ids("cipher2"), .request)]),
                 .init(caption: "平文1を知っている人は、暗号文1と合わせてバイト列を計算できます。そのバイト列を使うと、鍵がなくても暗証番号を読めます。", events:
                     [.text("title", "平文1と2つの暗号文だけを知っている人")]
                         + fill("plain1", ["A", "A", "A", "A"]) + fill("cipher1", cipher1) + fill("cipher2", cipher2)
                         + [.mark(ids("plain1") + ids("cipher1") + ids("cipher2"), .note)]
                         + fill("stream", stream) + [.mark(ids("stream"), .failure)]
                         + fill("plain2", ["7", "3", "9", "1"]) + [.mark(ids("plain2"), .failure)],
-                    startsNewPage: true, secondsPerEvent: 0.3),
+                    startsNewPage: true),
             ]
         )
     }()
@@ -214,13 +212,13 @@ enum SymmetricEncryptionScenes {
                 .text("changedC", "c38c"),
                 .link(from: "sentB", to: "changedB", .failure),
                 .mark(["changedB"], .failure),
-            ], secondsPerEvent: 0.5),
+            ]),
             .init(caption: "復号は成功し、金額は900になります。暗号化だけでは、書き換えられたことに気付けません。", events: [
                 .text("resultHead", "復号"),
                 .link(from: "changedB", to: "result", .failure),
                 .text("result", "amount=900"),
                 .mark(["result"], .failure),
-            ], secondsPerEvent: 0.6),
+            ]),
             .init(caption: "AES-GCMは、暗号文と鍵から、確認用の値（タグ）も作ります。復号するときに計算し直し、一致しなければエラーにします。", events: [
                 .text("title", "認証付き暗号（AES-GCM）"),
                 .text("sentA", "d3fb7e84702308"),
@@ -238,7 +236,7 @@ enum SymmetricEncryptionScenes {
                 .link(from: "changedB", to: "result", .response, isBlocked: true),
                 .text("result", "エラー（内容は返さない）"),
                 .mark(["result"], .response),
-            ], startsNewPage: true, secondsPerEvent: 0.35),
+            ], startsNewPage: true),
         ]
     )
 
@@ -277,7 +275,7 @@ enum SymmetricEncryptionScenes {
                     .link(from: "cipher42", to: "plain42", .response, isBlocked: true),
                     .text("plain42", "エラー"),
                     .mark(["plain42"], .response),
-                ], startsNewPage: true, secondsPerEvent: 0.6),
+                ], startsNewPage: true),
             ]
         )
     }()
@@ -302,11 +300,11 @@ enum SymmetricEncryptionScenes {
                 ]
             } + [.init(id: "total", text: "", x: 0, width: 1, y: 90, style: .label)],
             steps: [
-                .init(caption: "暗号文と、確認用のタグを保存します。GCMの暗号文は、平文と同じ長さです。", events: show(2, .request) + show(3, .response), secondsPerEvent: 0.35),
-                .init(caption: "復号には、暗号化したときのノンスも必要です。秘密の値ではないので、暗号文と並べて保存します。", events: show(1, .note), secondsPerEvent: 0.5),
+                .init(caption: "暗号文と、確認用のタグを保存します。GCMの暗号文は、平文と同じ長さです。", events: show(2, .request) + show(3, .response)),
+                .init(caption: "復号には、暗号化したときのノンスも必要です。秘密の値ではないので、暗号文と並べて保存します。", events: show(1, .note)),
                 .init(caption: "先頭に、どの鍵で暗号化したかを示す番号を付けます。鍵を替えた後も、古いデータに使う鍵が分かります。", events: show(0, .note) + [
                     .text("total", "13バイトの電話番号なら、合計42バイト"),
-                ], secondsPerEvent: 0.5),
+                ]),
             ]
         )
     }()
@@ -347,7 +345,7 @@ enum SymmetricEncryptionScenes {
                     .mark(["index1", "id1"], .response),
                     .text("result", "id=1 が見つかる"),
                     .mark(["result"], .response),
-                ], startsNewPage: true, secondsPerEvent: 0.6),
+                ], startsNewPage: true),
                 .init(caption: "HMACの順番は、電話番号の順番とは関係がありません。「090で始まる」のような前方一致や、並べ替えはできません。", events: indexed + [
                     .text("query", "090 で始まる番号を探す"),
                     .mark(["query"], .request),
@@ -377,7 +375,7 @@ enum SymmetricEncryptionScenes {
                 .note(at: 0, "権限を確認し、記録する"),
                 .message(from: 0, to: 1, "データキー", tone: .response),
                 .note(at: 1, "データを復号", tone: .response),
-            ], startsNewPage: true, secondsPerEvent: 0.7),
+            ], startsNewPage: true),
         ]
     )
 
@@ -412,7 +410,7 @@ enum SymmetricEncryptionScenes {
                     .text("row3", "v2の暗号文"), .mark(["row3"], .response),
                     .text("key1", ""),
                     .text("state", "v1は0件"),
-                ], secondsPerEvent: 0.5),
+                ]),
             ]
         )
     }()

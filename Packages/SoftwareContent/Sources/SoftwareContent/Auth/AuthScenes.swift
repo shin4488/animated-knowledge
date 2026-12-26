@@ -34,7 +34,7 @@ enum AuthScenes {
                 .link(from: "authentication", to: "authorization", .failure, isBlocked: true),
                 .text("result", "401"),
                 .mark(["result"], .failure),
-            ], secondsPerEvent: 0.5),
+            ]),
             .init(caption: "認証だけを行った場合です。ログインした利用者42が、URLの番号を他人の注文1002に変えると、そのまま表示されます。", events: [
                 .text("requestNote", "利用者42のCookie"),
                 .link(from: "request", to: "authentication", .request),
@@ -45,7 +45,7 @@ enum AuthScenes {
                 .link(from: "authorization", to: "result", .failure),
                 .text("result", "利用者77の注文"),
                 .mark(["authorization", "result"], .failure),
-            ], startsNewPage: true, secondsPerEvent: 0.5),
+            ], startsNewPage: true),
             .init(caption: "認可では、注文1002の持ち主を確かめます。持ち主は利用者77なので、利用者42には返しません。", events: [
                 .text("requestNote", "利用者42のCookie"),
                 .link(from: "request", to: "authentication", .request),
@@ -57,7 +57,7 @@ enum AuthScenes {
                 .link(from: "authorization", to: "result", .failure, isBlocked: true),
                 .text("result", "404"),
                 .mark(["result"], .failure),
-            ], startsNewPage: true, secondsPerEvent: 0.5),
+            ], startsNewPage: true),
             .init(caption: "自分の注文1001なら、どちらの確認も通ります。", events: [
                 .text("request", "GET /orders/1001"),
                 .text("requestNote", "利用者42のCookie"),
@@ -70,7 +70,7 @@ enum AuthScenes {
                 .link(from: "authorization", to: "result", .response),
                 .text("result", "200"),
                 .mark(["result"], .response),
-            ], startsNewPage: true, secondsPerEvent: 0.35),
+            ], startsNewPage: true),
         ]
     )
 
@@ -212,9 +212,9 @@ enum AuthScenes {
                 ], result: "5分残る"),
             ],
             steps: [
-                .init(caption: "ログインの15分後に、ログアウトする例です。セッションは、共有ストアから消した時点で、どのサーバーでも使えなくなります。", group: 0, until: 15, motion: 2),
-                .init(caption: "期限が60分のトークンは、ログアウトの後も45分間使えます。盗まれていたら、その間は使われ続けます。", group: 1, until: 60, motion: 3),
-                .init(caption: "期限を10分にして、切れるたびに取り直します。ログアウトの後は取り直しを断るため、残る時間は5分で済みます。", group: 2, until: 20, motion: 2),
+                .init(caption: "ログインの15分後に、ログアウトする例です。セッションは、共有ストアから消した時点で、どのサーバーでも使えなくなります。", group: 0, until: 15),
+                .init(caption: "期限が60分のトークンは、ログアウトの後も45分間使えます。盗まれていたら、その間は使われ続けます。", group: 1, until: 60),
+                .init(caption: "期限を10分にして、切れるたびに取り直します。ログアウトの後は取り直しを断るため、残る時間は5分で済みます。", group: 2, until: 20),
             ],
             end: 60,
             axisLabel: "ログインからの時間（右端が60分）"
@@ -309,7 +309,7 @@ enum AuthScenes {
                     .mark(cells(0), .response),
                     .text("result", "200：自分の本を表示"),
                     .mark(["result"], .response),
-                ], startsNewPage: true, secondsPerEvent: 0.5),
+                ], startsNewPage: true),
             ]
         )
     }()
@@ -344,7 +344,7 @@ enum AuthScenes {
                 .text("verifiedNote", "期限・鍵・宛先"),
                 .text("response", "401"),
                 .mark(["response"], .failure),
-            ], startsNewPage: true, secondsPerEvent: 0.5),
+            ], startsNewPage: true),
             .init(caption: "403や404なら、本人の確認は済んでいます。役割と、データの持ち主の条件を見ます。", events: [
                 .link(from: "request", to: "sent", .request),
                 .link(from: "sent", to: "verified", .request),
@@ -355,7 +355,7 @@ enum AuthScenes {
                 .text("allowedNote", "SQLの条件・役割"),
                 .text("response", "403・404"),
                 .mark(["response"], .failure),
-            ], startsNewPage: true, secondsPerEvent: 0.5),
+            ], startsNewPage: true),
             .init(caption: "200なのに他人のデータが返ったら、持ち主の条件がないか、途中のキャッシュが返しています。アプリのログに、そのリクエストがあるかで分けます。", events: [
                 .link(from: "request", to: "sent", .request),
                 .link(from: "sent", to: "verified", .request),
@@ -367,7 +367,7 @@ enum AuthScenes {
                 .text("response", "200"),
                 .text("responseNote", "またはキャッシュ"),
                 .mark(["response", "responseNote"], .failure),
-            ], startsNewPage: true, secondsPerEvent: 0.4),
+            ], startsNewPage: true),
         ]
     )
 }
