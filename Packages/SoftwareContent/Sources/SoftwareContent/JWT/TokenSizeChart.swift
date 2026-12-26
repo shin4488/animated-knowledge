@@ -26,7 +26,10 @@ struct TokenSizeChart {
         KnowledgeScene(
             id: id,
             height: Self.limitHeight + CGFloat(bars.count) * (Self.nameHeight + Self.barHeight + Self.spacing),
-            steps: captions.map { SceneStep($0, motion: 2) }
+            steps: captions.map { SceneStep($0, motion: 2) },
+            captionPositions: captions.indices.map { step in
+                Self.limitHeight + CGFloat(bars.count { $0.step <= step }) * (Self.nameHeight + Self.barHeight + Self.spacing)
+            }
         ) { moment in
             TokenSizeChartView(chart: self, moment: moment)
         }

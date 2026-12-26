@@ -26,11 +26,16 @@ struct ExpiryChart {
     func scene(id: String) -> KnowledgeScene {
         KnowledgeScene(
             id: id,
-            height: CGFloat(series.count) * (Self.titleHeight + Self.plotHeight + Self.axisHeight + Self.spacing) - Self.spacing,
-            steps: captions.map { SceneStep($0, motion: 2) }
+            height: bottom(ofSeries: series.count - 1),
+            steps: captions.map { SceneStep($0, motion: 2) },
+            captionPositions: captions.indices.map(bottom)
         ) { moment in
             ExpiryChartView(chart: self, moment: moment)
         }
+    }
+
+    private func bottom(ofSeries index: Int) -> CGFloat {
+        CGFloat(index + 1) * (Self.titleHeight + Self.plotHeight + Self.axisHeight + Self.spacing) - Self.spacing
     }
 }
 

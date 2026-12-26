@@ -28,7 +28,10 @@ struct RegionDiagram {
         return KnowledgeScene(
             id: id,
             height: max(inner.height, regions.map { $0.y + $0.height }.max() ?? 0),
-            steps: inner.timeline.steps
+            steps: inner.timeline.steps,
+            captionPositions: blocks.captionPositions { step in
+                regions.filter { $0.steps?.contains(step) ?? true }.map { $0.y ... $0.y + $0.height }
+            }
         ) { moment in
             ZStack(alignment: .topLeading) {
                 RegionsView(regions: regions, moment: moment)

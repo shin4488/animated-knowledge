@@ -27,6 +27,16 @@ struct SceneTimelineTests {
         #expect(moment.progress(of: 1) == 0.3)
         #expect(moment.progress(of: 2) == 0)
     }
+
+    @Test func 段階が変わると前の段階の位置から滑らかに移って止まる() {
+        let positions: [CGFloat] = [40, 100]
+        #expect(timeline.position(at: 0, in: positions) == 40)
+        #expect(timeline.position(at: 1.7, in: positions) == 40)
+        #expect(timeline.position(at: 1.8, in: positions) == 40)
+        #expect((60 ... 80).contains(timeline.position(at: 1.975, in: positions)))
+        #expect(timeline.position(at: 2.2, in: positions) == 100)
+        #expect(timeline.position(at: 100, in: positions) == 100)
+    }
 }
 
 @MainActor

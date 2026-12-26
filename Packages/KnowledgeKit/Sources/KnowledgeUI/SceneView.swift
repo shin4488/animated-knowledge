@@ -10,8 +10,7 @@ struct SceneView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            stage
-            caption
+            CaptionedStage(scene: scene, description: description, player: player)
             controls
         }
         .padding(12)
@@ -28,40 +27,6 @@ struct SceneView: View {
             case .hidden: playback.setVisible(false, id: player.id)
             }
         }
-    }
-
-    /// 図の文字が省略されない、いちばん狭い幅。これより狭い画面では、図の全体を縮小する
-    private static let minimumStageWidth: CGFloat = 319
-
-    private var stage: some View {
-        GeometryReader { geometry in
-            let width = max(geometry.size.width, Self.minimumStageWidth)
-            scene.stage(at: player.moment)
-                .frame(width: width)
-                .scaleEffect(max(geometry.size.width, 1) / width, anchor: .topLeading)
-        }
-        .frame(height: scene.height)
-        // 図の配置は文字の大きさに合わせて決めているため、図の中の文字は拡大しない。同じ内容を説明文で読める
-        .dynamicTypeSize(.large)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(description)
-        .accessibilityAddTraits(.isImage)
-    }
-
-    /// 段階が変わっても下の本文が動かないよう、いちばん長い説明文の高さを確保する
-    private var caption: some View {
-        ZStack(alignment: .topLeading) {
-            ForEach(Array(player.timeline.steps.enumerated()), id: \.offset) { index, step in
-                Text(step.caption)
-                    .lineSpacing(4)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .opacity(index == player.moment.step ? 1 : 0)
-            }
-        }
-        .font(.subheadline)
-        .frame(maxWidth: .infinity, alignment: .topLeading)
-        // 段階が進んでも、VoiceOver で選んでいる要素が消えないよう、表示中の説明文を1つの要素として伝える
-        .accessibilityRepresentation { Text(player.timeline.steps[player.moment.step].caption) }
     }
 
     private var controls: some View {

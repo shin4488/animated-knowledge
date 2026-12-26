@@ -35,10 +35,12 @@ struct SequenceDiagram {
     static let headerHeight: CGFloat = 34
 
     func scene(id: String) -> KnowledgeScene {
-        KnowledgeScene(
+        let bottoms = steps.indices.map { Self.headerHeight + 6 + (rows(at: $0).last?.maxY ?? 0) }
+        return KnowledgeScene(
             id: id,
-            height: Self.headerHeight + 6 + (steps.indices.map { rows(at: $0).last?.maxY ?? 0 }.max() ?? 0) + 6,
-            steps: steps.map { SceneStep($0.caption, motion: Double($0.events.count) * $0.secondsPerEvent) }
+            height: bottoms.max() ?? 0,
+            steps: steps.map { SceneStep($0.caption, motion: Double($0.events.count) * $0.secondsPerEvent) },
+            captionPositions: bottoms
         ) { moment in
             SequenceDiagramView(participants: participants, rows: rows(at: moment.step), moment: moment)
         }

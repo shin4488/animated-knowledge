@@ -35,10 +35,22 @@ struct MessageDiagram {
             id: id,
             height: CGFloat(messages.count) * (Self.titleHeight + 16) + CGFloat(lines) * Self.lineHeight
                 + CGFloat(messages.count - 1) * Self.messageSpacing,
-            steps: steps.map { SceneStep($0.caption, motion: 1) }
+            steps: steps.map { SceneStep($0.caption, motion: 1) },
+            captionPositions: steps.map(bottom)
         ) { moment in
             MessageDiagramView(diagram: self, moment: moment)
         }
+    }
+
+    /// 段階で説明する部分の下端
+    private func bottom(of step: Step) -> CGFloat {
+        let above = messages[..<step.message].reduce(0) { height, message in
+            height + Self.titleHeight + 16 + CGFloat(message.parts.reduce(0) { $0 + $1.lines.count }) * Self.lineHeight + Self.messageSpacing
+        }
+        let parts = messages[step.message].parts
+        let last = step.parts.max() ?? parts.count - 1
+        let lines = parts[...last].reduce(0) { $0 + $1.lines.count }
+        return above + Self.titleHeight + 8 + CGFloat(lines) * Self.lineHeight + (last == parts.count - 1 ? 8 : 0)
     }
 }
 

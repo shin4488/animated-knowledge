@@ -22,7 +22,10 @@ struct KeySizeDiagram {
         KnowledgeScene(
             id: id,
             height: Self.legendHeight + CGFloat(rows.count) * Self.rowHeight,
-            steps: captions.map { SceneStep($0, motion: 1.8) }
+            steps: captions.map { SceneStep($0, motion: 1.8) },
+            captionPositions: captions.indices.map { step in
+                Self.legendHeight + CGFloat(rows.count { $0.step <= step }) * Self.rowHeight
+            }
         ) { moment in
             KeySizeDiagramView(diagram: self, moment: moment)
         }

@@ -30,7 +30,8 @@ struct BlockPatternDiagram {
         KnowledgeScene(
             id: id,
             height: (Self.titleHeight + Self.size(of: original).height) * 2 + Self.spacing + Self.titleHeight,
-            steps: captions.map { SceneStep($0, motion: 2) }
+            steps: captions.map { SceneStep($0, motion: 2) },
+            captionPositions: captions.indices.map { $0 == 0 ? Self.titleHeight + Self.size(of: original).height : .infinity }
         ) { moment in
             BlockPatternDiagramView(diagram: self, moment: moment)
         }

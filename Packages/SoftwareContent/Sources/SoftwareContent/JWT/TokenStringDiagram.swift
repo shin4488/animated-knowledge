@@ -43,7 +43,8 @@ struct TokenStringDiagram {
         KnowledgeScene(
             id: id,
             height: CGFloat(rows.count) * Self.lineHeight + 16 + Self.titleHeight + 8 + decodedHeight,
-            steps: steps.map { SceneStep($0.caption, motion: 2) }
+            steps: steps.map { SceneStep($0.caption, motion: 2) },
+            captionPositions: steps.map { $0.part == nil ? CGFloat(rows.count) * Self.lineHeight + 16 : .infinity }
         ) { moment in
             TokenStringDiagramView(diagram: self, moment: moment)
         }

@@ -45,4 +45,10 @@ struct SoftwareCatalogTests {
             }
         }
     }
+
+    @Test func 説明文を図の中か下に置く() throws {
+        for scene in try SoftwareCatalog.topics().flatMap(\.scenes) {
+            #expect(scene.captionPositions.allSatisfy { 0 < $0 && $0 <= scene.height }, "\(scene.id): \(scene.captionPositions)")
+        }
+    }
 }

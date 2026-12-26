@@ -42,7 +42,11 @@ struct BacklogChart {
         KnowledgeScene(
             id: id,
             height: (Self.titleHeight + Self.plotHeight) * 2 + Self.spacing + Self.axisHeight,
-            steps: steps.map { SceneStep($0.caption, motion: $0.motion) }
+            steps: steps.map { SceneStep($0.caption, motion: $0.motion) },
+            // 待つ件数が0の間は、上の件数の図だけが動く
+            captionPositions: steps.map { step in
+                waiting[..<step.until].contains { $0 > 0 } ? .infinity : Self.titleHeight + Self.plotHeight
+            }
         ) { moment in
             BacklogChartView(chart: self, playhead: playhead(at: moment))
         }

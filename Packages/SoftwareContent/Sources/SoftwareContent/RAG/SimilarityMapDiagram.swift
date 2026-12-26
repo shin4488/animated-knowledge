@@ -34,7 +34,8 @@ struct SimilarityMapDiagram {
         KnowledgeScene(
             id: id,
             height: CGFloat(sentences.count) * Self.sentenceHeight + Self.mapHeight,
-            steps: captions.map { SceneStep($0, motion: 2) }
+            steps: captions.map { SceneStep($0, motion: 2) },
+            captionPositions: captions.indices.map { $0 < sentences.count ? CGFloat($0 + 1) * Self.sentenceHeight : .infinity }
         ) { moment in
             SimilarityMapView(diagram: self, moment: moment)
         }

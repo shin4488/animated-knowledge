@@ -6,17 +6,23 @@ public struct KnowledgeScene: Identifiable, Sendable {
     public let id: String
     public let timeline: SceneTimeline
     public let height: CGFloat
+    /// 段階ごとの、図の上端から説明文を差し込む位置まで。動いている部分のすぐ下にする
+    public let captionPositions: [CGFloat]
     let content: @MainActor (SceneMoment) -> AnyView
 
+    /// `captionPositions` を省いたときと、図の高さを超える値のときは、説明文を図の下に置く
     public init(
         id: String,
         height: CGFloat,
         steps: [SceneStep],
+        captionPositions: [CGFloat]? = nil,
         @ViewBuilder content: @escaping @MainActor (SceneMoment) -> some View
     ) {
         self.id = id
         self.height = height
         timeline = SceneTimeline(steps: steps)
+        precondition(captionPositions == nil || captionPositions?.count == steps.count, "説明文の位置は、段階と同じ数だけ必要")
+        self.captionPositions = (captionPositions ?? steps.map { _ in height }).map { min($0, height) }
         self.content = { AnyView(content($0)) }
     }
 
