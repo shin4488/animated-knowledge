@@ -121,6 +121,6 @@ DNSSECが守るのは、権威サーバーの答えです。登録そのもの�
 
 > 1. `dig` の結果を、時刻と使ったリゾルバーの名前と一緒に残します。
 > 2. リゾルバーのキャッシュを消します。権威サーバーごと書き換えられることがあるため、ホスト名だけでなく、ドメイン全体を消します。BINDは `rndc flushtree example.com`、同じ用途のUnboundは `unbound-control flush_zone example.com` です。
-> 3. 公開のリゾルバーは、[Google](https://developers.google.com/speed/public-dns/cache)と[Cloudflare](https://one.one.one.one/purge-cache/)の画面から、名前ごとに消します。`example.com`、`www.example.com` の順に消します。
+> 3. 公開のリゾルバーは、[Google](https://developers.google.com/speed/public-dns/cache)と[Cloudflare](https://one.one.one.one/purge-cache/)の画面から、`example.com`、`www.example.com` の順に消します。Cloudflareはレコードの種類ごとに消すため、IPアドレスのA、AAAAと、権威サーバーのNSを、それぞれ消します。
 > 4. 偽のサーバーに送られたおそれのあるパスワードを変え、ログイン中のセッションを無効にします。
 > 5. リゾルバーのソフトウェアと設定を、「推測を難しくする」の表で確かめます。

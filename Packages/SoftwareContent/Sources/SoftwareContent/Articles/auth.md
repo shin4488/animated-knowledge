@@ -40,7 +40,7 @@ ph.verify(saved, "sakura123")
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
 > | 正しいパスワードで、他人にログインされる | [ほかのサービスから漏れた組み合わせ](https://cheatsheetseries.owasp.org/cheatsheets/Credential_Stuffing_Prevention_Cheat_Sheet.html)を試された | パスワード以外でも確かめる多要素認証や、端末の鍵を使う[パスキー](topic:passkey)を使えるようにし、失敗の回数を制限する |
-> | 古い方式のハッシュが残り続ける | 元のパスワードが分からず、まとめて変換できない | ログインに成功したときに、新しい方式で計算し直す |
+> | 古い方式のハッシュが残り続ける | 元のパスワードが分からず、新しい方式で計算し直せない | ログインに成功したときに計算し直す。ログインしない人の分は、[古いハッシュを新しい方式で包むか、消して再設定を求める](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html#upgrading-legacy-hashes) |
 
 ## セッションとトークン
 
@@ -106,7 +106,7 @@ APIに送る期限の短いトークンをアクセストークン、それを�
 > | 番号を推測しにくいIDに変えて、確認を省く | IDは共有したURLやログから知られるため、持ち主も確かめる |
 > | 自分のデータだけでテストする | 利用者を2人作り、他人のIDで読み取り、更新、削除をして、404になることを確かめる |
 >
-> 条件の書き忘れに備えるなら、PostgreSQLの[行単位のセキュリティ](https://www.postgresql.org/docs/16/ddl-rowsecurity.html)で、データベース側でも行を制限できます。表の所有者には効かないため、アプリは別のユーザーで接続します。
+> 条件の書き忘れに備えるなら、PostgreSQLの[行単位のセキュリティ](https://www.postgresql.org/docs/16/ddl-rowsecurity.html)で、データベース側でも行を制限できます。表の所有者と管理者（スーパーユーザー）には効かないため、アプリは、どちらでもない専用のユーザーで接続します。
 
 ## 不具合を調べる順序
 

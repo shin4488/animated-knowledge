@@ -400,7 +400,7 @@ enum XSSScenes {
                 .init(caption: "値は毎回変わるので、まねできません。", events: [
                     .text("own", "アプリの app.js\nnonce=k8wq"), .text("inline", "攻撃者が書いたscript\nnonce=r4nd（前の値）"), .text("external", ""), .text("externalResult", ""),
                     .text("headerName", "アプリが返すCSP（動かすスクリプトの指定）"),
-                    .text("header", "CSP: script-src 'nonce-k8wq'\n次の応答では、別の値を作る", .request),
+                    .text("header", "CSP: script-src 'nonce-k8wq'\n次の応答では、別の値を作る"), .mark(["header"], .request),
                     check("own", "動く\n値が同じ", isAllowed: true, .response),
                     check("inline", "止める\n値が違う", isAllowed: false, .response),
                     .text("note", "次の値が分からないので、前もって書けない", .response),

@@ -69,7 +69,7 @@ enum CSRFScenes {
                         + conditions.indices.map(hold)
                         + [.text("result", "3つそろう\n→ 攻撃が\n成立する", .failure)], startsNewPage: true),
                 .init(caption: "主な対策は、送り元を確かめることです。", events:
-                    [.text("head", "防ぐ方法"), .text("result", "攻撃が\n成立する")] + conditions.indices.map { .text("condition\($0)", conditions[$0]) }
+                    [.text("head", "条件を、1つずつなくす"), .text("result", "攻撃が\n成立する")] + conditions.indices.map { .text("condition\($0)", conditions[$0]) }
                         + defend(2, "送り元を確かめる", "主な対策：トークン（推測できない値）\nか、ブラウザが付けるヘッダーを使う"), startsNewPage: true),
                 .init(caption: "ほかの2つは、対策の漏れに備えます。", events:
                     defend(0, "別サイトからは、Cookieを付けない", "重ねる対策：SameSiteを使う")

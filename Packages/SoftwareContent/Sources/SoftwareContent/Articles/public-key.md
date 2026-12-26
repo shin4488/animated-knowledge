@@ -91,20 +91,20 @@ HMAC（共通の鍵を使うハッシュ）も、書き換えを見つけられ�
 
 ## 方式と鍵の長さ
 
-![公開鍵と署名の大きさを棒の長さで比べ、RSAは強くするほど長く、楕円曲線を使うP-256とEd25519は短く、量子コンピューターに備えたML-DSA-65は大きいことを示した図](scene:pk-sizes)
+![公開鍵と署名の大きさを棒の長さで比べ、RSAは強くするほど長く、楕円曲線を使うP-256とP-384は短く、量子コンピューターに備えたML-DSA-65は大きいことを示した図](scene:pk-sizes)
 
 | 方式 | [強さの目安](https://csrc.nist.gov/pubs/sp/800/57/pt1/r5/final) | 選ぶ場面 |
 | --- | --- | --- |
-| Ed25519 | 128ビット | 新しく作る署名の鍵。SSH、コミット |
-| ECDSA（P-256） | 128ビット | 接続先の製品が、Ed25519に対応していない |
-| RSA-3072 | 128ビット | 楕円曲線に対応していない、古い環境 |
-| RSA-2048 | 112ビット | 既存の鍵。作り直すときに、上の方式へ替える |
+| ECDSA（P-384） | 192ビット | 新しく作る署名の鍵。SSH（[GitHubの手順](https://docs.github.com/en/authentication/connecting-to-github-with-ssh/generating-a-new-ssh-key-and-adding-it-to-the-ssh-agent)）、コミット |
+| RSA-3072以上 | 128ビット以上 | P-384に対応していない環境 |
+| Ed25519、ECDSA（P-256） | 128ビット | 既存の鍵。新しくは選ばない（理由は「量子コンピューターへの備え」の表） |
+| RSA-2048 | 112ビット | 同上 |
 
 ビット数は、破るのに必要な計算の量を表します。1つ増えると、2倍になります。
 
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
-> | 署名から、秘密鍵を計算される | ECDSAは、署名のたびに乱数を使う。[わずかな偏り](https://www.rfc-editor.org/rfc/rfc6979.html#section-1)も攻撃に使われる | 自作せず、ライブラリを使う。[Ed25519は、署名のたびの乱数が要らない](https://www.rfc-editor.org/rfc/rfc8032.html#section-1) |
+> | 署名から、秘密鍵を計算される | ECDSAは、署名のたびに乱数を使う。[わずかな偏り](https://www.rfc-editor.org/rfc/rfc6979.html#section-1)も攻撃に使われる | 自作せず、ライブラリを使う |
 
 ## 鍵のファイルを見分ける
 
@@ -117,13 +117,13 @@ HMAC（共通の鍵を使うハッシュ）も、書き換えを見つけられ�
 | `BEGIN OPENSSH PRIVATE KEY` | 秘密鍵。SSH用 |
 | `BEGIN PUBLIC KEY` | 公開鍵 |
 | `BEGIN CERTIFICATE` | 証明書。公開鍵と名前に、認証局が署名したもの |
-| `ssh-ed25519 AAAA…` | SSH用の公開鍵 |
+| `ecdsa-sha2-nistp384 AAAA…`、`ssh-ed25519 AAAA…` | SSH用の公開鍵 |
 
 > 秘密鍵のファイルから、公開鍵を取り出せます。手元の公開鍵と同じなら、正しい組です。
 >
 > ```bash
 > openssl pkey -in key.pem -pubout
-> ssh-keygen -y -f ~/.ssh/id_ed25519
+> ssh-keygen -y -f ~/.ssh/id_ecdsa
 > ```
 >
 > | 起きること | 原因 | 直し方 |
@@ -144,7 +144,7 @@ SSHの公開鍵認証では、接続の両側が、署名で相手を確かめ�
 
 ```bash
 git config gpg.format ssh
-git config user.signingkey ~/.ssh/id_ed25519.pub
+git config user.signingkey ~/.ssh/id_ecdsa.pub
 git commit -S -m "料金の計算を直す"
 git verify-commit HEAD
 ```
@@ -163,7 +163,8 @@ git verify-commit HEAD
 | 項目 | 2026年12月時点の状況 |
 | --- | --- |
 | 新しい標準 | NIST（米国の標準化機関）が2024年8月に、鍵交換の[ML-KEM](https://csrc.nist.gov/pubs/fips/203/final)と、署名の[ML-DSA](https://csrc.nist.gov/pubs/fips/204/final)を公開 |
-| 今の方式の期限 | NISTは、RSAと楕円曲線を、[2030年より後は非推奨、2035年より後は使用禁止](https://csrc.nist.gov/pubs/ir/8547/final)とする計画 |
+| 今の方式の期限 | NISTは、RSAと楕円曲線を、[2030年より後は非推奨、2035年より後は使用禁止](https://csrc.nist.gov/pubs/ir/8547/final)とする計画。12月3日に、解析の技術と量子コンピューターの進歩を理由に、[期限を早めると予告した](https://www.nist.gov/pqc/nist-statement-implications-recent-research-cryptographic-security) |
+| 256ビットの楕円曲線 | 今のコンピューターでの解析が大きく進んだとして、Firefoxの開発元は[P-256、Curve25519（X25519とEd25519の曲線）、RSA-2048を弱い方式](https://blog.mozilla.org/en/mozilla/post-quantum-transition/)に挙げ、P-384には差し迫った危険はないと見ている。Chromeは2027年3月15日から、[P-256の鍵を使う認証局を信頼しない](https://blog.google/security/keeping-https-connections-safe-in-chrome/)予定 |
 | 日本の政府機関 | 原則、[2035年までの移行を目指す](https://www.cyber.go.jp/pdf/press/20251120_PQC_chukantorimatome.pdf) |
 | TLS | X25519とML-KEMを組み合わせる方式が[標準になった](https://www.rfc-editor.org/rfc/rfc10024.html)。TLSのライブラリの[OpenSSL 3.5](https://github.com/openssl/openssl/blob/openssl-3.5/NEWS.md)から、既定で提案する |
 | SSH | [OpenSSH 10.0](https://www.openssh.com/txt/release-10.0)から、ML-KEMを組み合わせた鍵交換が既定 |
@@ -179,6 +180,7 @@ AESなどの共通鍵暗号は影響が小さく、NISTは、今の標準から�
 >
 > | 避ける | すること |
 > | --- | --- |
+> | P-256の認証局が発行した証明書を、使い続ける | 2027年3月15日より前に、証明書を発行し直してもらう |
 > | 新しい方式を、自分で実装する | OS、TLSのライブラリ、プロキシ（中継サーバー）を更新し、対応したバージョンを使う |
 > | 方式の名前と鍵の長さを、コードの各所に書く | 設定にまとめ、データに方式と鍵のバージョンを付けて、後から替えられるようにする |
 

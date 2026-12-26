@@ -105,8 +105,8 @@ PostgreSQLは、ロックを1秒待った時点でデッドロックかどうか
 > | --- | --- | --- |
 > | 互いに相手のロックを待つ | 行をロックする順序が、処理ごとに違う | すべての処理で、IDの小さい順にロックする |
 > | ロックがぶつかりやすい | 1つのトランザクションが長く、多くの行を持ち続ける | 関係する更新だけにまとめ、すぐに確定する |
-> | 関係のない行まで待たされる | MySQLは、使えるインデックス（検索用に値を並べたデータ）がないと[読んだ行をすべてロックする](https://dev.mysql.com/doc/refman/8.4/en/innodb-locks-set.html) | `WHERE` の列に、[インデックス](topic:database-index)を作る |
-> | それでも、まれに `deadlock detected` が出る | 順序をそろえても、[すべては防げない](https://dev.mysql.com/doc/refman/8.4/en/innodb-deadlocks-handling.html) | 回数の上限を決めて、トランザクション全体をやり直す |
+> | 関係のない行まで待たされる | MySQLの初期設定では、使えるインデックス（検索用に値を並べたデータ）がないと[読んだ行をすべてロックする](https://dev.mysql.com/doc/refman/8.4/en/innodb-locks-set.html) | `WHERE` の列に、[インデックス](topic:database-index)を作る |
+> | それでも、まれに `deadlock detected` が出る | 順序を、[前もってそろえられない処理もある](https://www.postgresql.org/docs/16/explicit-locking.html#LOCKING-DEADLOCKS) | 回数の上限を決めて、トランザクション全体をやり直す |
 >
 > 複数の行は、更新の前に、番号の順でまとめてロックします。
 >
