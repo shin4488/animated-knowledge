@@ -70,7 +70,9 @@ public struct SceneTimeline: Sendable, Equatable {
     public func position(at time: TimeInterval, from previousStep: Int, in positions: [CGFloat]) -> CGFloat {
         let step = moment(at: time).step
         let travel = min((time - starts[step]) / 0.35, 1)
-        return positions[previousStep]
-            + (positions[step] - positions[previousStep]) * travel * travel * (3 - 2 * travel)
+        let start = positions[previousStep], end = positions[step]
+        let position = start + (end - start) * travel * travel * (3 - 2 * travel)
+        // 計算の誤差で、わずかに行き過ぎることがある
+        return min(max(position, min(start, end)), max(start, end))
     }
 }

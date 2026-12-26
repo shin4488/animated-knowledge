@@ -38,6 +38,15 @@ struct SceneTimelineTests {
         #expect(timeline.position(at: 0, from: 1, in: positions) == 100)
         #expect(timeline.position(at: 0.4, from: 1, in: positions) == 40)
     }
+
+    /// 位置で図を上下に分けるため、図の高さをわずかでも超えると、範囲を作れない
+    @Test func 移り終わる直前でも計算の誤差で行き過ぎない() {
+        for count in 0 ..< 1000 {
+            let time = timeline.start(of: 1) + 0.35 - Double(count) * 1e-11
+            #expect(timeline.position(at: time, from: 0, in: [90, 250]) <= 250)
+            #expect(timeline.position(at: time, from: 0, in: [250, 0]) >= 0)
+        }
+    }
 }
 
 @MainActor
@@ -119,11 +128,26 @@ struct ArticlePlaybackTests {
         playback.stepBackward(a)
         #expect(a.moment.step == 1 && a.previousStep == 2)
         playback.seek(a, to: a.time + 0.1)
+        #expect(a.moment.step == 1 && a.previousStep == 2)
+        playback.seek(a, to: a.time - 0.1)
         #expect(a.moment.step == 1 && a.previousStep == 1)
         playback.advance(a, by: 100)
         #expect(a.moment.step == 2 && a.previousStep == 1)
         playback.togglePlay(a)
         #expect(a.moment.step == 0 && a.previousStep == 2)
+    }
+
+    @Test func 止まっているところから再生すると直前の段階は表示中の段階と同じになる() {
+        playback.setVisible(true, id: "a")
+        playback.advance(a, by: a.timeline.start(of: 1))
+        playback.togglePlay(a)
+        #expect(a.moment.step == 1 && a.previousStep == 0)
+        playback.togglePlay(a)
+        #expect(a.moment.step == 1 && a.previousStep == 1)
+        playback.togglePlay(a)
+        playback.seek(a, to: 0)
+        playback.togglePlay(a)
+        #expect(a.moment.step == 0 && a.previousStep == 0)
     }
 
     @Test func 再生していないときに止めたアニメーションも自動では再生しない() {

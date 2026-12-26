@@ -9,7 +9,7 @@ public final class ScenePlayer: Identifiable {
     public let timeline: SceneTimeline
     public private(set) var time: TimeInterval = 0
     public private(set) var isPlaying = false
-    /// 表示中の段階の前に表示していた段階。段階を戻したときや、最初から再生したときは、表示中の段階より後になる
+    /// 表示中の段階に移る前に表示していた段階。段階を戻したときは、表示中の段階より後になる。止まっているところから再生したときと、同じ段階の中で戻ったときは、表示中の段階と同じになる
     public private(set) var previousStep = 0
     /// 段階を1つだけ再生するときに止まる時刻
     @ObservationIgnored private var stopTime: TimeInterval?
@@ -26,7 +26,7 @@ public final class ScenePlayer: Identifiable {
 
     /// 最後まで再生した後は、最初から再生する
     func play() {
-        if isFinished { move(to: 0) }
+        move(to: isFinished ? 0 : time)
         stopTime = nil
         isPlaying = true
     }
@@ -45,13 +45,14 @@ public final class ScenePlayer: Identifiable {
 
     /// 再生する位置を移す。`plays` なら、そこから最後まで再生する
     func seek(to time: TimeInterval, plays: Bool) {
-        pause()
         move(to: min(max(time, 0), timeline.duration))
+        stopTime = nil
         isPlaying = plays && !isFinished
     }
 
     private func move(to time: TimeInterval) {
-        previousStep = moment.step
+        let step = moment.step
+        if !isPlaying || time < self.time || timeline.moment(at: time).step != step { previousStep = step }
         self.time = time
     }
 
