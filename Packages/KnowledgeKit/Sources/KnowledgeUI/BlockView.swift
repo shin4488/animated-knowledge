@@ -56,7 +56,7 @@ private struct BodyText: View {
 
 extension AttributedString {
     /// 本文の中のコードに背景色を付ける
-    fileprivate func highlightingCode() -> AttributedString {
+    func highlightingCode() -> AttributedString {
         var result = self
         for run in runs where run.inlinePresentationIntent?.contains(.code) == true {
             result[run.range].backgroundColor = Color.primary.opacity(0.08)
@@ -102,35 +102,6 @@ private struct CodeView: View {
         #endif
         isCopied = true
         codeCopyAction.handler()
-    }
-}
-
-private struct TableView: View {
-    let header: [AttributedString]
-    let rows: [[AttributedString]]
-
-    var body: some View {
-        Grid(alignment: .topLeading, horizontalSpacing: 12, verticalSpacing: 10) {
-            GridRow {
-                ForEach(Array(header.enumerated()), id: \.offset) { _, cell in
-                    Text(cell).bold()
-                }
-            }
-            ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
-                Divider()
-                GridRow {
-                    ForEach(Array(row.enumerated()), id: \.offset) { _, cell in
-                        Text(cell.highlightingCode())
-                            .lineSpacing(3)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                }
-            }
-        }
-        .font(.footnote)
-        .padding(12)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(Color.primary.opacity(0.15)) }
     }
 }
 
