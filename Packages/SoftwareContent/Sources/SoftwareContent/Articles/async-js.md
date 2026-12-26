@@ -1,10 +1,10 @@
 # JavaScriptの非同期処理
 
-応答を待つ間に、ほかの処理を進める仕組みです。コードが動く順番の決まりから始め、画面が固まる、エラーが消える、古い結果で上書きされるといった不具合の防ぎ方までを扱います。
+応答を待つ間に、ほかの処理を進める仕組みです。コードが動く順番と、画面が固まる、エラーが消える、古い結果で上書きされるといった不具合の防ぎ方を扱います。
 
 ## 待つ間に、ほかの処理を進める
 
-JavaScriptのコードは、ふつう1つのスレッドで、1つずつ動きます。待つ間もスレッドを止めると、ほかのことが何もできません。
+JavaScriptのコードは、ふつう1つのスレッド（処理を順に進める単位）で、1つずつ動きます。待つ間もスレッドを止めると、ほかのことが何もできません。
 
 ![応答が届くまでコードが止まるとクリックに反応できず、待つ間にほかの処理を進めるとすぐに反応できることを比べた図](scene:async-benefit)
 
@@ -12,7 +12,7 @@ JavaScriptのコードは、ふつう1つのスレッドで、1つずつ動き�
 
 | 不具合 | 原因 | 直し方 |
 | --- | --- | --- |
-| 順番が入れ替わる | 待つ処理の続きが、後から動く | `await` でつなぐ |
+| 順番が入れ替わる | 待つ処理の続きが、後から動く | `await`（結果を待つ書き方）でつなぐ |
 | 二重に送信される | 待つ間に、ほかの処理が動く | 待つ前に、状態を変える |
 | 画面が固まる | 重い計算が、スレッドを占有する | 区切るか、別のスレッドに移す |
 | エラーが消える | 失敗を受け取るコードがない | `try` の中で `await` する |
@@ -20,7 +20,7 @@ JavaScriptのコードは、ふつう1つのスレッドで、1つずつ動き�
 
 ## 実行の順番
 
-呼び出し中の関数の積み重ねを、コールスタックと呼びます。これが空になると、2つの待ち行列（キュー）から次の処理を取り出します。図の `log` は、`console.log` です。
+呼び出し中の関数の積み重ねを、コールスタックと呼びます。これが空になると、マイクロタスクとタスクの、2つの待ち行列（キュー）から次の処理を取り出します。図の `log` は `console.log` です。`setTimeout` は、指定時間の後に処理を動かす関数です。Promiseは結果を後で受け取るための値で、`then` に続きの処理を渡します。
 
 ![log A、setTimeout、Promiseのthen、log Dを順に実行すると、A、D、C、Bの順に出力されることを、タスクとマイクロタスクの待ち行列の動きで示した図](scene:async-order)
 
@@ -39,11 +39,11 @@ JavaScriptのコードは、ふつう1つのスレッドで、1つずつ動き�
 
 ## await で中断する
 
-`async` を付けた関数は、結果を後で受け取るための値（Promise）をすぐに返します。`await` は、その関数だけを中断します。
+`async` を付けた関数は、Promiseをすぐに返します。`await` は、結果が出るまで、その関数だけを中断します。
 
 ![loadを呼ぶと1が出力され、awaitで中断して呼び出した側が2を出力し、応答が届くと続きが動いて3を出力する図](scene:async-await)
 
-止まるのは `load` だけです。呼び出した側も結果を待つなら、`await load()` と書きます。
+呼び出した側も結果を待つなら、`await load()` と書きます。
 
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
@@ -53,7 +53,7 @@ JavaScriptのコードは、ふつう1つのスレッドで、1つずつ動き�
 
 ## 待つ間に、状態が変わる
 
-割り込まれないのは、`await` までの間だけです。`await` で中断している間は、ほかの処理が動きます。
+割り込まれないのは、`await` までの間だけです。中断している間は、ほかの処理が動きます。
 
 ![送信中かを確かめてからawaitすると2回目の送信も通って注文が2件になり、awaitの前に送信中にすると2回目を止められることを示した図](scene:async-interleaving)
 
@@ -72,8 +72,8 @@ async function submit() {
 
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
-> | 画面で防いでも、注文が2件になる | 別のタブや、通信の再送からも届く | サーバー側でも、[一意制約](topic:transaction)で重複を防ぐ |
-> | トークンの更新が、同時に何回も呼ばれる | 結果が届く前に、ほかの処理も更新を始める | 結果ではなく、Promiseを変数に入れて共有する（`token ??= refresh()`）。失敗したら、変数を空に戻す |
+> | 画面で防いでも、注文が2件になる | 別のタブや、通信の再送からも届く | サーバー側でも、[一意制約](topic:transaction)（同じ値の登録を断るDBの設定）で防ぐ |
+> | トークン（ログインを示す値）の更新が、同時に何回も呼ばれる | 結果が届く前に、ほかの処理も更新を始める | 結果ではなく、Promiseを変数に入れて共有する（`token ??= refresh()` は、空のときだけ呼ぶ）。失敗したら、空に戻す |
 > | 足したはずの件数が、足りない | 読んだ値に、`await` の後で足している | `await` の後で、値を読み直してから足す |
 
 ## 重い処理は、`async` でも速くならない
@@ -91,13 +91,13 @@ async function submit() {
 
 ### サーバーでは、ほかの利用者を待たせる
 
-Node.jsのサーバーでは、[すべてのリクエストの処理が、同じスレッドで動きます](https://nodejs.org/en/learn/asynchronous-work/dont-block-the-event-loop)。
+サーバーでJavaScriptを動かすNode.jsでは、[すべてのリクエストの処理が、同じスレッドで動きます](https://nodejs.org/en/learn/asynchronous-work/dont-block-the-event-loop)。図の `pbkdf2` は、パスワードのハッシュ（元に戻せない値）を計算する関数です。
 
 ![重い計算をpbkdf2Syncで行うと軽いリクエストが約200ミリ秒待たされ、pbkdf2で別のスレッドに任せると約2ミリ秒で返ることを比べた図](scene:async-blocked-server)
 
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
-> | アクセスが増えると、全員の応答が遅れる | リクエストの処理で、`readFileSync` などを使っている | `Sync` の付かない関数を使う |
+> | アクセスが増えると、全員の応答が遅れる | リクエストの処理で、`readFileSync`（ファイルを読む関数）などを使っている | `Sync` の付かない関数を使う |
 > | 大きなデータを受け取ると、全体が止まる | `JSON.parse` の時間は、データの大きさで増える | 受け取る大きさに、上限を付ける |
 
 ## まとめて待つ
@@ -119,7 +119,7 @@ const [user, orders, news] = await Promise.all([
 
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
-> | `catch` があるのに、Node.jsのプロセスが終わる | 2つを先に始めて順に `await` すると、1つ目を待つ間に起きた2つ目の失敗を受け取れない | 始めたものは、すぐに `Promise.all` へ渡す |
+> | `catch` があるのに、Node.jsのプロセス（実行中のプログラム）が終わる | 2つを先に始めて順に `await` すると、1つ目を待つ間に起きた2つ目の失敗を受け取れない | 始めたものは、すぐに `Promise.all` へ渡す |
 
 ### 同時に送る数を制限する
 
@@ -157,12 +157,12 @@ const [user, orders, news] = await Promise.all([
 
 ![awaitを付けないとtryを抜けた後に失敗してcatchが動かず、awaitを付けると例外としてcatchに届くことを示した図](scene:async-lost-error)
 
-Node.jsは、受け取られなかった失敗があると、初期設定では[プロセスを終了します](https://nodejs.org/api/cli.html#--unhandled-rejectionsmode)。ブラウザでは、コンソールに出るだけで、画面はそのまま動きます。
+Node.jsは、受け取られなかった失敗があると、初期設定では[プロセスを終了します](https://nodejs.org/api/cli.html#--unhandled-rejectionsmode)。ブラウザの画面は、そのまま動きます。
 
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
-> | 失敗したのに、「保存しました」と出る | `await` を書き忘れた | [`no-floating-promises`](https://typescript-eslint.io/rules/no-floating-promises/) などのlintで、書き忘れを見つける |
-> | 500が返っても、`catch` に入らない | [`fetch` は、404や500では失敗にならない](https://developer.mozilla.org/en-US/docs/Web/API/Window/fetch) | `if (!res.ok) throw new Error(res.status)` を書く |
+> | 失敗したのに、「保存しました」と出る | `await` を書き忘れた | [`no-floating-promises`](https://typescript-eslint.io/rules/no-floating-promises/) などのlint（コードの検査ツール）で見つける |
+> | 500が返っても、`catch` に入らない | 通信する関数の[`fetch` は、404や500では失敗にならない](https://developer.mozilla.org/en-US/docs/Web/API/Window/fetch) | `if (!res.ok) throw new Error(res.status)` を書く |
 > | 失敗した後も、読み込み中の表示が残る | 成功したときにだけ、表示を消している | 表示を消す処理を、`finally` に書く |
 
 ## 古い応答で上書きされる
@@ -173,7 +173,7 @@ Node.jsは、受け取られなかった失敗があると、初期設定では[
 
 ### 前の通信を取り消す
 
-`AbortController` を使うと、送った通信を取り消せます。
+`AbortController` を使うと、送った通信を取り消せます。取り消しは、`fetch` に渡した `signal` で伝わります。
 
 ![次の検索を始めるときに前の検索をabortで取り消すと、tokyoの結果だけが表示され、サーバーの処理は続くことがあると示した図](scene:async-abort)
 
@@ -213,7 +213,7 @@ async function search(word) {
 | 画面の更新 | タスクの合間に行う | ない |
 | 受け取られなかった失敗 | コンソールに出る | プロセスが終わる |
 | 重い計算を移す先 | Web Worker | `worker_threads` |
-| Node.jsだけの待ち行列 | なし | [`process.nextTick`](https://nodejs.org/en/learn/asynchronous-work/event-loop-timers-and-nexttick) |
+| Node.jsだけの待ち行列 | なし | [`process.nextTick`](https://nodejs.org/en/learn/asynchronous-work/event-loop-timers-and-nexttick)（今の処理の直後に動く） |
 
 > 原因の分からない不具合は、次の順に調べます。
 >

@@ -80,11 +80,11 @@ enum PasskeyScenes {
                 .message(from: 0, to: 1, "ログインを始める", tone: .request),
                 .message(from: 1, to: 0, "チャレンジ", detail: "UGRoFvgS...", tone: .response),
             ]),
-            .init(caption: "端末は本人を確かめ、チャレンジとページのオリジンを含むデータに、秘密鍵で署名します。", events: [
+            .init(caption: "端末は本人を確かめ、チャレンジとオリジン（URLのパスより前の部分）を含むデータに、秘密鍵で署名します。", events: [
                 .note(at: 0, "Face IDで確認\n秘密鍵で署名"),
                 .message(from: 0, to: 1, "署名したデータ", detail: "チャレンジ、オリジンなど", tone: .request),
             ]),
-            .init(caption: "サーバーは、保存した公開鍵で署名を確かめ、セッションを始めます。顔や指紋の情報は、送られません。", events: [
+            .init(caption: "サーバーは、保存した公開鍵で署名を確かめ、セッション（ログインの記録）を始めます。顔や指紋の情報は、送られません。", events: [
                 .note(at: 1, "公開鍵で検証", tone: .response),
                 .message(from: 1, to: 0, "200", detail: "セッションのCookie", tone: .response),
             ]),
@@ -319,7 +319,7 @@ enum PasskeyScenes {
     private static let limits = SequenceDiagram(
         participants: ["利用者の端末", "サーバー", "攻撃者"],
         steps: [
-            .init(caption: "ログインの後は、パスキーではなく、セッションのCookieで利用者を見分けます。端末に入ったマルウェアは、このCookieを盗めます。", events: [
+            .init(caption: "ログインの後は、パスキーではなく、セッションのCookieで利用者を見分けます。端末に入った不正なソフトは、これを盗めます。", events: [
                 .message(from: 0, to: 1, "署名", tone: .request),
                 .message(from: 1, to: 0, "Cookie", detail: "sid=k3v9", tone: .response),
                 .message(from: 0, to: 2, "Cookieを盗まれる", tone: .failure),

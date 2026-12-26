@@ -340,7 +340,7 @@ enum SymmetricEncryptionScenes {
                     .text("result", "0件"),
                     .mark(["result"], .failure),
                 ]),
-                .init(caption: "そこで、別の鍵で計算したHMACを、検索用の列に入れておきます。同じ番号からは、いつも同じ値ができます。", events: indexed.map { $0 } + [
+                .init(caption: "そこで、別の鍵を使って計算したハッシュ（HMAC）を、検索用の列に入れます。同じ番号からは、いつも同じ値ができます。", events: indexed.map { $0 } + [
                     .mark(["index1", "index2"], .note),
                     .text("sent", "HMACを計算すると 7c13c169…"),
                     .mark(["query"], .request),
@@ -394,7 +394,7 @@ enum SymmetricEncryptionScenes {
                 .init(id: id, text: index < 3 ? "v1の暗号文" : "", x: 0.54, width: 0.46, y: 28 + CGFloat(index) * 32)
             },
             steps: [
-                .init(caption: "新しい鍵（v2）を、古い鍵に足します。まず、すべてのサーバーが両方で復号できる状態にします。", events: [
+                .init(caption: "新しい鍵（v2）を、古い鍵（v1）に足します。まず、すべてのサーバーが両方で復号できる状態にします。", events: [
                     .mark(["key1"], .request),
                     .text("key2", "v2"),
                     .mark(["key2"], .note),

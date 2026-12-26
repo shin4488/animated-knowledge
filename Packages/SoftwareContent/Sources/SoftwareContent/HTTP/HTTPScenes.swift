@@ -24,18 +24,18 @@ enum HTTPScenes {
     private static let connection = SequenceDiagram(
         participants: ["ブラウザ", "DNSリゾルバー", "Webサーバー"],
         steps: [
-            .init(caption: "DNSリゾルバーにホスト名を問い合わせ、WebサーバーのIPアドレスを受け取ります。", events: [
+            .init(caption: "名前解決を代行するDNSリゾルバーにホスト名を問い合わせ、WebサーバーのIPアドレスを受け取ります。", events: [
                 .message(from: 0, to: 1, "example.com", tone: .request),
                 .message(from: 1, to: 0, "203.0.113.10", tone: .response),
                 .marker("time_namelookup 20ms"),
             ]),
-            .init(caption: "そのIPアドレスの443番ポートへ、SYN・SYN-ACK・ACKの順に送り合い、TCP接続を作ります。", events: [
+            .init(caption: "そのIPアドレスの443番ポートに、要求のSYN、応答のSYN-ACK、確認のACKの順に送り合い、TCP接続を作ります。", events: [
                 .message(from: 0, to: 2, "SYN", tone: .request),
                 .message(from: 2, to: 0, "SYN-ACK", tone: .response),
                 .message(from: 0, to: 2, "ACK", tone: .request),
                 .marker("time_connect 70ms"),
             ]),
-            .init(caption: "TLSハンドシェイクで、サーバー証明書を検証し、暗号化に使う鍵を決めます。TLS 1.3では1往復で済みます。", events: [
+            .init(caption: "TLSハンドシェイクで、サーバーの身元を示す証明書を検証し、暗号化に使う鍵を決めます。TLS 1.3では1往復で済みます。", events: [
                 .message(from: 0, to: 2, "ClientHello", tone: .request),
                 .message(from: 2, to: 0, "ServerHello, 証明書, Finished", tone: .response),
                 .message(from: 0, to: 2, "Finished", tone: .request),
@@ -117,7 +117,7 @@ enum HTTPScenes {
                 .note(at: 1, "注文1002を作成（重複）", tone: .failure),
                 .message(from: 1, to: 0, "201 Created", tone: .response),
             ]),
-            .init(caption: "リクエストにIdempotency-Keyを付け、サーバーは処理結果をキーと一緒に保存します。", events: [
+            .init(caption: "リクエストに、重複を見分けるIdempotency-Keyを付け、サーバーは処理結果をキーと一緒に保存します。", events: [
                 .message(from: 0, to: 1, "POST /orders", detail: "Idempotency-Key: 7f3a", tone: .request),
                 .note(at: 1, "注文1001を作成し、7f3aを保存"),
                 .message(from: 1, to: 0, "201 Created", tone: .response, isLost: true),
@@ -177,7 +177,7 @@ enum HTTPScenes {
     private static let cookie = SequenceDiagram(
         participants: ["ブラウザ", "サーバー"],
         steps: [
-            .init(caption: "ログインに成功すると、サーバーはセッションを作り、そのIDをSet-Cookieヘッダーで渡します。ブラウザはCookieとして保存します。", events: [
+            .init(caption: "ログインすると、サーバーは記録（セッション）を作り、IDをSet-Cookieヘッダーで渡します。ブラウザはこれを保存します。", events: [
                 .message(from: 0, to: 1, "POST /login", tone: .request),
                 .note(at: 1, "k3v9 = 利用者42 を保存"),
                 .message(from: 1, to: 0, "200 OK", detail: "Set-Cookie: session_id=k3v9", tone: .response),
@@ -209,7 +209,7 @@ enum HTTPScenes {
                 .note(at: 2, "k3v9がない", tone: .failure),
                 .message(from: 2, to: 0, "401 Unauthorized", tone: .failure),
             ]),
-            .init(caption: "セッションを、すべてのサーバーから読めるRedisなどの共有ストアに保存します。", events: [
+            .init(caption: "セッションを、すべてのサーバーから読める共有ストア（Redisなどのデータベース）に保存します。", events: [
                 .message(from: 0, to: 1, "POST /login", tone: .request),
                 .note(at: 1, "共有ストアにk3v9を保存"),
                 .message(from: 1, to: 0, "200 OK", tone: .response),
@@ -265,7 +265,7 @@ enum HTTPScenes {
                 .marker("30秒後"),
                 .note(at: 0, "保存済みを使う（通信なし）", tone: .response),
             ]),
-            .init(caption: "90秒後は期限切れなので、ETagの値を送って変更の有無を確認します。変更がなければ、ボディのない304が返ります。", events: [
+            .init(caption: "90秒後は期限切れなので、If-None-MatchでETagを送って確認します。変更がなければ、ボディのない304が返ります。", events: [
                 .marker("90秒後"),
                 .message(from: 0, to: 1, "GET /app.css", detail: #"If-None-Match: "v1""#, tone: .request),
                 .message(from: 1, to: 0, "304 Not Modified", detail: "ボディなし", tone: .response),
@@ -374,8 +374,8 @@ enum HTTPScenes {
             steps: [
                 .init(caption: "3つのファイルのパケットを順に受信している途中で、JSのパケットが1つ失われました（赤い印）。", group: 0, until: 4, motion: 1.8),
                 .init(caption: "TCPは接続全体で順序を守ります。後から届いたCSSと画像のデータも、JSの再送が届くまでブラウザに渡されません。", group: 0, until: 9, motion: 2.4),
-                .init(caption: "HTTP/3が使うQUICでも、JSのパケットが同じように失われたとします。", group: 1, until: 4, motion: 1.8),
-                .init(caption: "QUICはファイルごとのストリーム単位で順序を守ります。待つのはJSだけで、CSSと画像は届いた時点で処理できます。", group: 1, until: 9, motion: 2.4),
+                .init(caption: "HTTP/3がTCPの代わりに使うQUICでも、JSのパケットが同じように失われたとします。", group: 1, until: 4, motion: 1.8),
+                .init(caption: "QUICは、ファイルごとの流れ（ストリーム）の中で順序を守ります。待つのはJSだけで、CSSと画像は届いた時点で処理できます。", group: 1, until: 9, motion: 2.4),
             ],
             end: 9.3,
             axisLabel: "経過時間（模式図）"

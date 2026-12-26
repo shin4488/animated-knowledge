@@ -69,13 +69,13 @@ enum TCPScenes {
             .init(id: "receive2", text: "", x: 0.6, width: 0.34, y: 188),
         ],
         steps: [
-            .init(caption: "2件のデータを、sendを2回呼んで送りました。TCPは、区切りのない1つのバイトの並びとして運びます。", events: [
+            .init(caption: "送信する関数のsendを2回呼び、2件のデータを送りました。TCPは、区切りのない1つのバイトの並びとして運びます。", events: [
                 .link(from: "send1", to: "bytes", .request),
                 .link(from: "send2", to: "bytes", .request),
                 .text("bytes", #"{"id":1}{"id":2}"#),
                 .mark(["bytes"], .request),
             ]),
-            .init(caption: "受け取る側のrecvは、その時点で届いている分を返します。2件がつながったり、1件の途中で切れたりします。", events: [
+            .init(caption: "受け取る関数のrecvは、その時点で届いている分を返します。2件がつながったり、1件の途中で切れたりします。", events: [
                 .text("receiveName", "recvで受け取る"),
                 .text("receive1", #"{"id":1}{"i"#), .mark(["receive1"], .failure),
                 .text("receive2", #"d":2}"#), .mark(["receive2"], .failure),
@@ -99,7 +99,7 @@ enum TCPScenes {
             .init(caption: "サーバーのOSが、SYN-ACKを返します。番号を受け取ったことを確認し、自分の最初の番号も伝えます。", events: [
                 .message(from: 1, to: 0, "SYN-ACK", detail: "番号 5000", tone: .response),
             ]),
-            .init(caption: "ACKが届くと、接続が完成します。OSが待ち行列に入れ、サーバーのアプリがacceptで受け取ります。", events: [
+            .init(caption: "確認のACKが届くと、接続が完成します。OSが待ち行列に入れ、アプリがacceptという関数で受け取ります。", events: [
                 .message(from: 0, to: 1, "ACK", tone: .request),
                 .note(at: 1, "接続が完成", tone: .response),
                 .message(from: 1, to: 2, "accept", tone: .response),
@@ -118,13 +118,13 @@ enum TCPScenes {
     private static let connectErrors = SequenceDiagram(
         participants: ["クライアント", "途中の機器", "サーバー"],
         steps: [
-            .init(caption: "そのポートで待ち受けるプロセスがないと、サーバーのOSが拒否を示すRSTを返します。すぐに失敗します。", events: [
+            .init(caption: "そのポートで待ち受けるプログラム（プロセス）がないと、サーバーのOSが拒否を示すRSTを返します。すぐに失敗します。", events: [
                 .message(from: 0, to: 2, "SYN", tone: .request),
                 .note(at: 2, "待ち受けなし", tone: .failure),
                 .message(from: 2, to: 0, "RST", tone: .failure),
                 .note(at: 0, "Connection refused", tone: .failure),
             ]),
-            .init(caption: "ファイアウォールが捨てたときや、サーバーが止まっているときは、返事がありません。1秒ほど待って、送り直します。", events: [
+            .init(caption: "通信を制限するファイアウォールが捨てたときや、サーバーが止まっているときは、返事がありません。1秒ほど待って、送り直します。", events: [
                 .message(from: 0, to: 2, "SYN", tone: .request, isLost: true),
                 .marker("1秒後"),
                 .message(from: 0, to: 2, "SYN", tone: .request, isLost: true),
@@ -214,7 +214,7 @@ enum TCPScenes {
     private static let close = SequenceDiagram(
         participants: ["先に閉じる側", "閉じられる側"],
         steps: [
-            .init(caption: "アプリがcloseを呼ぶと、これ以上送らないことを示すFINを送ります。相手のOSがACKを返します。", events: [
+            .init(caption: "アプリが、接続を閉じるcloseを呼ぶと、これ以上送らないことを示すFINを送ります。相手のOSがACKを返します。", events: [
                 .message(from: 0, to: 1, "FIN", tone: .request),
                 .message(from: 1, to: 0, "ACK", tone: .response),
                 .note(at: 1, "CLOSE_WAIT"),
@@ -293,7 +293,7 @@ enum TCPScenes {
     private static let idle = SequenceDiagram(
         participants: ["アプリ", "NATなど", "データベース"],
         steps: [
-            .init(caption: "NATやファイアウォールは、通している接続を記録しています。通信がない時間が続くと、その記録を消します。", events: [
+            .init(caption: "NAT（アドレスの書き換え）やファイアウォールは、通す接続を記録しています。通信がない時間が続くと、その記録を消します。", events: [
                 .message(from: 0, to: 2, "SQL", tone: .request),
                 .message(from: 2, to: 0, "結果", tone: .response),
                 .marker("通信のない時間が続く"),

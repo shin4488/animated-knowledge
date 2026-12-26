@@ -1,6 +1,6 @@
 # XSS
 
-ほかの利用者のブラウザで、攻撃者が用意したスクリプトを動かす攻撃です。正式な名前は、クロスサイトスクリプティングです。入り込む経路、値を置く場所ごとの対策、CSPを既存のアプリに入れる手順、見つけ方と確かめ方までを扱います。
+ほかの利用者のブラウザで、攻撃者が用意したスクリプトを動かす攻撃です。正式な名前は、クロスサイトスクリプティングです。入り込む経路、値を置く場所ごとの対策、動くスクリプトを制限する設定の入れ方、見つけ方と確かめ方までを扱います。
 
 ## 何が起きるのか
 
@@ -8,18 +8,18 @@
 
 ![攻撃者が投稿した文字列が保存され、閲覧者のブラウザでスクリプトとして動き、閲覧者のCookieでリクエストを送ることを順に示した図](scene:xss-flow)
 
-スクリプトは、[アプリのコードと同じこと](https://developer.mozilla.org/en-US/docs/Web/Security/Attacks/XSS)ができます。ログイン用の[Cookie](topic:cookie)に `HttpOnly` を付けて防げるのは、その一部だけです。
+スクリプトは、[アプリのコードと同じこと](https://developer.mozilla.org/en-US/docs/Web/Security/Attacks/XSS)ができます。ログイン用の[Cookie](topic:cookie)に、値を読ませない `HttpOnly` を付けて防げるのは、その一部だけです。
 
 | スクリプトがすること | `HttpOnly` があると |
 | --- | --- |
 | Cookieの値を読む | できない |
 | Cookieの付いたリクエストを送る | できる |
-| 画面の内容や `localStorage` を読む | できる |
+| 画面の内容や `localStorage`（ブラウザの保存場所）を読む | できる |
 | 偽の入力欄を表示する | できる |
 
 > | 避ける | すること |
 > | --- | --- |
-> | [CSRFトークン](topic:csrf)があるので、リクエストは送れないと考える | 同じページのスクリプトは、トークンも読める。動かさないことで防ぐ |
+> | [CSRFトークン](topic:csrf)（アプリの画面だけが送れる値）があるので、リクエストは送れないと考える | 同じページのスクリプトは、トークンも読める。動かさないことで防ぐ |
 
 ## 入り込む3つの経路
 
@@ -31,16 +31,16 @@
 
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
-> | サーバーのログに、攻撃の値がない | URLの `#` から後ろは、[サーバーに送られない](https://developer.mozilla.org/en-US/docs/Web/URI/Reference/Fragment) | ブラウザのコードで、`location` の値の使い道を調べる |
+> | サーバーのログに、攻撃の値がない | URLの `#` から後ろは、[サーバーに送られない](https://developer.mozilla.org/en-US/docs/Web/URI/Reference/Fragment) | ブラウザのコードで、`location`（開いているURL）の使い道を調べる |
 > | 入力画面で検査したのに、スクリプトが動く | CSVの取り込みや、外部のAPIからも値が入る | 入力の検査に頼らず、画面に入れるところで防ぐ |
 
 ## 出力するときに、文字として扱う
 
-HTMLで意味を持つ記号を、文字を表す書き方に変えて出力します。この変換を、エスケープと呼びます。
+HTMLで意味を持つ記号を、文字を表す書き方に変えて出力します。この変換が、エスケープです。
 
 ![入力したタグをそのまま返すと要素になってonerrorが動き、エスケープすると文字として表示されることを比べた図](scene:xss-escape)
 
-多くのテンプレートやフレームワークは、エスケープを自動で行います。次の書き方をすると、このエスケープが外れます。
+多くのテンプレートやフレームワークは、エスケープを自動で行います。次の書き方では、外れます。
 
 | 使うもの | エスケープが外れる書き方 |
 | --- | --- |
@@ -69,7 +69,7 @@ HTMLで意味を持つ記号を、文字を表す書き方に変えて出力し�
 
 ### リンクは、URLのスキームを確かめる
 
-プロフィールのWebサイトの欄など、利用者がリンク先を決められる箇所で起きます。
+スキームは、URLの先頭の `https:` などです。XSSは、プロフィールの欄など、利用者がリンク先を決められる箇所でも起きます。
 
 ![javascriptで始まるURLはエスケープしても押すと動き、スキームを確かめるとhttpとhttpsだけがリンクになることを比べた図](scene:xss-url)
 
@@ -100,7 +100,7 @@ const json = JSON.stringify(user)
   .replace(/</g, "\\u003c");
 ```
 
-[Reduxの文書](https://redux.js.org/usage/server-rendering#security-considerations)にある書き方です。Djangoなら、[`json_script`](https://docs.djangoproject.com/en/5.2/ref/templates/builtins/#json-script) が同じ変換をします。
+ライブラリの[Reduxの文書](https://redux.js.org/usage/server-rendering#security-considerations)にある書き方です。Djangoなら、[`json_script`](https://docs.djangoproject.com/en/5.2/ref/templates/builtins/#json-script) が同じ変換をします。
 
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
@@ -108,27 +108,27 @@ const json = JSON.stringify(user)
 
 ## HTMLやファイルを受け取る
 
-太字やリンクを使える投稿欄では、エスケープするとタグがそのまま見えます。代わりに、許可したものだけを残します。この処理を、サニタイズと呼びます。
+太字やリンクを使える投稿欄では、エスケープするとタグがそのまま見えます。代わりに、許可したものだけを残します（サニタイズ）。
 
 ![投稿されたHTMLのうち太字とリンクは残し、javascriptのURL、onerror、scriptを除くことを示した図](scene:xss-sanitize)
 
-自分で置換を書かず、[DOMPurify](https://github.com/cure53/DOMPurify)などのライブラリを使います。ブラウザの [`setHTML()`](https://developer.mozilla.org/en-US/docs/Web/API/Element/setHTML) でも同じことができますが、対応していないブラウザがあります。
+自分で置換を書かず、[DOMPurify](https://github.com/cure53/DOMPurify)などのライブラリを使います。ブラウザの [`setHTML()`](https://developer.mozilla.org/en-US/docs/Web/API/Element/setHTML) でもできますが、対応していないブラウザがあります。
 
 ### ファイルは、別のドメインに置く
 
-画像や添付ファイルとして、スクリプトを含むファイルが届くことがあります。
+画像や添付ファイルに、スクリプトが含まれることがあります。
 
 ![アプリと同じドメインのSVGを直接開くとスクリプトがアプリの画面を読め、別のドメインに置くと読めないことを比べた図](scene:xss-upload)
 
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
 > | 危険な要素を除いたのに、スクリプトが動く | 除いた後で、[文字列を書き換えた](https://github.com/cure53/DOMPurify#is-there-any-foot-gun-potential) | 画面に入れる直前に除き、その後は変えない |
-> | `Content-Type` のないファイルが、HTMLとして動く | `Content-Type` がなく、ブラウザが中身から判断した | `Content-Type` を必ず返し、`X-Content-Type-Options: nosniff` を付ける |
-> | 別のドメインに移すと、だれでも開ける | アプリで行っていたログインの確認が、別のドメインにはない | アプリから返し、`Content-Disposition: attachment` と `Content-Security-Policy: sandbox` を[付ける](https://web.dev/articles/securely-hosting-user-data) |
+> | 種類を示す `Content-Type` のないファイルが、HTMLとして動く | `Content-Type` がなく、ブラウザが中身から判断した | `Content-Type` を必ず返し、判断を止める `X-Content-Type-Options: nosniff` を付ける |
+> | 別のドメインに移すと、だれでも開ける | アプリで行っていたログインの確認が、別のドメインにはない | アプリから返し、`Content-Disposition: attachment`（ダウンロードさせる）と `Content-Security-Policy: sandbox`（スクリプトを止める）を[付ける](https://web.dev/articles/securely-hosting-user-data) |
 
 ## 漏れに備えるCSP
 
-エスケープの漏れが1か所でもあると、XSSは成立します。[CSP（Content Security Policy）](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CSP)は、許可していないスクリプトをブラウザに止めさせる、2つ目の対策です。
+エスケープの漏れが1か所でもあると、XSSは成立します。[CSP（Content Security Policy）](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CSP)は、許可していないスクリプトをブラウザに止めさせる、2つ目の対策です。図では、許可したスクリプトに付ける値（nonce）で区別します。
 
 ![CSPがないとすべてのスクリプトが動き、CSPがあると、正しいnonceの付いたスクリプトだけが動くことを比べた図](scene:xss-csp)
 
@@ -136,7 +136,7 @@ const json = JSON.stringify(user)
 > | --- | --- | --- |
 > | CSPがあるのに、`onerror` が動く | `'unsafe-inline'` で、HTMLに書いたスクリプトをすべて許可した | `nonce` で、1つずつ許可する |
 > | CSPがあるのに、値がスクリプトになる | `nonce` を付けた `<script>` の中に、[値を直接書いている](https://web.dev/articles/strict-csp#limitations) | JSONで渡す |
-> | `nonce` が、いつも同じ値になる | HTMLを[CDN](topic:cdn)に保存している | 保存するページでは、スクリプトの内容から計算した[ハッシュ](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CSP#hashes)で許可する |
+> | `nonce` が、いつも同じ値になる | HTMLを配信用のサーバー（[CDN](topic:cdn)）に保存している | 保存するページでは、スクリプトの内容から計算した[ハッシュ](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CSP#hashes)で許可する |
 > | 許可したスクリプトが読み込む、別のスクリプトが止まる | 許可は、引き継がれない | [`'strict-dynamic'`](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CSP#the_strict-dynamic_keyword) を足す |
 
 ### 既存のアプリに入れる
@@ -145,7 +145,7 @@ const json = JSON.stringify(user)
 
 ![報告だけの段階では違反が報告先に届いて何も止まらず、自分のonclickを直した後に実行を止めるヘッダーへ変えると、入り込んだonerrorが止まることを順に示した図](scene:xss-csp-rollout)
 
-> 次のヘッダーを返します。値は、実際には1行で書きます。`r4nd` は、レスポンスごとに作るランダムな値に置き換えます。`report-uri` は、`report-to` に対応していない[古いブラウザ](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/report-to#browser_compatibility)のために書きます。
+> 次のヘッダーを返します（値は1行で書きます）。`r4nd` は、レスポンスごとに作るランダムな値です。`object-src` はプラグイン、`base-uri` は相対URLの基準の変更を止めます。報告先は、`Reporting-Endpoints` で名前を付け、`report-to` で指定します。対応していない[古いブラウザ](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/report-to#browser_compatibility)のために、`report-uri` も書きます。`report-sample` は、違反したコードの先頭も報告に入れます。
 >
 > ```text
 > Reporting-Endpoints: csp="https://app.example.com/csp"
@@ -155,7 +155,7 @@ const json = JSON.stringify(user)
 >   report-uri /csp; report-to csp
 > ```
 >
-> 1. 届いた報告の `effectiveDirective` を見て、下の表のとおりに直します。報告はだれでも送れるため、[外から届く値](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/report-uri#violation_report_syntax)として扱います。
+> 1. 届いた報告の `effectiveDirective`（違反したルール）を見て、下の表のとおりに直します。報告はだれでも送れるため、[外から届く値](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/report-uri#violation_report_syntax)として扱います。
 > 2. 自分のコードによる違反報告がなくなった画面から、ヘッダー名を `Content-Security-Policy` に変えます。
 > 3. さらに厳しくするときは、[2つのヘッダーを同時に返し](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CSP#testing_your_policy)、新しいほうを報告だけにします。
 
@@ -172,7 +172,7 @@ const json = JSON.stringify(user)
 
 ![innerHTMLを検索で見つけ、入れた値を逆にたどってURLの値に行き着き、textContentに直してタグが文字で表示されることを確かめる図](scene:xss-trace)
 
-> 探すときは、エスケープを外す書き方と、引用符のない属性を検索します。
+> エスケープを外す書き方と、引用符のない属性を検索します。
 >
 > ```bash
 > git grep -nEi 'innerhtml|v-html|\| *safe|html_safe|= *raw[ (]'
@@ -204,6 +204,6 @@ JavaScriptで画面を作っているなら、ブラウザを動かすテスト�
 ### 攻撃されたおそれがあるとき
 
 > 1. その機能を止めます。投稿とログは、[消さずに残します](https://www.ipa.go.jp/security/guide/sme/ug65p90000019cbk-att/sme_guideline_v4.0_app_incidenttebiki.pdf)。
-> 2. ページを開いた人のセッションを、サーバーで無効にします。スクリプトが、セッションIDやトークンを読んだおそれがあるためです。
+> 2. ページを開いた人のログインを、サーバーで無効にします。スクリプトが、ログインを示す値（セッションIDなど）を読んだおそれがあるためです。
 > 3. その人たちのアカウントで、メールアドレスの変更や送金など、本人の知らない操作がないかを調べます。
 > 4. 個人データが漏れたおそれがあれば、[個人情報保護委員会への報告](https://www.ppc.go.jp/personalinfo/legal/leakAction/)が必要かを確かめます。

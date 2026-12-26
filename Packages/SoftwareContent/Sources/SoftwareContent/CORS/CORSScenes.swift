@@ -87,9 +87,9 @@ enum CORSScenes {
                 ]
             },
             steps: [
-                .init(caption: "別のオリジンの画像、スクリプト、iframeは、ページに埋め込めます。JavaScriptから、画素やHTMLを読むことはできません。", events:
+                .init(caption: "別のオリジンの画像、スクリプト、ページ（iframe）は、埋め込めます。JavaScriptからは、画素やHTMLを読めません。", events:
                     row(0, "できる", "できない", .failure) + row(1, "できる", "できない", .failure), secondsPerEvent: 0.35),
-                .init(caption: "フォームの送信は、別のオリジンにも届きます。fetchで送ったGETも届き、サーバーは処理を行います。止まるのは、応答を読むことだけです。", events:
+                .init(caption: "フォームの送信も、通信関数のfetchで送るGETも、別のオリジンに届き、処理されます。止まるのは、応答の読み取りだけです。", events:
                     row(2, "届く", "できない", .failure) + row(3, "届く", "できない", .failure), secondsPerEvent: 0.35),
                 .init(caption: "応答に許可のヘッダーがあれば、fetchで中身を読めます。この許可の方法がCORSです。", events:
                     row(4, "届く", "できる", .response), secondsPerEvent: 0.5),
@@ -134,7 +134,7 @@ enum CORSScenes {
             steps: [
                 .init(caption: "リンクやフォームでも送れる内容は、確認なしで送ります。CORSができる前から、別のオリジンに送れたためです。", events:
                     row(0, "そのまま送る", .response) + row(1, "そのまま送る", .response), secondsPerEvent: 0.6),
-                .init(caption: "フォームでは作れない内容は、先にOPTIONSを送ります。サーバーがその内容を受け付けるかを、確かめるためです。", events:
+                .init(caption: "認証用のAuthorizationなど、フォームで作れない内容は、先にOPTIONSを送り、サーバーが受け付けるかを確かめます。", events:
                     row(2, "OPTIONS", .note) + row(3, "OPTIONS", .note) + row(4, "OPTIONS", .note), secondsPerEvent: 0.5),
             ]
         )
@@ -180,7 +180,7 @@ enum CORSScenes {
                 .message(from: 1, to: 0, "200", detail: "Allow-Origin: *", tone: .failure),
                 .note(at: 0, "CORSのエラー", tone: .failure),
             ]),
-            .init(caption: "サーバーは、オリジンを具体的に書き、Allow-Credentialsも返します。2つがそろうと、応答を読めます。", events: [
+            .init(caption: "サーバーは、オリジンを具体的に書き、Cookieを許可するAllow-Credentialsも返します。そろうと、応答を読めます。", events: [
                 .message(from: 0, to: 1, "GET /orders", detail: "Cookie: sid=k3v9", tone: .request),
                 .note(at: 1, "Allow-Origin: https://app.example.com\nAllow-Credentials: true", tone: .response),
                 .message(from: 1, to: 0, "200", tone: .response),
@@ -280,7 +280,7 @@ enum CORSScenes {
                         row(0, from: "fetch", "処理する", "読めない", isSafe: (false, true)), secondsPerEvent: 0.6),
                     .init(caption: "フォームの送信は、CORSの確認を受けません。注文などの更新も、そのまま届きます。", events:
                         row(1, from: "form", "処理する", "読めない", isSafe: (false, true)), secondsPerEvent: 0.6),
-                    .init(caption: "curlやほかのサーバーには、CORSの確認そのものがありません。応答も読めます。", events:
+                    .init(caption: "curl（リクエストを送るコマンド）やほかのサーバーには、CORSの確認がありません。応答も読めます。", events:
                         row(2, from: "curl", "処理する", "読める", isSafe: (false, false)), secondsPerEvent: 0.6),
                     .init(caption: "断るのは、APIの仕事です。リクエストごとに、利用者と権限、別のサイトから送られた操作でないかを確かめます。", events:
                         row(0, from: "fetch", "確かめる", "断る", isSafe: (true, true))
@@ -325,7 +325,7 @@ enum CORSScenes {
                     .text("result", "CORSは要らない"),
                     .mark(["page", "proxy", "result"], .response),
                 ], startsNewPage: true),
-                .init(caption: "本番も、同じ形にできます。画面とAPIの手前にプロキシを置き、パスで振り分けます。", events: [
+                .init(caption: "本番も、同じ形にできます。画面とAPIの手前に中継するプロキシを置き、パスで振り分けます。", events: [
                     .text("page", "app.example.com"),
                     .text("api", "api:8080"),
                     .text("proxy", "app.example.com"),

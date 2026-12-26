@@ -1,14 +1,14 @@
 # メッセージキュー
 
-処理の依頼をためておき、別のプロセスが順に実行する仕組みです。何を解決するのか、完了の伝え方、二重の処理、順序、失敗し続けるメッセージ、処理の遅れ、データベースとの食い違いを防ぐ方法までを扱います。
+処理の依頼をためておき、別のプログラムが順に実行する仕組みです。何を解決するのか、完了の伝え方、二重の処理、順序、失敗し続けるメッセージ、処理の遅れ、データベースとの食い違いを防ぐ方法までを扱います。
 
 ## 何を解決するのか
 
-時間のかかる処理を、応答の前にすべて実行すると、利用者はその間ずっと待ちます。依頼をキューに入れて後で実行すれば、すぐに応答できます。
+時間のかかる処理を、応答の前にすべて実行すると、利用者はその間ずっと待ちます。依頼をキュー（順番待ちの列）に入れ、別のプログラム（ワーカー）が後で実行すれば、すぐに応答できます。
 
 ![注文の後にメールと請求書を作ると応答まで1.2秒かかり、キューに入れて後で実行すると0.12秒で応答できることを、帯の長さで比べた図](scene:mq-benefit)
 
-依頼の1件を、メッセージと呼びます。入れる側がプロデューサー、受け取って実行する側がコンシューマーです。この記事では、コンシューマーをワーカーと書きます。
+依頼の1件を、メッセージと呼びます。入れる側がプロデューサー、受け取って実行する側がコンシューマー（この記事ではワーカー）です。
 
 キューは、急に増えた依頼も受け止めます。
 
@@ -34,12 +34,12 @@
 
 ![処理の前に完了を伝えるとメッセージが失われ、処理の後に伝えると別のワーカーに渡るが、2回処理されることがあることを示した図](scene:mq-ack)
 
-処理の後に伝えると、失われない代わりに、2回以上届くことがあります。この動作を「少なくとも1回」（at-least-once）と呼びます。[SQSの標準キュー](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/standard-queues-at-least-once-delivery.html)と[Kafka](https://kafka.apache.org/44/design/design/#message-delivery-semantics)の、基本の動作です。
+処理の後に伝えると、失われない代わりに、2回以上届くことがあります。この動作を「少なくとも1回」（at-least-once）と呼びます。製品では、[SQSの標準キュー](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/standard-queues-at-least-once-delivery.html)と[Kafka](https://kafka.apache.org/44/design/design/#message-delivery-semantics)の、基本の動作です。
 
 | 製品 | 完了の伝え方 | 完了を伝えないと |
 | --- | --- | --- |
 | Amazon SQS | メッセージを削除する | [30秒（初期値）](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-visibility-timeout.html)で、また受け取れる |
-| RabbitMQ | ackを返す | [接続が切れる](https://www.rabbitmq.com/docs/confirms#automatic-requeueing)と、キューに戻る |
+| RabbitMQ | ack（完了の通知）を返す | [接続が切れる](https://www.rabbitmq.com/docs/confirms#automatic-requeueing)と、キューに戻る |
 | Apache Kafka | [どこまで読んだか](https://kafka.apache.org/44/design/design/#consumer-position)を保存する | 次のワーカーが、保存した位置から読み直す |
 
 Kafkaのメッセージは、読んでも消えず、決めた期間は残ります。
@@ -59,6 +59,8 @@ Kafkaのメッセージは、読んでも消えず、決めた期間は残りま
 延長しても、完了を伝える直前に止まれば2回届きます。そこで、2回処理しても結果が変わらないように作ります。この性質を、冪等（べきとう）と呼びます。
 
 ![2回届くたびにポイントを足すと200になり、依頼のIDを同じトランザクションで記録すると2回目を飛ばして100のままになることを示した図](scene:mq-idempotent)
+
+`ON CONFLICT DO NOTHING` は重複したら追加しない指定、`COMMIT` は確定、`ROLLBACK` は取り消しです。
 
 ```sql
 BEGIN;
@@ -90,9 +92,9 @@ Kafkaには、1回だけ処理したのと同じ結果にする機能もあり�
 | 製品 | 順序が保たれる範囲 |
 | --- | --- |
 | SQS（標準） | [保証されない](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/standard-queues.html) |
-| SQS（FIFO） | 同じ[メッセージグループID](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/FIFO-queues-understanding-logic.html)の中 |
+| SQS（FIFO：順序を保つ種類） | 同じ[メッセージグループID](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/FIFO-queues-understanding-logic.html)（送る側が付ける名前）の中 |
 | RabbitMQ | キューの中。ただし、[複数で受け取るときの再配信](https://www.rabbitmq.com/docs/queues)で変わる |
-| Kafka | [同じパーティション](https://kafka.apache.org/44/getting-started/introduction/#main-concepts-and-terminology)の中。同じキーは、同じパーティションに入る |
+| Kafka | [同じパーティション](https://kafka.apache.org/44/getting-started/introduction/#main-concepts-and-terminology)（メッセージを分けて保存する列）の中。同じキーを付けたものは、同じパーティションに入る |
 
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
@@ -102,19 +104,17 @@ Kafkaには、1回だけ処理したのと同じ結果にする機能もあり�
 
 ## 失敗し続けるメッセージ
 
-失敗には、待てば直るものと、何度やっても直らないものがあります。直らないメッセージを先頭に戻し続けると、後ろの処理が進みません。
+失敗には、待てば直るものと、何度やっても直らないものがあります。直らないメッセージを先頭に戻し続けると、後ろの処理が進みません。そこで、決めた回数を超えたら、デッドレターキュー（DLQ）という別のキューに移します。
 
 ![形式の誤ったメッセージをすぐに戻すと後ろが待ち続け、間隔を延ばして再試行し、決めた回数を超えたら別のキューに移すと後ろが進むことを示した図](scene:mq-poison)
 
-移す先のキューを、デッドレターキュー（DLQ）と呼びます。
-
 | 製品 | 決めた回数を超えたとき |
 | --- | --- |
-| SQS | [`maxReceiveCount`](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-dead-letter-queues.html) を超えると、設定したDLQへ移る |
-| RabbitMQ | クォーラムキューでは[20回（初期値）](https://www.rabbitmq.com/docs/quorum-queues#poison-message-handling)を超えると、移す先がなければ消える |
-| Kafka | 読む位置を進めるまで、同じパーティションの後ろは進まない。アプリが別のトピックに書いてから、位置を進める |
+| SQS | 受け取る回数の上限 [`maxReceiveCount`](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-dead-letter-queues.html) を超えると、設定したDLQへ移る |
+| RabbitMQ | クォーラムキュー（複数台に複製するキュー）では[20回（初期値）](https://www.rabbitmq.com/docs/quorum-queues#poison-message-handling)を超えると、移す先がなければ消える |
+| Kafka | 読む位置を進めるまで、同じパーティションの後ろは進まない。アプリが別のトピック（メッセージの入れ先）に書いてから、位置を進める |
 
-Kafkaには、1件ずつ完了を伝える[シェアグループ](https://kafka.apache.org/44/design/design/#the-share-consumer)もあります。この記事の表は、コンシューマーグループを使う場合の動作です。
+Kafkaには、1件ずつ完了を伝える[シェアグループ](https://kafka.apache.org/44/design/design/#the-share-consumer)もあります。この記事の表は、コンシューマーグループ（分担して読むワーカーの集まり）を使う場合の動作です。
 
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
@@ -131,7 +131,7 @@ Kafkaには、1件ずつ完了を伝える[シェアグループ](https://kafka.
 | 見る値 | 分かること |
 | --- | --- |
 | 最も古いメッセージの待ち時間 | 利用者が、どれだけ待たされているか。SQSは [`ApproximateAgeOfOldestMessage`](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-available-cloudwatch-metrics.html) |
-| 待っている件数の変化 | 追い付いているか。Kafkaは [`LAG`](https://kafka.apache.org/44/operations/basic-kafka-operations/#checking-consumer-position) |
+| 待っている件数の変化 | 追い付いているか。Kafkaは [`LAG`](https://kafka.apache.org/44/operations/basic-kafka-operations/#checking-consumer-position)（未読の件数） |
 | DLQの件数 | 直らない失敗が起きているか |
 
 > | 起きること | 原因 | 防ぎ方 |
@@ -159,7 +159,7 @@ Kafkaには、1件ずつ完了を伝える[シェアグループ](https://kafka.
 
 ### データベースだけで始める
 
-件数が少ないうちは、専用の製品を増やさず、データベースのテーブルをキューとして使う方法もあります。依頼の行を、注文と同じトランザクションで保存できます。PostgreSQLの [`SKIP LOCKED`](https://www.postgresql.org/docs/16/sql-select.html#SQL-FOR-UPDATE-SHARE) は、ほかの処理がロックしている行を飛ばします。
+件数が少ないうちは、専用の製品を増やさず、データベースのテーブルをキューとして使えます。依頼の行を、注文と同じトランザクションで保存できます。PostgreSQLの `FOR UPDATE` は、選んだ行をロックし、ほかの処理の更新を待たせます。[`SKIP LOCKED`](https://www.postgresql.org/docs/16/sql-select.html#SQL-FOR-UPDATE-SHARE) は、ロック中の行を飛ばします。
 
 ![2つのワーカーが同じ行を取ろうとし、SKIP LOCKEDを付けると別々の行を取り、止まったワーカーの行は5分後に取り直せることを示した図](scene:mq-skip-locked)
 

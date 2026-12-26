@@ -288,7 +288,7 @@ enum GitScenes {
                 .point(["main"], to: "B"),
                 .fade(["C"]),
             ]),
-            .init(caption: "Cを共有した後は、名前を戻しても取り消せません。GitHubとほかの人の手元にCが残り、次にpullすると、また入ってきます。", setup: [
+            .init(caption: "Cを共有した後は、名前を戻しても取り消せません。GitHubとほかの人の手元にCが残り、次にpullで取り込むと、また入ります。", setup: [
                 .commit("A"), .commit("B"), .commit("C"), .point(["main"], to: "C"), .mark(["C"], .failure),
             ], events: [
                 .point(["origin"], to: "C"),
@@ -335,7 +335,7 @@ enum GitScenes {
                 .text("log1", "HEAD@{1}　D　commit"),
                 .text("log2", "HEAD@{2}　C　commit"),
             ], secondsPerEvent: 0.6),
-            .init(caption: "失敗する前は、HEAD@{1}のDでした。Dに新しい名前を付けると、CとDを、またたどれるようになります。", events: [
+            .init(caption: "失敗する前は、HEAD@{1}（1つ前）のDでした。Dに新しい名前を付けると、CとDを、またたどれるようになります。", events: [
                 .mark(["log1"], .response),
                 .text("head", "git branch rescue HEAD@{1}"),
                 .point(["rescue"], to: "D"),
@@ -407,7 +407,7 @@ enum GitScenes {
                 .message(from: 0, to: 1, "--force", tone: .failure),
                 .note(at: 1, "同僚の修正が消えた", tone: .failure),
             ]),
-            .init(caption: "--force-with-leaseは、最後に取得した時点から、GitHubのブランチが変わっていないときだけ上書きします。変わっていれば、拒否します。", events: [
+            .init(caption: "--force-with-leaseは、最後の取得からpush先が変わっていれば、拒否します（stale info：情報が古い）。", events: [
                 .note(at: 0, "rebaseした"),
                 .message(from: 2, to: 1, "修正をpush", tone: .request),
                 .message(from: 0, to: 1, "上書きしたい", detail: "取得した時点のまま?", tone: .request),

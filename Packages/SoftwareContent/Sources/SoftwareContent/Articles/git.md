@@ -1,6 +1,6 @@
 # Git
 
-ファイルの変更を記録し、複数の人の変更を合わせる仕組みです。コミットとブランチの実体、mergeとrebaseの違い、競合が起きる条件、取り消し方の選び方、失敗したときの戻し方、pushが拒否される理由までを扱います。
+ファイルの変更を記録し、複数の人の変更を合わせる仕組みです。コミット（変更の記録）とブランチの実体、変更を合わせるmergeとrebaseの違い、競合（自動で合わせられない変更）が起きる条件、取り消し方の選び方、失敗したときの戻し方、push（共有先への送信）が拒否される理由を扱います。
 
 ## Gitで解決すること
 
@@ -22,7 +22,7 @@
 
 ![コミットA、B、Cが、それぞれその時点のすべてのファイルと、1つ前のコミットを親として記録することを示した図](scene:git-snapshot)
 
-コミットには、内容から計算した40桁のIDが付きます。中身は、次のコマンドで見られます。
+コミットには、内容から計算した40桁のIDが付きます。今いるコミット（`HEAD`）の中身は、次のコマンドで見られます。
 
 ```bash
 git cat-file -p HEAD
@@ -34,8 +34,8 @@ git cat-file -p HEAD
 
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
-> | 直したはずの内容が、コミットに入っていない | `git add` の後に編集した分は、ステージに入っていない | コミットの前に、`git diff --staged` で確かめる |
-> | `.gitignore` に書いたのに、変更として出続ける | すでに記録しているファイルには、[効かない](https://git-scm.com/docs/gitignore) | `git rm --cached ファイル名` で、記録の対象から外す |
+> | 直したはずの内容が、コミットに入っていない | `git add` の後に編集した分は、ステージに入っていない | コミットの前に、`git diff --staged` でステージの内容を確かめる |
+> | `.gitignore`（記録しないファイルの一覧）に書いたのに、変更として出続ける | すでに記録しているファイルには、[効かない](https://git-scm.com/docs/gitignore) | `git rm --cached ファイル名` で、記録の対象から外す |
 > | パスワードを、コミットしてしまった | 後のコミットで消しても、前のコミットに残る | pushしたら、まず[パスワードを無効にする](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository) |
 
 ## ブランチは名前
@@ -44,7 +44,7 @@ git cat-file -p HEAD
 
 ![ブランチを作ると同じコミットを指す名前が増え、コミットすると今いるブランチだけが進み、ブランチを消してもコミットは残ることを示した図](scene:git-branch)
 
-手元の履歴は、次のコマンドで見られます。コミットのつながりと、名前の位置が表示されます。操作の前と後に見比べると、何が変わったかが分かります。
+手元の履歴は、次のコマンドで見られます。コミットのつながりと名前の位置が表示されるので、操作の前と後で見比べると、変化が分かります。
 
 ```bash
 git log --oneline --graph --all
@@ -57,7 +57,7 @@ git log --oneline --graph --all
 
 ## mergeとrebase
 
-分かれた2つのブランチを合わせる方法は、2つあります。mergeは、2つの履歴をそのまま残して合わせます。
+分かれたブランチを合わせる方法は、2つあります。mergeは、両方の履歴をそのまま残して合わせます。
 
 ![mainが進んでいなければ名前を動かすだけで済み、進んでいれば2つの親を持つコミットを作ることを示した図](scene:git-merge)
 
@@ -75,7 +75,7 @@ rebaseは、自分のコミットを、取り込み先のブランチの先に�
 > | --- | --- | --- |
 > | 同じ変更のコミットが、2つずつ並ぶ | 同僚が使っているコミットをrebaseし、同僚が元のコミットと合わせた | [ほかの人が使っているコミットは、rebaseしない](https://git-scm.com/book/en/v2/Git-Branching-Rebasing) |
 > | rebaseの途中で、状態が分からなくなった | コミットを1つずつ作り直すので、競合が何度も出ることがある | `git rebase --abort` で、始める前に戻る |
-> | GitHubでsquashした後、同じブランチで続けると、[競合しやすい](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/incorporating-changes-from-a-pull-request/about-pull-request-merges#squashing-and-merging-a-long-running-branch) | 変更が1つの新しいコミットにまとまり、元のコミットは取り込まれていない扱いになる | mergeしたブランチは使い続けず、mainから作り直す |
+> | GitHubでsquash（コミットを1つにまとめるmerge）をした後、同じブランチで続けると、[競合しやすい](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/incorporating-changes-from-a-pull-request/about-pull-request-merges#squashing-and-merging-a-long-running-branch) | 新しいコミットだけが入り、元のコミットは取り込まれていない扱いになる | mergeしたブランチは使い続けず、mainから作り直す |
 
 ## 競合が起きる条件
 
@@ -110,7 +110,7 @@ wait=60
 > | --- | --- | --- |
 > | どちらを残せばよいか、判断できない | 分かれる前の値が、見えていない | 上の設定を使う。[Git 2.35](https://github.blog/open-source/git/highlights-from-git-2-35/)から使える |
 > | 競合しなかったのに、動かない | 片方が関数の名前を変え、もう片方が古い名前で呼び出しを足した。別の場所なので、競合にならない | 合わせた後に、テストを実行する |
-> | rebaseで `--ours` を選ぶと、自分の変更が消えた | rebaseでは、[`--ours` と `--theirs` が入れ替わる](https://git-scm.com/docs/git-checkout)。mainの先に、自分のコミットを置くため | オプション名だけで判断せず、表示された中身を見て選ぶ |
+> | rebaseで `--ours`（mergeなら自分の側を選ぶ指定）を使うと、自分の変更が消えた | rebaseでは、[`--ours` と `--theirs` が入れ替わる](https://git-scm.com/docs/git-checkout)。mainの先に、自分のコミットを置くため | オプション名だけで判断せず、表示された中身を見て選ぶ |
 > | 競合の記号が、残ったままになる | 消し忘れて、コミットした | コミットの前に、`git diff --staged --check` で探す |
 
 ## 取り消し方を選ぶ
@@ -138,7 +138,7 @@ wait=60
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
 > | コミットしていない編集が消えた | `reset --hard` と `restore` は、作業ツリーを上書きする | 先にコミットするか、`git stash -u` で退避する |
-> | mainに、間違えてコミットした | 今いるブランチを、確かめていない | pushする前なら、`git branch 新しい名前` の後に、`git reset --keep HEAD~1` で戻す |
+> | mainに、間違えてコミットした | 今いるブランチを、確かめていない | pushする前なら、`git branch 新しい名前` の後に、`git reset --keep HEAD~1`（編集中の内容は消さない）で戻す |
 > | mergeをrevertした後、もう一度mergeしても変更が入らない | 履歴では、[すでに取り込んだことになっている](https://github.com/git/git/blob/master/Documentation/howto/revert-a-faulty-merge.adoc) | revertで作った取り消しコミットを、さらにrevertする |
 
 ## 失敗から戻す
@@ -152,7 +152,7 @@ wait=60
 | 失ったもの | 戻せるか |
 | --- | --- |
 | コミットした内容 | `git reflog` で戻せる |
-| `git add` だけした内容 | `git fsck --lost-found` で見つかることがある |
+| `git add` だけした内容 | `git fsck --lost-found`（参照されていない内容を探す）で見つかることがある |
 | `git add` もしていない編集 | Gitでは戻せない |
 
 > 1. 続けて別のコマンドを試さず、まず `git reflog` を見ます。
@@ -174,5 +174,5 @@ pushは、push先（リモート）のブランチを自分のコミットへ動
 > | --- | --- | --- |
 > | `Need to specify how to reconcile divergent branches` と出て、pullできない | 合わせ方を決めていない | `git config pull.rebase true` か、`false`（merge）を設定する |
 > | 同僚のコミットが、GitHubから消えた | `--force` で上書きした | 同僚の手元に残っていれば、もう一度pushしてもらう。次からは `--force-with-lease` を使う |
-> | `--force-with-lease` でも、上書きしてしまった | 直前の `git fetch` で、[「最後に取得した時点」が新しくなった](https://git-scm.com/docs/git-push#Documentation/git-push.txt---force-with-lease) | `--force-if-includes` も付ける。取り込んでいない変更があれば、拒否される |
+> | `--force-with-lease` でも、上書きしてしまった | 直前の `git fetch`（GitHubの状態を取得する操作）で、[「最後に取得した時点」が新しくなった](https://git-scm.com/docs/git-push#Documentation/git-push.txt---force-with-lease) | `--force-if-includes` も付ける。取り込んでいない変更があれば、拒否される |
 > | mainを上書きしてしまう | だれでも `--force` できる設定になっている | GitHubの[ブランチの保護](https://docs.github.com/ja/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches)で、禁止する |

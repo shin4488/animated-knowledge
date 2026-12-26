@@ -209,7 +209,7 @@ enum OAuthScenes {
                 .message(from: 1, to: 2, "予定を登録", tone: .request),
                 .message(from: 2, to: 0, "予定の内容が見える", tone: .failure),
             ]),
-            .init(caption: "stateは、許可を求めるたびに作り、始めたブラウザのセッションに保存する値です。戻ったURLの値と比べ、始めたのと同じブラウザかを確かめます。", events: [
+            .init(caption: "stateは、許可を求めるたびに作り、始めたブラウザと結び付けて保存します。戻ったURLの値と比べ、同じブラウザかを確かめます。", events: [
                 .message(from: 1, to: 2, "連携を始める", tone: .request),
                 .note(at: 2, "state=x7fを保存"),
                 .message(from: 2, to: 1, "認可サーバーへ", detail: "state=x7f", tone: .response),
@@ -237,7 +237,7 @@ enum OAuthScenes {
                 .message(from: 2, to: 1, "トークン", detail: "sakuraのもの", tone: .response),
                 .message(from: 1, to: 0, "ログイン成功", detail: "sakuraとして", tone: .failure),
             ], secondsPerEvent: 0.7),
-            .init(caption: "PKCEでは、アプリがログインごとに別の値（verifier）を作り、始めるときに、そのハッシュを送ります。コードは、このハッシュと一緒に記録されます。", events: [
+            .init(caption: "PKCEでは、ログインごとに値（verifier）を作り、そのハッシュ（元に戻せない値）を先に送り、コードと一緒に記録させます。", events: [
                 .note(at: 1, "sakura用のverifier 1を作る"),
                 .message(from: 1, to: 2, "ブラウザ経由", detail: "1のハッシュ", tone: .request),
                 .note(at: 2, "コードSと\n1のハッシュを記録"),
@@ -326,7 +326,7 @@ enum OAuthScenes {
                     .text("result", "利用者42としてログイン"),
                     .mark(["result"], .failure),
                 ], startsNewPage: true),
-                .init(caption: "発行元（iss）と、その中での利用者の番号（sub）の組で探します。B社の5501は登録がないので、別の利用者として扱います。", events: [
+                .init(caption: "発行元（iss）と、番号（sub）の組で探します。B社の5501は登録がないので、別の利用者として扱います。", events: [
                     .text("title", "issとsubの組で探す"),
                     .text("head0", "iss"),
                     .text("head1", "sub"),
@@ -461,7 +461,7 @@ enum OAuthScenes {
                 .mark(["token", "tokenNote"], .failure),
                 .link(from: "token", to: "api", .failure, isBlocked: true),
             ], startsNewPage: true, secondsPerEvent: 0.5),
-            .init(caption: "ログインはできるのにAPIで断られるなら、応答のWWW-Authenticateヘッダーを見ます。401なら期限や宛先、403ならscopeです。", events: [
+            .init(caption: "ログイン後にAPIが断ったら、WWW-Authenticateヘッダーで理由を見ます。401は期限や宛先、403はscopeです。", events: [
                 .link(from: "screen", to: "callback", .request),
                 .link(from: "callback", to: "token", .request),
                 .link(from: "token", to: "api", .request),

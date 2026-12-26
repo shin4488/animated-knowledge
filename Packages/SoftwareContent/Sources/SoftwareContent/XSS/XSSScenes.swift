@@ -21,7 +21,7 @@ enum XSSScenes {
     private static let flow = SequenceDiagram(
         participants: ["攻撃者", "アプリ", "閲覧者の\nブラウザ"],
         steps: [
-            .init(caption: "攻撃者が、レビューの欄に、スクリプトを含む文字列を投稿します。アプリは、そのまま保存します。", events: [
+            .init(caption: "攻撃者が、画像のエラー時に動くスクリプト（onerror）をレビューに投稿します。アプリは、そのまま保存します。", events: [
                 .message(from: 0, to: 1, "投稿", detail: "<img onerror=…>", tone: .failure),
                 .note(at: 1, "レビューとして保存"),
             ]),
@@ -67,12 +67,12 @@ enum XSSScenes {
                 steps: [
                     .init(caption: "保存型は、投稿などをデータベースに保存し、そのまま画面に出すと起きます。ページを開いた全員が、影響を受けます。", events: pass(0)),
                     .init(caption: "反射型は、URLの値を、応答のHTMLにそのまま入れると起きます。攻撃者は、値を付けたリンクを開かせます。", events: pass(1)),
-                    .init(caption: "DOM型は、ブラウザのJavaScriptが、値を画面に入れるときに起きます。URLの#から後ろは、サーバーに届きません。", events: [
+                    .init(caption: "DOM型は、JavaScriptがinnerHTMLなどで値をHTMLにすると起きます。URLの#の後ろは、サーバーに届きません。", events: [
                         .mark(["from2"], .failure),
                         .link(from: "from2", to: "to2", .failure),
                         .mark(["to2"], .failure),
                     ]),
-                    .init(caption: "どの経路でも、値をHTMLに混ぜたときに、スクリプトになります。値の出どころで分けず、混ぜるところで文字に変えます。", events: [
+                    .init(caption: "どの経路でも、値をHTMLに混ぜたときに、スクリプトになります。値の出どころで分けず、混ぜるところで文字に変えます（エスケープ）。", events: [
                         .link(from: "from0", to: "server0", .failure),
                         .text("server0", "エスケープ"), .mark(["server0"], .response),
                         .link(from: "server0", to: "to0", .response),
@@ -328,7 +328,7 @@ enum XSSScenes {
                     let tone: DiagramTone = row.0 == "own" ? .response : .failure
                     return [.link(from: row.0, to: row.0 + "Result", tone), .text(row.0 + "Result", "実行"), .mark([row.0 + "Result"], tone)]
                 }, secondsPerEvent: 0.35),
-                .init(caption: "CSPで、許可する値（nonce）をヘッダーに書きます。同じ値を付けたスクリプトだけが動きます。", events: [
+                .init(caption: "CSPのヘッダーに、nonceの値を書きます。同じ値を付けたスクリプトだけが動きます。", events: [
                     .text("header", "script-src 'nonce-r4nd'"),
                     .mark(["header"], .request),
                     .link(from: "own", to: "ownResult", .response),

@@ -38,12 +38,12 @@ enum VPCScenes {
                     .link(from: "stranger", to: "database", .failure),
                     .mark(["database"], .failure),
                 ]),
-                .init(caption: "VPCは、AWSの中に作る、自分専用のネットワークです。サブネットという範囲に分け、機器を置く場所を決めます。", events: [
+                .init(caption: "VPCの中を、サブネットという範囲に分けます。外と直接つながるのがパブリック、つながらないのがプライベートです。", events: [
                     .text("balancer", "ロードバランサー"),
                     .mark(["balancer"], .request),
                     .mark(["app", "database"], .request),
                 ], startsNewPage: true),
-                .init(caption: "外から届くのは、ロードバランサーだけにします。アプリとデータベースは、VPCの中からだけ呼べます。", events: [
+                .init(caption: "外から届くのは、通信を振り分けるロードバランサーだけにします。アプリとデータベースは、VPCの中からだけ呼べます。", events: [
                     .link(from: "user", to: "balancer", .request),
                     .link(from: "balancer", to: "app", .request),
                     .link(from: "app", to: "database", .request),
@@ -123,7 +123,7 @@ enum VPCScenes {
                     .mark([range(0), target(0)], .response),
                     .text("result", "狭いほうを選ぶ"), .mark(["result"], .response),
                 ], startsNewPage: true, secondsPerEvent: 0.6),
-                .init(caption: "203.0.113.9は、すべてのアドレスを表す3行目だけに当てはまります。NATゲートウェイに送られます。", events: [
+                .init(caption: "203.0.113.9は、すべてのアドレスを表す3行目だけに当てはまります。外への出口のNATゲートウェイに送られます。", events: [
                     .text("packet", "203.0.113.9"), .mark(["packet"], .request),
                     .mark([range(2), target(2)], .response),
                     .text("result", "3行目だけが一致"), .mark(["result"], .response),
@@ -226,7 +226,7 @@ enum VPCScenes {
                     .link(from: "balancer", to: "app2", .request),
                     .link(from: "app2", to: "database", .request),
                 ]),
-                .init(caption: "ロードバランサー（LB）からDBへ直接つなごうとしても、許可に書かれていないため、通りません。", events: [
+                .init(caption: "LBからDBへ直接つなごうとしても、許可に書かれていないため、通りません。", events: [
                     .text("app2", "アプリ2"),
                     .link(from: "balancer", to: "databaseBorder", .request),
                     .link(from: "databaseBorder", to: "database", .failure, isBlocked: true),
@@ -349,8 +349,8 @@ enum VPCScenes {
             ]),
         ],
         steps: [
-            .init(caption: "フローログは、機器のネットワークインターフェイスを通った通信の記録です。3行目が送信元、4行目が宛先のIPアドレスです。", message: 0, parts: [0, 1]),
-            .init(caption: "送信元のポート49761から、宛先のポート3389への通信です。6はTCPを表します。続きは、パケットの数、バイト数、時刻です。", message: 0, parts: [2, 3]),
+            .init(caption: "フローログは、機器に出入りする通信の記録です。3行目が送信元、4行目が宛先のIPアドレスです。", message: 0, parts: [0, 1]),
+            .init(caption: "49761番ポートから3389番ポートへの通信です。6はTCPです。続きは、パケット（分割したデータ）の数、バイト数、時刻です。", message: 0, parts: [2, 3]),
             .init(caption: "REJECTは、セキュリティグループかACLなどで拒否されたことを示します。通った通信は、ACCEPTになります。", message: 0, parts: [4]),
         ]
     )

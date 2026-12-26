@@ -67,13 +67,13 @@ enum SSRFScenes {
                 .init(id: "attackerNote", text: "", x: 0, width: 0.42, y: 184, style: .label),
             ],
             steps: [
-                .init(caption: "1つ目は、アプリと同じサーバーです。127.0.0.1だけで待ち受けるポートは、外からは届きませんが、アプリからは届きます。", events: [
+                .init(caption: "1つ目は、アプリと同じサーバー（127.0.0.1）です。このアドレスだけで待ち受けるポートは、外から届かず、アプリから届きます。", events: [
                     .link(from: "app", to: "own", .failure), .mark(["own", "ownNote"], .failure),
                 ]),
                 .init(caption: "2つ目は、内部のサーバーです。「社内からの接続なら安全」と考えて、ログインなしで使えるものが狙われます。", events: [
                     .link(from: "app", to: "inside", .failure), .mark(["inside", "insideNote"], .failure),
                 ]),
-                .init(caption: "3つ目は、クラウドのメタデータです。AWSのEC2では、サーバーに割り当てた権限の、一時的な認証情報もここから返ります。", events: [
+                .init(caption: "3つ目は、サーバーの設定を返すメタデータです。AWSの仮想サーバーEC2では、割り当てた権限の、一時的な認証情報も返ります。", events: [
                     .link(from: "app", to: "meta", .failure), .mark(["meta", "metaNote"], .failure),
                     .text("key", "一時的な認証情報"), .link(from: "meta", to: "key", .failure), .mark(["key"], .failure),
                 ], secondsPerEvent: 0.5),
@@ -175,7 +175,7 @@ enum SSRFScenes {
     private static let rebinding = SequenceDiagram(
         participants: ["アプリ", "攻撃者の\nDNS", "外部の\nサーバー", "内部の\nサーバー"],
         steps: [
-            .init(caption: "接続の前に、名前をIPアドレスに変えて確かめます。攻撃者のDNSは、1回目には外部のIPアドレスを答えます。", events: [
+            .init(caption: "接続の前に、DNSで名前をIPアドレスに変えて確かめます。攻撃者のDNSは、1回目には外部のIPアドレスを答えます。", events: [
                 .message(from: 0, to: 1, "1回目", tone: .request),
                 .message(from: 1, to: 0, "外部のIP", tone: .response),
                 .note(at: 0, "確認：外部なので許可", tone: .response),
@@ -278,13 +278,13 @@ enum SSRFScenes {
     private static let metadata = SequenceDiagram(
         participants: ["攻撃者", "アプリ", "メタデータ"],
         steps: [
-            .init(caption: "以前からあるIMDSv1では、GETを1回送るだけで認証情報が返ります。URLを変えられるだけのSSRFで、盗まれます。", events: [
+            .init(caption: "以前からある取得方法のIMDSv1では、GETを1回送るだけで認証情報が返ります。URLを変えられるだけのSSRFで、盗まれます。", events: [
                 .message(from: 0, to: 1, "URL", detail: "169.254…", tone: .failure),
                 .message(from: 1, to: 2, "GET", tone: .failure),
                 .message(from: 2, to: 1, "認証情報", tone: .failure),
                 .message(from: 1, to: 0, "認証情報", tone: .failure),
             ], secondsPerEvent: 0.7),
-            .init(caption: "IMDSv2だけを許可すると、トークンの付いていないGETは、401で断られます。", events: [
+            .init(caption: "先にトークンを受け取る方式のIMDSv2だけを許可すると、トークンのないGETは、401で断られます。", events: [
                 .message(from: 0, to: 1, "URL", detail: "169.254…", tone: .failure),
                 .message(from: 1, to: 2, "GET", detail: "トークンなし", tone: .failure),
                 .message(from: 2, to: 1, "401", tone: .response),

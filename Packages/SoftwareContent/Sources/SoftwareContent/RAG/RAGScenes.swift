@@ -83,7 +83,7 @@ enum RAGScenes {
                     .link(from: "chunk", to: "embed", .note), .mark(["embed"], .note),
                     .link(from: "embed", to: "store", .note), .mark(["store"], .response),
                 ]),
-                .init(caption: "質問が来たら、質問も同じ方法でベクトルに変換します。保存したデータから、近い文章を数件選びます。", events: [
+                .init(caption: "質問が来たら、質問も同じ方法でベクトルに変換します。保存したデータから、意味の近い文章を数件選びます。", events: [
                     .mark(["question"], .request),
                     .link(from: "question", to: "queryEmbed", .request), .mark(["queryEmbed"], .request),
                     .link(from: "queryEmbed", to: "search", .request), .mark(["search"], .request),

@@ -1,14 +1,14 @@
 # CDN
 
-世界の各地に置いたサーバーに応答を保存し、利用者の近くから返す仕組みです。リクエストが通る道、保存される条件、キャッシュキー、別の利用者の情報を返さない設定、更新の反映、オリジンへの集中、どこが返した応答かの調べ方までを扱います。
+世界の各地に置いたサーバーに応答を保存し、利用者の近くから返す仕組みです。リクエストが通る道、保存される条件、同じ応答を返す基準、別の利用者の情報を返さない設定、更新の反映、元のサーバーへの集中、どこが返した応答かの調べ方までを扱います。
 
 ## CDNで解決すること
 
-サーバーが遠いほど、応答は遅くなります。CDNは、各地の拠点に[リバースプロキシ](topic:proxy)を置き、保存した応答を利用者の近くから返します。応答を作る元のサーバーを、オリジンと呼びます。
+サーバーが遠いほど、応答は遅くなります。CDNは、各地の拠点に、通信を中継する[リバースプロキシ](topic:proxy)を置き、保存した応答を利用者の近くから返します。応答を作る元のサーバーを、オリジンと呼びます。
 
 ![日本から米国東部のサーバーに直接接続すると応答まで580ミリ秒、近くの拠点なら28ミリ秒で終わることを、帯の長さで比べた図](scene:cdn-distance)
 
-図の時間は、米国東部のAmazon S3と、CloudFrontが配信する小さな画像に、日本から5回ずつ接続した中央値です。
+図の時間は、米国東部のAmazon S3（ファイルの保管サービス）と、AWSのCDNであるCloudFrontが配信する小さな画像に、日本から5回ずつ接続した中央値です。
 
 拠点で返せば、オリジンに届くリクエストも減ります。
 
@@ -25,7 +25,7 @@
 
 ## リクエストが通る道
 
-CDNを使うときは、[DNS](topic:dns)で、サイトのホスト名をCDNに向けます。
+CDNを使うときは、ホスト名からIPアドレスを調べる[DNS](topic:dns)で、サイトのホスト名をCDNに向けます。
 
 ![DNSがCDNのIPアドレスを返してブラウザが近くの拠点につながり、1回目は拠点がオリジンから取り寄せて保存し、2回目は拠点だけで返すことを順に示した図](scene:cdn-request)
 
@@ -43,13 +43,13 @@ CDNを使うときは、[DNS](topic:dns)で、サイトのホスト名をCDNに�
 
 ## 保存される条件
 
-オリジンは、応答の `Cache-Control` で、CDNとブラウザの両方に指示します。基本の指定と `ETag` は、[HTTP](topic:http)の記事にあります。
+オリジンは、応答の `Cache-Control` ヘッダーで、CDNとブラウザの両方に指示します。基本の指定と、変更の有無を確かめる `ETag` は、[HTTP](topic:http)の記事にあります。
 
 ![max-age、s-maxage、private、no-storeのそれぞれで、CDNとブラウザが応答を保存する時間を表で比べた図](scene:cdn-directives)
 
 [`s-maxage`](https://www.rfc-editor.org/rfc/rfc9111.html#section-5.2.2.10) は、CDNに対して `max-age` より優先されます。どちらも時間の上限で、あまり使われない応答は、[期限の前に消える](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Expiration.html)ことがあります。
 
-指定がないときの動きは、CDNごとに違います。次は初期設定で、CloudFrontは管理ポリシーの [CachingOptimized](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/using-managed-cache-policies.html#managed-cache-caching-optimized) を選んだ場合です。
+指定がないときの動きは、CDNごとに違います。次は初期設定で、CloudFrontは用意された設定の [CachingOptimized](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/using-managed-cache-policies.html#managed-cache-caching-optimized) を選んだ場合です。
 
 | 指定のない応答 | CloudFront | [Cloudflare](https://developers.cloudflare.com/cache/concepts/default-cache-behavior/) |
 | --- | --- | --- |
@@ -65,20 +65,20 @@ CDNを使うときは、[DNS](topic:dns)で、サイトのホスト名をCDNに�
 
 ## キャッシュキー
 
-拠点は、リクエストから作った「キャッシュキー」が同じなら、同じ応答を返します。何をキーに入れるかで、ヒットする割合と正しさが決まります。
+拠点は、リクエストから作った「キャッシュキー」が同じなら、同じ応答を返します。クエリ文字列（URLの `?` より後）などのうち、何をキーに入れるかで、ヒットする割合と正しさが決まります。
 
 ![クエリ文字列をすべてキーに入れるとミスが増え、すべて外すと英語の利用者に日本語が返り、langだけを入れると正しくヒットすることを比べた図](scene:cdn-key)
 
 | 値 | CloudFront | [Cloudflare](https://developers.cloudflare.com/cache/how-to/cache-keys/) |
 | --- | --- | --- |
 | クエリ文字列 | [入れない](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/understanding-the-cache-key.html) | 入れる |
-| Cookie、`Accept-Language` | 入れない | 入れない |
+| Cookie、`Accept-Language`（利用者の言語） | 入れない | 入れない |
 
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
 > | ほとんどヒットしない | `utm_source` や利用者のIDで、キーが分かれている | 内容を変えない値を、キーから外す |
 > | `?page=2` を開いても、1ページ目が出る | クエリ文字列がキーになく、[オリジンにも送られていない](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/controlling-origin-requests.html) | `page` をキーに入れる |
-> | 別の言語のページが返る | `Accept-Language` で内容を変えている。Cloudflareは、初期設定では [`Vary`](https://developers.cloudflare.com/cache/concepts/vary/) を見て分けない | `/en/` のように、URLを分ける |
+> | 別の言語のページが返る | `Accept-Language` で内容を変えている。Cloudflareは、初期設定では、応答が変わる条件を示す [`Vary`](https://developers.cloudflare.com/cache/concepts/vary/) を見て分けない | `/en/` のように、URLを分ける |
 
 ## 別の利用者の情報を返さない
 
@@ -89,8 +89,8 @@ CDNを使うときは、[DNS](topic:dns)で、サイトのホスト名をCDNに�
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
 > | 別の利用者の情報が表示される | CDNの設定で、ログイン後のパスまで保存の対象にしている | アプリで `private, no-store` を付け、CDNでもログイン後のパスを保存しない設定にする |
-> | トークンを付けて呼ぶAPIの応答が、別の利用者に返る | `public` や `s-maxage` を付けた。[認証付きの応答も、保存してよい](https://www.rfc-editor.org/rfc/rfc9111.html#section-3.5)という意味になる | 利用者ごとに違う応答には付けない |
-> | 別の利用者としてログインした状態になる | `Set-Cookie` を含む応答が保存された。CloudFrontは、Cookieを転送する設定だと[一緒に保存する](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Cookies.html) | Cookieを発行する応答は、保存しない |
+> | 認証用のトークンを付けて呼ぶAPIの応答が、別の利用者に返る | `public` や `s-maxage` を付けた。[認証付きの応答も、保存してよい](https://www.rfc-editor.org/rfc/rfc9111.html#section-3.5)という意味になる | 利用者ごとに違う応答には付けない |
+> | 別の利用者としてログインした状態になる | Cookieを発行する `Set-Cookie` を含む応答が保存された。CloudFrontは、Cookieを転送する設定だと[一緒に保存する](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Cookies.html) | Cookieを発行する応答は、保存しない |
 > | `/orders/a.css` を開かされ、内容を盗まれる | アプリは `/orders` と同じ内容を返し、CDNは[拡張子を見て保存した](https://developers.cloudflare.com/cache/cache-security/cache-deception-armor/) | 存在しないパスには、404を返す |
 >
 > 起きてしまったら、次の順に対応します。
@@ -107,7 +107,7 @@ CDNを使うときは、[DNS](topic:dns)で、サイトのホスト名をCDNに�
 
 | 対象 | 指定の例 | 更新したとき |
 | --- | --- | --- |
-| 名前にハッシュを含むファイル | `max-age=31536000` | 名前が変わるため、[削除しなくてよい](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Invalidation.html#Invalidation_Expiration) |
+| 名前に、内容から計算した値（ハッシュ）を含むファイル | `max-age=31536000` | 名前が変わるため、[削除しなくてよい](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Invalidation.html#Invalidation_Expiration) |
 | 全員に同じHTML | `max-age=0, s-maxage=3600` | CDNから削除する |
 | 更新の多い一覧 | `max-age=0, s-maxage=10` | 期限が切れるのを待つ |
 
@@ -129,14 +129,14 @@ CDNを使うときは、[DNS](topic:dns)で、サイトのホスト名をCDNに�
 
 ![期限切れの直後の1人目が209ミリ秒待つ場合と、stale-while-revalidateで期限切れの応答をすぐに返して裏で取り寄せる場合を比べた図](scene:cdn-revalidate)
 
-オリジンの障害中も、保存した応答で答えられます。CloudFrontは、5xxなら、指定がなくても[期限切れの応答を返します](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/HTTPStatusCodes.html#HTTPStatusCodes-no-custom-error-pages-in-cache)。404は、そのまま利用者に届きます。
+オリジンの障害中も、保存した応答で答えられます。CloudFrontは、5xx（サーバー側のエラー）なら、指定がなくても[期限切れの応答を返します](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/HTTPStatusCodes.html#HTTPStatusCodes-no-custom-error-pages-in-cache)。404は、そのまま利用者に届きます。
 
 ![オリジンが500を返したときに期限切れの応答で答え、保存していないページはエラーになることを示した図](scene:cdn-origin-error)
 
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
 > | 全削除の直後に、オリジンが落ちる | [すべてのリクエストがミスになった](https://developers.cloudflare.com/cache/how-to/purge-cache/purge-everything/) | 変えたURLだけを削除する |
-> | `stale-while-revalidate` や `stale-if-error` が効かない | `s-maxage` と一緒に書いた。Cloudflareは、[期限切れの応答を返さなくなる](https://developers.cloudflare.com/cache/concepts/revalidation/#controlling-stale-behavior) | `s-maxage` を外し、CDNの保存時間は Cache Rules で決める |
+> | `stale-while-revalidate` や `stale-if-error` が効かない | `s-maxage` と一緒に書いた。Cloudflareは、[期限切れの応答を返さなくなる](https://developers.cloudflare.com/cache/concepts/revalidation/#controlling-stale-behavior) | `s-maxage` を外し、CDNの保存時間は、設定機能の Cache Rules で決める |
 
 ## どこが返した応答かを調べる
 
@@ -154,7 +154,7 @@ CDNを使うときは、[DNS](topic:dns)で、サイトのホスト名をCDNに�
 
 同じURLを続けて開くと、`Age` は期限まで増え、取り寄せ直すと0に戻ります。`Age` がなくても、[オリジンが返したとは限りません](https://www.rfc-editor.org/rfc/rfc9111.html#section-5.1)。
 
-> 次のコマンドを、2回続けて実行します。1回目は、保存されていないだけのことがあります。
+> 応答ヘッダーを表示する次のコマンドを、2回続けて実行します。1回目は、保存されていないだけのことがあります。
 >
 > ```bash
 > curl -s -o /dev/null -D - https://example.com/ \

@@ -1,6 +1,6 @@
 # データベースのインデックス
 
-検索に使う列の値を並べ、行の場所をすぐに見つけるためのデータです。全件を読む検索との違い、B-tree、複合インデックス、使われない条件、更新の負担、実行計画の読み方、N+1問題までを扱います。
+検索に使う列の値を並べ、行の場所をすぐに見つけるためのデータです。全件を読む検索との違い、内部の構造、列の組み合わせ方、使われない条件、更新の負担、検索方法の調べ方、SQLの回数を減らす方法までを扱います。
 
 ## 全件を読む検索
 
@@ -8,7 +8,7 @@
 
 ![user_idが42の行を探すために、8行すべてを先頭から順に読む図](scene:index-full-scan)
 
-次は、100万行の `orders` テーブルを、PostgreSQL 16で検索した結果です。どちらも、データがメモリに載っている状態で計測しました。
+次は、100万行の `orders` テーブルを、PostgreSQL 16で検索した結果です。どちらも、データがメモリに載っている状態で計測しました。ページは、データを読み書きする単位です。
 
 | `WHERE user_id = 42` | 読んだページ | 時間 |
 | --- | --- | --- |
@@ -18,23 +18,23 @@
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
 > | 開発環境では速いのに、本番環境で遅い | 開発環境は行が少なく、フルスキャンでも速い | 本番環境に近い件数のデータで確かめる |
-> | 昼の時間帯だけ、全体が遅い | 1回28ミリ秒でも、同時に多く実行され、CPUを使い切る | 回数を掛けた合計の時間が長いSQLから直す。PostgreSQLは [`pg_stat_statements`](https://www.postgresql.org/docs/16/pgstatstatements.html)、MySQLはスロークエリログで探す |
+> | 昼の時間帯だけ、全体が遅い | 1回28ミリ秒でも、同時に多く実行され、CPUを使い切る | 回数を掛けた合計の時間が長いSQLから直す。PostgreSQLは [`pg_stat_statements`](https://www.postgresql.org/docs/16/pgstatstatements.html)（SQLごとの時間の集計）、MySQLはスロークエリログ（遅いSQLの記録）で探す |
 
 ## B-treeの探索
 
-インデックスにはいくつかの種類があり、PostgreSQLもMySQLも、標準ではB-treeを使います。値を小さい順に並べ、上の段に境界の値を持つ木の形をしています。
+インデックスにはいくつかの種類があり、PostgreSQLもMySQLも、標準ではB-treeを使います。値を小さい順に並べ、上の段に境界の値を持つ木の形をしています。いちばん上をルート、いちばん下をリーフと呼びます。
 
 ![ルートの境界の値で42が入るリーフを選んで該当する2行を取り出し、範囲の検索では隣のリーフへ進むことを示した図](scene:index-btree)
 
 段の数は、行が増えてもゆっくりとしか増えません。先ほどの100万行のインデックスは3段で、どの値でも、3ページを読めば行の場所が分かります。
 
-B-treeは値の順に並んでいるため、`=` だけでなく、`<`、`BETWEEN`、`ORDER BY` にも使えます。
+B-treeは、`=` だけでなく、`<`、`BETWEEN`、`ORDER BY` にも使えます。
 
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
-> | 利用者ごとの一覧も、利用者の削除も遅い | PostgreSQLは、[外部キーの列にインデックスを自動で作らない](https://www.postgresql.org/docs/16/ddl-constraints.html#DDL-CONSTRAINTS-FK) | `orders.user_id` のように、親から子を探す列には自分で作る |
+> | 利用者ごとの一覧も、利用者の削除も遅い | PostgreSQLは、[外部キー（別のテーブルの行を指す列）にインデックスを自動で作らない](https://www.postgresql.org/docs/16/ddl-constraints.html#DDL-CONSTRAINTS-FK) | `orders.user_id` のように、親から子を探す列には自分で作る |
 >
-> 主キーと一意制約の列には、自動で作られます。
+> 主キーと、一意制約（重複を断る設定）の列には、自動で作られます。
 
 ## 複合インデックス
 
@@ -72,7 +72,7 @@ CREATE INDEX ON orders (user_id, created_at);
 | --- | --- |
 | `created_at::date = '2026-10-01'` | `created_at >= '2026-10-01' AND created_at < '2026-10-02'` |
 | `lower(email) = 'a@example.com'` | `lower(email)` のインデックスを作る |
-| `email LIKE '%@example.com'` | 前方一致に変える、全文検索を使う |
+| `email LIKE '%@example.com'` | 前方一致に変える、全文検索（単語で探す機能）を使う |
 
 100万行の `lower(email)` の検索は、`email` のインデックスがあっても191ミリ秒かかりました。`lower(email)` のインデックスを作ると、0.06ミリ秒になりました。
 
@@ -83,7 +83,7 @@ CREATE INDEX ON orders (user_id, created_at);
 > | 起きること | 原因 | 直し方 |
 > | --- | --- | --- |
 > | `pending` を探すだけなのに、インデックスが大きい | 98%を占める `done` の行も含んでいる | [条件を付けたインデックス](https://www.postgresql.org/docs/16/indexes-partial.html)を作る。小さく、更新の負担も少ない |
-> | 前方一致の `LIKE 'abc%'` でも使われない | PostgreSQLの、文字の並び順（ロケール）の設定 | [`text_pattern_ops`](https://www.postgresql.org/docs/16/indexes-opclass.html) を付けて作る |
+> | 前方一致の `LIKE 'abc%'` でも使われない | PostgreSQLの、文字の並び順（ロケール）の設定 | [`text_pattern_ops`](https://www.postgresql.org/docs/16/indexes-opclass.html)（1文字ずつ比べる指定）を付けて作る |
 >
 > ```sql
 > CREATE INDEX ON orders (created_at)
@@ -100,7 +100,7 @@ CREATE INDEX ON orders (user_id, created_at);
 
 > | 避ける | すること |
 > | --- | --- |
-> | 本番のテーブルに、そのまま `CREATE INDEX` を実行する（終わるまで[書き込みが止まる](https://www.postgresql.org/docs/16/sql-createindex.html#SQL-CREATEINDEX-CONCURRENTLY)） | `CONCURRENTLY` を付ける。[トランザクション](topic:transaction)の中では使えない。失敗したら、残ったインデックスを消して作り直す |
+> | 本番のテーブルに、そのまま `CREATE INDEX` を実行する（終わるまで[書き込みが止まる](https://www.postgresql.org/docs/16/sql-createindex.html#SQL-CREATEINDEX-CONCURRENTLY)） | `CONCURRENTLY` を付ける。[トランザクション](topic:transaction)（更新をまとめて確定する単位）の中では使えない。失敗したら、残ったインデックスを消して作り直す |
 > | 使われた回数が0のインデックスを、すぐに消す | 月に1回の集計、一意制約、読み取り用の複製で使っていないかを確かめる |
 >
 > ```sql
@@ -120,18 +120,18 @@ CREATE INDEX ON orders (user_id, created_at);
 
 ![インデックスの有無で実行計画を比べ、読み方、見積もり、実際の行数、捨てた行、読んだページの位置を順に示した図](scene:index-plan)
 
-図は、読みやすいように一部の項目を省いています。
+図は、一部の項目を省いています。
 
 | 表示 | 意味 | 次にすること |
 | --- | --- | --- |
 | `Seq Scan` と大きな `Rows Removed by Filter` | 多く読み、ほとんどを捨てた | 条件の列にインデックスを作る |
-| 見積もりと実際の `rows` が10倍以上違う | 統計が古い、または条件が偏っている | `ANALYZE` を実行して統計を更新する |
+| 見積もりと実際の `rows` が10倍以上違う | 統計（値の分布の記録）が古い、または条件が偏っている | `ANALYZE` を実行して統計を更新する |
 | `Sort` に時間がかかる | 並べ替えている | 並べ替えの列を複合インデックスに含める |
 | `loops` が大きい | 同じ処理を繰り返している | 結合する列のインデックスを確かめる |
 
 > | 避ける | すること |
 > | --- | --- |
-> | 更新のSQLに、そのまま `EXPLAIN ANALYZE` を付ける（実際に更新される） | `BEGIN` と `ROLLBACK` で挟む |
+> | 更新のSQLに、そのまま `EXPLAIN ANALYZE` を付ける（実際に更新される） | `BEGIN` と `ROLLBACK`（取り消し）で挟む |
 > | 予想だけで、インデックスを足す | 足す前と後の計画を比べ、使われたかを確かめる |
 
 ## N+1問題
@@ -142,7 +142,7 @@ CREATE INDEX ON orders (user_id, created_at);
 
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
-> | 件数が増えるほど、一覧の画面が遅くなる | 1件ごとに、関連するデータを取得している | ORMの、まとめて取得する機能を使う。Djangoなら [`select_related`](https://docs.djangoproject.com/en/stable/ref/models/querysets/#select-related) か [`prefetch_related`](https://docs.djangoproject.com/en/stable/ref/models/querysets/#prefetch-related) |
+> | 件数が増えるほど、一覧の画面が遅くなる | 1件ごとに、関連するデータを取得している | ORM（行をオブジェクトとして扱うライブラリ）の、まとめて取得する機能を使う。PythonのDjangoなら [`select_related`](https://docs.djangoproject.com/en/stable/ref/models/querysets/#select-related) か [`prefetch_related`](https://docs.djangoproject.com/en/stable/ref/models/querysets/#prefetch-related) |
 > | 開発環境では、気付かない | 件数が少なく、SQLの回数も少ない | 1画面で実行したSQLの回数を、ログかテストで数える |
 >
 > ```sql
