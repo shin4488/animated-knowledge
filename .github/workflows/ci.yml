@@ -15,21 +15,24 @@ concurrency:
   cancel-in-progress: true
 
 # arm64 の macOS ランナーは不足しており、15分間割り当てられないと失敗になるため、別枠の Intel ランナーを使う。
-# 時間のかかるアニメーションの描画と、アプリのビルドを、2つのジョブに分けて同時に進める
+# テストとアプリのビルドを、2つのジョブに分けて同時に進める
 jobs:
-  content:
-    name: 記事とアニメーションのテスト
+  test:
+    name: テスト
     runs-on: macos-26-intel
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: KnowledgeKit のテスト
+        run: swift test --package-path Packages/KnowledgeKit
       - name: SoftwareContent のテスト
+        if: ${{ !cancelled() }}
         run: swift test --parallel --package-path Packages/SoftwareContent
 
-  app:
-    name: 共通部分のテストとアプリのビルド
+  build:
+    name: アプリのビルド
     runs-on: macos-26-intel
     timeout-minutes: 30
     steps:
@@ -43,11 +46,9 @@ jobs:
             echo "::error::AnimatedKnowledge.xcodeproj/project.pbxproj に DEVELOPMENT_TEAM の値があります。Team ID は Config/Local.xcconfig に入れてください"
             exit 1
           fi
-      - name: KnowledgeKit のテスト
-        if: ${{ !cancelled() }}
-        run: swift test --package-path Packages/KnowledgeKit
       # 広告などの依存パッケージは大きく、配布元の応答が遅いと取得が時間切れになる。取得したものを保存し、バージョンが変わったときだけダウンロードする
       - name: 依存パッケージのキャッシュ
+        id: cache
         if: ${{ !cancelled() }}
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -55,7 +56,7 @@ jobs:
           key: source-packages-${{ runner.os }}-${{ hashFiles('AnimatedKnowledge.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
       - name: 依存パッケージの取得
         id: packages
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.cache.outputs.cache-hit != 'true' }}
         timeout-minutes: 15
         run: |
           for attempt in 1 2 3; do
@@ -65,7 +66,7 @@ jobs:
           exit 1
       # CPU の種類を変えても確かめるコードは同じなので、iPhone と同じ1種類だけをビルドする
       - name: アプリのビルド
-        if: ${{ !cancelled() && steps.packages.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.packages.outcome != 'failure' }}
         run: >-
           xcodebuild build
           -project AnimatedKnowledge.xcodeproj
@@ -77,7 +78,7 @@ jobs:
 
   # main の保護で必須にしている検査。上のジョブがすべて成功したときだけ成功する
   test-and-build:
-    needs: [content, app]
+    needs: [test, build]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
