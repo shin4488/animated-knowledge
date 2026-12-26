@@ -43,8 +43,8 @@ struct EventLoopDiagram {
     }
 
     func scene(id: String) -> KnowledgeScene {
-        let sceneSteps = steps.map { step in
-            SceneStep(step.caption, beats: step.frames.map { frame in
+        let sceneSteps = steps.indices.map { index in
+            SceneStep(steps[index].caption, opening: index == 0 ? code + laneNames : [], beats: steps[index].frames.map { frame in
                 let output = frame.output.map { "出力：\($0)" } ?? ""
                 return SceneBeat(motion: 1.4, text: frame.note + output, spokenText: [frame.note, output].filter { !$0.isEmpty }.joined(separator: "、"))
             })

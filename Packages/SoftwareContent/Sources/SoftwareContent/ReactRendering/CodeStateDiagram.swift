@@ -65,8 +65,12 @@ struct CodeStateDiagram {
     private var hasResult: Bool { steps.flatMap(\.frames).contains { $0.result != nil } }
 
     func scene(id: String) -> KnowledgeScene {
-        let sceneSteps = steps.indices.map { step in
-            SceneStep(steps[step].caption, beats: steps[step].frames.indices.map { beat(step: step, frame: $0) })
+        let sceneSteps = steps.indices.map { index in
+            let step = steps[index]
+            return SceneStep(
+                step.caption, opening: [step.title ?? ""] + (step.code ?? []) + (index == 0 ? lanes.map(\.name) : []),
+                beats: step.frames.indices.map { beat(step: index, frame: $0) }
+            )
         }
         return KnowledgeScene(
             id: id,
@@ -108,7 +112,6 @@ struct CodeStateDiagram {
     /// 1つの状態へ移る動きと、そこで新しく読む文字
     private func beat(step: Int, frame: Int) -> SceneBeat {
         let change = transition(step: step, frame: frame, progress: 1)
-        let title = frame == 0 ? steps[step].title : nil
         let lineNote = change.previous.lineNote == change.current.lineNote ? nil : change.current.lineNote?.text
         let values = lanes.indices.flatMap { lane in
             let kept = Self.keptCount(from: change.previous.values[lane], to: change.current.values[lane])
@@ -117,7 +120,7 @@ struct CodeStateDiagram {
         let notes = change.current.laneNotes.sorted { $0.key < $1.key }
             .filter { change.previous.laneNotes[$0.key] != $0.value }.map(\.value.text)
         func joined(_ values: [String], separator: String) -> String {
-            ([title, lineNote].compactMap(\.self) + values + notes + [change.current.result?.text].compactMap(\.self)).joined(separator: separator)
+            ([lineNote].compactMap(\.self) + values + notes + [change.current.result?.text].compactMap(\.self)).joined(separator: separator)
         }
         return SceneBeat(
             motion: 1.6, text: joined(values.map(\.value), separator: ""),

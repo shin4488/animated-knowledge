@@ -90,13 +90,13 @@ struct CommitGraphDiagram {
     static let refHeight: CGFloat = 19
 
     func scene(id: String) -> KnowledgeScene {
-        KnowledgeScene(id: id, height: height, steps: steps.map(sceneStep)) { moment in
+        KnowledgeScene(id: id, height: height, steps: steps.indices.map { sceneStep(steps[$0], opening: openingTexts(of: $0)) }) { moment in
             CommitGraphView(diagram: self, state: state(at: moment))
         }
     }
 
-    private func sceneStep(_ step: Step) -> SceneStep {
-        SceneStep(step.caption, beats: step.events.map { event in
+    private func sceneStep(_ step: Step, opening: [String] = []) -> SceneStep {
+        SceneStep(step.caption, opening: opening, beats: step.events.map { event in
             let parts = event.parts
             let texts: [String] = parts.compactMap { if case .text(_, let text, _) = $0, !text.isEmpty { text } else { nil } }
             let isMove = parts.contains {
@@ -109,16 +109,39 @@ struct CommitGraphDiagram {
         })
     }
 
+    /// ページの始めに、まとめて現れる文字と、名前が指すコミット。前のページと同じものは除く
+    private func openingTexts(of index: Int) -> [String] {
+        guard index == 0 || steps[index].startsNewPage else { return [] }
+        let previous = index == 0 ? nil : state(at: SceneMoment(step: index - 1, progress: 1))
+        var current = State()
+        steps[index].setup.forEach { apply($0, progress: 1, to: &current) }
+        let texts = labels.compactMap { label in
+            let text = current.texts[label.id]?.text ?? label.text
+            return previous.map { $0.texts[label.id]?.text ?? label.text } == text ? nil : text
+        }
+        let pointers = refs.compactMap { ref in
+            current.pointers[ref.id]?.to.flatMap { $0 == previous?.pointers[ref.id]?.to ? nil : spokenText(.point([ref.id], to: $0)) }
+        }
+        return texts + pointers
+    }
+
+    /// コミットが入っている枠の名前。枠を分けない図では nil
+    private func bandTitle(of id: String) -> String? {
+        commits.first { $0.id == id }.flatMap { commit in bands.first { $0.y <= commit.y && commit.y <= $0.y + $0.height } }?.title
+    }
+
     /// 読み上げでは、丸と札の動きも伝える
     private func spokenText(_ event: Event) -> String? {
+        /// 同じ名前が2つの枠にあるため、どちらの枠のものかも伝える
+        func place(_ id: String?) -> String { id.flatMap(bandTitle).map { "\($0)の" } ?? "" }
         func name(_ id: String) -> String { commits.first { $0.id == id }?.text ?? refs.first { $0.id == id }?.text ?? id }
         func names(_ ids: [String]) -> String { ids.map(name).joined(separator: "と") }
         return switch event {
-        case .commit(let id, let source): source.map { "\(name($0))を写して、コミット\(name(id))ができる" } ?? "コミット\(name(id))ができる"
-        case .point(let ids, let target): "\(names(ids))が\(name(target))を指す"
+        case .commit(let id, let source): (source.map { "\(place($0))\(name($0))を写して、" } ?? "") + "\(place(id))コミット\(name(id))ができる"
+        case .point(let ids, let target): "\(place(target))\(names(ids))が\(name(target))を指す"
         case .remove(let id): "\(name(id))が消える"
-        case .fade(let ids): "\(names(ids))が履歴から外れる"
-        case .restore(let ids): "\(names(ids))が履歴に戻る"
+        case .fade(let ids): "\(place(ids.first))\(names(ids))が履歴から外れる"
+        case .restore(let ids): "\(place(ids.first))\(names(ids))が履歴に戻る"
         case .text(_, let text, _): text.isEmpty ? nil : text
         case .mark, .together: nil
         }

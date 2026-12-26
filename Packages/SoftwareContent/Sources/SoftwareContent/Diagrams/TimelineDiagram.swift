@@ -44,7 +44,8 @@ struct TimelineDiagram {
     static let groupSpacing: CGFloat = 14
     static let axisHeight: CGFloat = 20
 
-    func scene(id: String) -> KnowledgeScene {
+    /// `motion` は、1段階を描く秒数。細かい帯が多く、帯の数から決めると長くなりすぎるときに指定する
+    func scene(id: String, motion: TimeInterval? = nil) -> KnowledgeScene {
         let lanes = groups.reduce(0) { $0 + $1.lanes.count }
         return KnowledgeScene(
             id: id,
@@ -57,7 +58,7 @@ struct TimelineDiagram {
                 let isFirst = !steps[..<index].contains { $0.group == steps[index].group }
                 return SceneStep(
                     steps[index].caption, opening: isFirst ? [group.title] + group.lanes.map(\.name) : [],
-                    motion: max(Double(ends.count) * 1.5, 3), text: texts(at: index, ends: ends).joined(separator: "、")
+                    motion: motion ?? max(Double(ends.count) * 1.5, 3), text: texts(at: index, ends: ends).joined(separator: "、")
                 )
             },
             captionPositions: steps.map { step in

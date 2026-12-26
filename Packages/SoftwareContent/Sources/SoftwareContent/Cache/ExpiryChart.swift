@@ -33,7 +33,12 @@ struct ExpiryChart {
     static let spacing: CGFloat = 10
 
     func scene(id: String) -> KnowledgeScene {
-        let sceneSteps = steps.map { SceneStep($0.caption, beats: [SceneBeat(motion: 5, text: ""), SceneBeat(motion: 0.5, text: $0.note)]) }
+        let sceneSteps = steps.indices.map { index in
+            SceneStep(
+                steps[index].caption, opening: (index == 0 ? [heading] : []) + [series[index].title],
+                beats: [SceneBeat(motion: 5, text: ""), SceneBeat(motion: 0.5, text: steps[index].note)]
+            )
+        }
         return KnowledgeScene(
             id: id,
             height: bottom(ofSeries: series.count - 1),

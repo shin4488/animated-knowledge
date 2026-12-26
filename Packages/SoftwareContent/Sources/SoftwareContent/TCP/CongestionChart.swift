@@ -18,6 +18,7 @@ struct CongestionChart {
     var lostAt: Int
     var steps: [Step]
 
+    static let title = "1往復で送れるパケットの数"
     static let titleHeight: CGFloat = 22
     static let valueHeight: CGFloat = 32
     static let barHeight: CGFloat = 130
@@ -28,7 +29,7 @@ struct CongestionChart {
         return KnowledgeScene(
             id: id,
             height: Self.titleHeight + Self.valueHeight + Self.barHeight + Self.axisHeight,
-            steps: zip(steps, starts).map { SceneStep($0.caption, motion: Double($0.until - $1) * 1.2 + 1, text: $0.note) }
+            steps: zip(steps, starts).map { SceneStep($0.caption, opening: $1 == 0 ? [Self.title] : [], motion: Double($0.until - $1) * 1.2 + 1, text: $0.note) }
         ) { moment in
             CongestionChartView(chart: self, drawn: drawn(at: moment), moment: moment)
         }
@@ -48,7 +49,7 @@ private struct CongestionChartView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text("1往復で送れるパケットの数")
+            Text(CongestionChart.title)
                 .font(.system(size: 12, weight: .semibold))
                 .frame(height: CongestionChart.titleHeight, alignment: .top)
             HStack(alignment: .bottom, spacing: 3) {

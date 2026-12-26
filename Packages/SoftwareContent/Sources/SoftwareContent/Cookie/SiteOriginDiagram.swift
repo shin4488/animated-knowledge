@@ -46,7 +46,7 @@ struct SiteOriginDiagram {
             guard rows.isEmpty else {
                 return SceneStep(steps[step].caption, beats: rows + (step == steps.count - 1 ? [SceneBeat(motion: 0.5, text: conclusion)] : []))
             }
-            return SceneStep(steps[step].caption, beats: [
+            return SceneStep(steps[step].caption, opening: ["基準のURL", "\(base.scheme)://\(base.subdomain)\(base.domain)"], beats: [
                 SceneBeat(motion: 1.2, text: "オリジン：スキームホストポート", spokenText: "オリジンは、スキーム、ホスト、ポートの組"),
                 SceneBeat(motion: 1.2, text: "サイト：スキーム登録できるドメイン", spokenText: "サイトは、スキームと、登録できるドメインの組"),
             ])

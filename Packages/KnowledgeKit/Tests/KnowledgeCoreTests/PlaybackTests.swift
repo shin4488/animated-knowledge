@@ -46,7 +46,7 @@ struct SceneTimelineTests {
 
     @Test func 読み上げる文は説明文の後に図の中で現れる文字を続け1つの動きを1行にする() {
         let beats = [SceneBeat(motion: 1, text: "はい", spokenText: "右から左へ、はい"), SceneBeat(motion: 1, text: ""), SceneBeat(motion: 1, text: "上\n下")]
-        #expect(SceneStep("始めます。", opening: ["左", "右"], beats: beats).narration == "始めます。\n左、右\n右から左へ、はい\n上 下")
+        #expect(SceneStep("始めます。", opening: ["左", "", "右"], beats: beats).narration == "始めます。\n左、右\n右から左へ、はい\n上 下")
     }
 
     @Test func 過ぎた段階は終わった状態になる() {

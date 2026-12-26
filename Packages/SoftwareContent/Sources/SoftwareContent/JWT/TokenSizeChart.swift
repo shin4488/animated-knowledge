@@ -17,8 +17,8 @@ struct TokenSizeChart {
         var note: String
         var tone = DiagramTone.note
 
-        fileprivate var sceneStep: SceneStep {
-            SceneStep(caption, beats: bars.map { SceneBeat(motion: 1.2, text: "\($0.name) \($0.bytes)バイト") } + [SceneBeat(motion: 0.5, text: note)])
+        fileprivate func sceneStep(opening: [String] = []) -> SceneStep {
+            SceneStep(caption, opening: opening, beats: bars.map { SceneBeat(motion: 1.2, text: "\($0.name) \($0.bytes)バイト") } + [SceneBeat(motion: 0.5, text: note)])
         }
     }
 
@@ -33,6 +33,8 @@ struct TokenSizeChart {
     static let limitHeight: CGFloat = 24
     static let noteHeight: CGFloat = 40
 
+    var limitLabel: String { "\(limit.name) \(limit.bytes.formatted())バイト" }
+
     /// 注記の上端。その段階までに描いた棒のすぐ下にする
     func noteY(at step: Int) -> CGFloat {
         Self.limitHeight + CGFloat(steps[...step].flatMap(\.bars).count) * (Self.nameHeight + Self.barHeight + Self.spacing)
@@ -42,7 +44,7 @@ struct TokenSizeChart {
         KnowledgeScene(
             id: id,
             height: noteY(at: steps.count - 1) + Self.noteHeight,
-            steps: steps.map(\.sceneStep),
+            steps: steps.indices.map { steps[$0].sceneStep(opening: $0 == 0 ? [limitLabel] : []) },
             captionPositions: steps.indices.map { noteY(at: $0) + Self.noteHeight }
         ) { moment in
             TokenSizeChartView(chart: self, moment: moment)
@@ -65,7 +67,7 @@ private struct TokenSizeChartView: View {
                     path.addLine(to: CGPoint(x: limitX, y: chart.noteY(at: moment.step) - 6))
                 }
                 .stroke(DiagramTone.note.color, style: StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
-                Text("\(chart.limit.name) \(chart.limit.bytes.formatted())バイト")
+                Text(chart.limitLabel)
                     .font(.system(size: 11, weight: .semibold).monospacedDigit())
                     .foregroundStyle(DiagramTone.note.color)
                     .frame(width: limitX + 40, height: TokenSizeChart.limitHeight - 4, alignment: .trailing)
@@ -82,7 +84,7 @@ private struct TokenSizeChartView: View {
                     .minimumScaleFactor(0.8)
                     .frame(width: geometry.size.width, height: TokenSizeChart.noteHeight)
                     .noteBackground(step.tone.color)
-                    .opacity(moment.progress.part(step.sceneStep.beatRanges.last!))
+                    .opacity(moment.progress.part(step.sceneStep().beatRanges.last!))
                     .offset(y: chart.noteY(at: moment.step))
             }
         }
@@ -90,7 +92,7 @@ private struct TokenSizeChartView: View {
 
     private func barView(step: Int, index: Int, width: CGFloat) -> some View {
         let bar = chart.steps[step].bars[index]
-        let progress = moment.progress(of: step).part(chart.steps[step].sceneStep.beatRanges[index])
+        let progress = moment.progress(of: step).part(chart.steps[step].sceneStep().beatRanges[index])
         let tone: DiagramTone = bar.bytes > chart.limit.bytes ? .failure : .request
         return VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 6) {

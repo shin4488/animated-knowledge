@@ -20,13 +20,23 @@ struct RegionDiagram {
 
         fileprivate func fill(at moment: SceneMoment) -> Color { (tones[moment.step]?.color ?? .primary).opacity(0.05) }
 
-        /// 四角の入れ替わりとそろえるため、段階が変わると同時に現れ、消える
         fileprivate func isVisible(at step: Int) -> Bool { steps?.contains(step) ?? true }
+
+        fileprivate func contains(_ block: BlockDiagram.Block) -> Bool {
+            x <= block.x && block.x + block.width <= x + width && y <= block.y && block.maxY <= y + height
+        }
     }
 
     /// 外側の範囲から順に並べる
     var regions: [Region]
     var blocks: BlockDiagram
+
+    /// 場面の始めに現れる枠は、四角の入れ替わりとそろえて、段階が変わると同時に出す。場面の途中で加わる枠は、中の四角に文字が入るのに合わせて出す
+    private func opacity(of region: Region, at moment: SceneMoment) -> Double {
+        let step = moment.step
+        guard step > 0, !blocks.steps[step].startsNewPage, !region.isVisible(at: step - 1) else { return 1 }
+        return blocks.firstTextProgress(in: Set(blocks.blocks.filter(region.contains).map(\.id)), at: moment)
+    }
 
     func scene(id: String) -> KnowledgeScene {
         let inner = blocks.scene(id: id) { step in
@@ -40,12 +50,14 @@ struct RegionDiagram {
                 regions.filter { $0.isVisible(at: step) }.map { $0.y ... $0.y + $0.height }
             }
         ) { moment in
-            let regions = regions.filter { $0.isVisible(at: moment.step) }
+            let regions = regions.filter { $0.isVisible(at: moment.step) }.map { (region: $0, opacity: opacity(of: $0, at: moment)) }
             ZStack(alignment: .topLeading) {
                 RegionsView(regions: regions, moment: moment)
                 inner.stage(at: moment)
-                    .environment(\.diagramBackdrops, regions.map {
-                        DiagramBackdrop(x: $0.x, width: $0.width, y: $0.y, height: $0.height, color: $0.fill(at: moment))
+                    .environment(\.diagramBackdrops, regions.map { region, opacity in
+                        DiagramBackdrop(
+                            x: region.x, width: region.width, y: region.y, height: region.height, color: region.fill(at: moment).opacity(opacity)
+                        )
                     })
             }
         }
@@ -53,13 +65,13 @@ struct RegionDiagram {
 }
 
 private struct RegionsView: View {
-    let regions: [RegionDiagram.Region]
+    let regions: [(region: RegionDiagram.Region, opacity: Double)]
     let moment: SceneMoment
 
     var body: some View {
         GeometryReader { geometry in
             ForEach(regions.indices, id: \.self) { index in
-                let region = regions[index]
+                let region = regions[index].region
                 let color = region.tones[moment.step]?.color
                 Text(region.title)
                     .font(.system(size: 11, weight: .semibold))
@@ -77,6 +89,7 @@ private struct RegionsView: View {
                         RoundedRectangle(cornerRadius: 8)
                             .strokeBorder(color ?? Color.primary.opacity(0.3), lineWidth: color == nil ? 1 : 1.5)
                     }
+                    .opacity(regions[index].opacity)
                     .offset(x: region.x * geometry.size.width, y: region.y)
             }
         }

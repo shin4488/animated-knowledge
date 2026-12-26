@@ -141,12 +141,22 @@ struct BlockDiagram {
         }
     }
 
-    /// ページの始めに、まとめて現れる文字。前のページにもあった文字は除く
+    /// ページの始めに、まとめて現れる文字。前のページでも同じ四角にあった文字は除く
     private func openingTexts(of step: Int) -> [String] {
         guard step == 0 || steps[step].startsNewPage else { return [] }
         let previous = step == 0 ? [] : startedEvents(at: SceneMoment(step: step - 1, progress: 1)).map(\.event)
-        let known = step == 0 ? [] : Set(blocks.map { text(of: $0, after: previous) })
-        return blocks.map { text(of: $0, after: Array(steps[step].initialTexts)) }.filter { !$0.isBlank && !known.contains($0) }
+        return blocks.compactMap { block in
+            let text = text(of: block, after: Array(steps[step].initialTexts))
+            return text.isBlank || (step > 0 && text == self.text(of: block, after: previous)) ? nil : text
+        }
+    }
+
+    /// 段階の中で、`ids` の四角の文字が初めて変わる動きの進み具合。変わらない段階では 1
+    func firstTextProgress(in ids: Set<String>, at moment: SceneMoment) -> Double {
+        let step = steps[moment.step]
+        func changesText(_ event: Event) -> Bool { if case .text(let id, _, _) = event { ids.contains(id) } else { false } }
+        guard let first = zip(step.timedEvents, step.sceneStep().beatRanges).first(where: { $0.0.parts.contains(where: changesText) }) else { return 1 }
+        return first.0.timedParts(progress: moment.progress.part(first.1)).first { changesText($0.event) }?.progress ?? 0
     }
 
     /// `frameTitles` は、段階の始めに現れる、図の外側の文字
@@ -196,8 +206,7 @@ private struct BlockDiagramView: View {
                 ForEach(diagram.blocks, id: \.id) { block in
                     blockView(block, events: events)
                         .frame(width: frames[block.id]!.width, height: frames[block.id]!.height)
-                        // 下端を動かすと、説明文を挟んだ下側の図にはみ出す
-                        .scaleEffect(Self.scale(of: block, width: frames[block.id]!.width, events: events), anchor: .bottom)
+                        .scaleEffect(Self.scale(of: block, width: frames[block.id]!.width, events: events))
                         .offset(x: frames[block.id]!.minX, y: frames[block.id]!.minY)
                 }
                 ForEach(events.indices, id: \.self) { index in
@@ -230,7 +239,7 @@ private struct BlockDiagramView: View {
         return (link?.progress ?? 0).part(0, 0.3)
     }
 
-    /// 色や文字が変わる間だけ少し大きくし、どこが変わったかに気付けるようにする
+    /// 色や文字が変わる間だけ少し小さくし、どこが変わったかに気付けるようにする。大きくすると、図の端で切れたり、説明文を挟んだ下側にはみ出したりする
     private static func scale(of block: BlockDiagram.Block, width: CGFloat, events: [(event: BlockDiagram.Event, progress: Double, emphasis: Double)]) -> CGFloat {
         let progress = events.last { item in
             switch item.event {
@@ -239,8 +248,8 @@ private struct BlockDiagramView: View {
             case .link, .together: false
             }
         }?.progress ?? 1
-        // 幅の広い四角は、割合のままだと大きく広がるため、広がる幅を抑える
-        return 1 + min(0.08, 4 / width) * sin(.pi * progress)
+        // 幅の広い四角は、割合のままだと大きく縮むため、縮む幅を抑える
+        return 1 - min(0.08, 4 / width) * sin(.pi * progress)
     }
 
     private func frame(of block: BlockDiagram.Block, width: CGFloat) -> CGRect {
