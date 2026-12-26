@@ -124,7 +124,14 @@ public final class ArticlePlayback {
         autoplayIfIdle()
     }
 
-    /// ほかのページを重ねて開いたときなど、ページが画面から消えたときに呼ぶ。戻ったときに `allowsAutoplay` を設定し直すと、再生していたものを続きから再生する
+    /// 一部だけが見えているときに呼ぶ。
+    /// ページを開いた直後は、ナビゲーションバーに隠れる分を除く前の広い範囲で、見えていると判定されることがある。範囲が決まって一部しか見えていないと分かったら、始めたばかりの再生を止める
+    public func setPartlyVisible(id: String) {
+        guard playedTimes[id, default: 0] < 0.5 else { return }
+        setVisible(false, id: id)
+    }
+
+    /// ほかのページを重ねて開いたときやほかのアプリへ移ったときなど、ページが画面から消えたときに呼ぶ。戻ったときに `allowsAutoplay` を設定し直すと、再生していたものを続きから再生する
     public func suspend() {
         suspendedID = players.first(where: \.isPlaying)?.id
         allowsAutoplay = false

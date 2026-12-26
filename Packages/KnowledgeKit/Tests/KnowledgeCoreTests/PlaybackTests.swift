@@ -127,6 +127,26 @@ struct ArticlePlaybackTests {
         #expect(a.isPlaying && a.time == 0.5)
     }
 
+    @Test func 一部しか見えなくなったとき始めたばかりなら止め再生してきたものは続ける() {
+        playback.setVisible(true, id: "a")
+        playback.advance(a, by: 0.3)
+        playback.setPartlyVisible(id: "a")
+        #expect(!a.isPlaying)
+
+        playback.setVisible(true, id: "a")
+        playback.advance(a, by: 0.3)
+        playback.setPartlyVisible(id: "a")
+        #expect(a.isPlaying)
+    }
+
+    @Test func 自動再生を許す前に一部しか見えなくなったアニメーションは始めない() {
+        playback.allowsAutoplay = false
+        playback.setVisible(true, id: "a")
+        playback.setPartlyVisible(id: "a")
+        playback.allowsAutoplay = true
+        #expect(!a.isPlaying)
+    }
+
     @Test func ページを離れると止まり戻ると見えているものを続きから再生する() {
         playback.setVisible(true, id: "a")
         playback.advance(a, by: 0.5)

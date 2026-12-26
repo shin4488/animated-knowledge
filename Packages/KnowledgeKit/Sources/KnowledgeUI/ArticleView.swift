@@ -17,6 +17,9 @@ struct ArticleView: View {
     @State private var currentSection: Int?
     @State private var readSections: Set<Int> = []
     @State private var isFinished = false
+    /// ほかのページに隠れていない。開いたときのスクロールが終わるまでは false
+    @State private var isShown = false
+    @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var textSize
     /// 設定アプリの「アニメーション画像自動再生」
@@ -82,6 +85,7 @@ struct ArticleView: View {
                     // スクロール後の表示位置に基づいて、再生するアニメーションを決める
                     try? await Task.sleep(for: .milliseconds(200))
                 }
+                isShown = true
                 playback.allowsAutoplay = playsAnimatedImages
             }
             .toolbar {
@@ -112,7 +116,19 @@ struct ArticleView: View {
                 }
             }
         }
-        .onDisappear { playback.suspend() }
+        .onDisappear {
+            isShown = false
+            playback.suspend()
+        }
+        .onChange(of: scenePhase) { _, phase in
+            // ほかのアプリへ移っても、iOS がアプリを止めるまで時間がかかることがある。その間に再生が進まないようにする
+            guard isShown else { return }
+            switch phase {
+            case .background: playback.suspend()
+            case .active: playback.allowsAutoplay = playsAnimatedImages
+            default: break
+            }
+        }
         .task(id: currentSection) { await reportReading() }
         .onChange(of: playsAnimatedImages) { _, playsAnimatedImages in playback.allowsAutoplay = playsAnimatedImages }
     }
