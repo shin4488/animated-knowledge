@@ -18,25 +18,37 @@ enum JWTScenes {
     ]
 
     private static let why = SequenceDiagram(
-        participants: ["アプリ", "注文API", "発行元"],
+        participants: ["アプリ\n利用者42が使う", "注文API\n注文を返す", "発行元\nログインを担当"],
         steps: [
-            .init(caption: "利用者の番号をそのまま送ると、だれでも別の番号に書き換えられます。注文APIには、正しいかどうかが分かりません。", events: [
-                .message(from: 0, to: 1, "利用者77です", tone: .failure),
-                .message(from: 1, to: 0, "77の注文", tone: .failure),
+            .init(caption: "番号だけを送ると、書き換えられます。", events: [
+                .marker("番号をそのまま送る場合"),
+                .message(from: 0, to: 1, "利用者77です", detail: "番号を書き換えた", tone: .failure),
+                .note(at: 1, "本当に77か\n分からない", tone: .failure),
+                .message(from: 1, to: 0, "77の注文", detail: "他人の注文が渡る", tone: .failure),
             ]),
-            .init(caption: "発行元に毎回問い合わせれば確かめられます。ただし、APIを呼ぶ回数だけ問い合わせが増え、発行元が止まるとAPIも使えません。", events: [
-                .message(from: 0, to: 1, "ランダムな値", tone: .request),
+            .init(caption: "発行元に聞けば、確かめられます。", events: [
+                .marker("発行元に、毎回問い合わせる場合"),
+                .message(from: 0, to: 1, "ランダムな値", detail: "ログイン時に\n受け取った値", tone: .request),
                 .message(from: 1, to: 2, "だれの値か", tone: .request),
                 .message(from: 2, to: 1, "利用者42", tone: .response),
                 .message(from: 1, to: 0, "42の注文", tone: .response),
             ], startsNewPage: true),
-            .init(caption: "JWTでは、発行元が番号に署名を付けます。注文APIは、先に受け取った鍵で署名を確かめ、書き換えがないと分かれば中の番号を使います。", events: [
-                .message(from: 2, to: 1, "確かめる鍵", detail: "先に受け取る", tone: .response),
-                .message(from: 2, to: 0, "JWT", detail: "利用者42と署名", tone: .response),
-                .message(from: 0, to: 1, "JWT", tone: .request),
-                .note(at: 1, "署名を確かめる", tone: .response),
-                .message(from: 1, to: 0, "42の注文", tone: .response),
+            .init(caption: "ただし、発行元に頼りきりになります。", events: [
+                .note(at: 1, "呼ばれるたびに\n問い合わせが増える", tone: .waiting),
+                .note(at: 2, "停止すると", tone: .failure),
+                .note(at: 1, "確かめられず\nAPIも使えない", tone: .failure),
+            ]),
+            .init(caption: "JWTは、番号に署名を付けて渡します。", events: [
+                .marker("JWTの場合"),
+                .message(from: 2, to: 1, "確かめる鍵", detail: "先に渡しておく", tone: .response),
+                .message(from: 2, to: 0, "JWT", detail: "利用者42＋署名\n署名＝書き換えを見つける値", tone: .response),
             ], startsNewPage: true),
+            .init(caption: "注文APIが、自分で確かめられます。", events: [
+                .message(from: 0, to: 1, "JWT", detail: "利用者42＋署名", tone: .request),
+                .note(at: 1, "手元の鍵で署名を確かめる\n→ 書き換えなし", tone: .response),
+                .message(from: 1, to: 0, "42の注文", tone: .response),
+                .note(at: 1, "発行元に問い合わせない", tone: .response),
+            ]),
         ]
     )
 
@@ -47,299 +59,362 @@ enum JWTScenes {
             ("gLRFF0l4aKsQsGHfwwXgqehMhwJPXCXnQrmQkBBKzgvAXWjyKF3Wk94EfctMfSSgvY7qw0dybd0SWJfjDllUhA", DiagramTone.response.color),
         ],
         steps: [
-            .init(caption: "JWTは、「.」で区切った3つの部分からなる文字列です。順に、ヘッダー、ペイロード（中身）、署名です。"),
-            .init(caption: "ヘッダーをBase64urlから戻すと、署名の方式（alg）、トークンの種類（typ）、使った鍵の名前（kid）が読めます。", part: 0, title: "ヘッダー", lines: [
-                #"{ "alg": "ES256","#,
-                #"  "typ": "at+jwt","#,
-                #"  "kid": "k1" }"#,
+            .init(caption: "JWTは、3つの部分をつないだ文字列です。", title: "JWTは、3つの部分を「.」で区切る", lines: [
+                .init(code: "ヘッダー", meaning: "署名の方式や、鍵の名前", part: 0),
+                .init(code: "ペイロード", meaning: "利用者や、期限", part: 1),
+                .init(code: "署名", meaning: "書き換えを見つける値", part: 2),
             ]),
-            .init(caption: "ペイロードには、発行元（iss）、宛先（aud）、利用者（sub）、期限（exp）が入ります。鍵がなくても、だれでも読めます。", part: 1, title: "ペイロード", lines: [
-                #"{ "iss": "https://id.example","#,
-                #"  "aud": "orders-api","#,
-                #"  "sub": "42","#,
-                #"  "exp": 1798035644 }"#,
-            ]),
-            .init(caption: "署名は、前の2つの部分から計算した値です。前の部分を1文字でも変えると、合わなくなります。", part: 2, title: "署名", lines: [
-                "80 b4 45 17 49 78 68 ab 10 b0 61 df",
-                "c3 05 e0 a9 e8 4c 87 02 4f 5c 25 e7",
-                "42 b9 90 90 10 4a ce 0b c0 5d 68 f2",
-                "…（全部で64バイト）",
-            ]),
+            .init(caption: "ヘッダーは、確かめ方の情報です。", title: "ヘッダーを元に戻すと", part: 0, lines: [
+                .init(code: #"{ "alg": "ES256","#, meaning: "署名の方式"),
+                .init(code: #"  "typ": "at+jwt","#, meaning: "トークンの種類"),
+                .init(code: #"  "kid": "k1" }"#, meaning: "鍵の名前"),
+            ], note: "文字の形を変えてあるだけ（Base64url）\n→ 元に戻すと読める"),
+            .init(caption: "ペイロードは、だれでも読めます。", title: "ペイロードを元に戻すと", part: 1, lines: [
+                .init(code: #"{ "iss": "https://id.example","#, meaning: "発行元"),
+                .init(code: #"  "aud": "orders-api","#, meaning: "宛先"),
+                .init(code: #"  "sub": "42","#, meaning: "利用者"),
+                .init(code: #"  "exp": 1798035644 }"#, meaning: "期限"),
+            ], note: "暗号化されていない\n→ 鍵がなくても、だれでも読める", tone: .failure),
+            .init(caption: "署名は、前の2つから計算した値です。", title: "署名を元に戻すと", part: 2, lines: [
+                .init(code: "80 b4 45 17 49 78 68 ab …", meaning: "64バイトの値"),
+            ], note: "前の2つと、発行元の鍵から計算した値\n→ 1文字でも変わると合わない", tone: .response),
+            .init(caption: "書き換えると、署名が合わなくなります。", title: "利用者を42から77に変えると", part: 1, lines: [
+                .init(code: #"  "sub": "77""#, meaning: "上の2文字が変わる"),
+                .init(code: "付いている署名", meaning: "42のときの値のまま"),
+            ], note: "中身と署名が合わない\n→ 書き換えに気付ける", tone: .failure,
+            tampered: "eyJpc3MiOiJodHRwczovL2lkLmV4YW1wbGUiLCJhdWQiOiJvcmRlcnMtYXBpIiwic3ViIjoiNzciLCJleHAiOjE3OTgwMzU2NDR9"),
         ]
     )
 
     private static let keys: BlockDiagram = {
-        let names = ["発行元", "注文API", "在庫API"]
-        func ids(_ row: String) -> [String] { names.indices.map { "\(row)\($0)" } }
-        func texts(_ row: String, _ values: [String]) -> [BlockDiagram.Event] { zip(ids(row), values).map { .text($0, $1) } }
+        let names = ["発行元\n署名を作る", "注文API\n署名を確かめる", "在庫API\n署名を確かめる"]
+        func texts(_ row: String, _ values: [String], _ tones: [DiagramTone?]) -> [BlockDiagram.Event] {
+            values.indices.map { .text("\(row)\($0)", values[$0], tones[$0]) }
+        }
         return BlockDiagram(
             blocks: [.init(id: "title", text: "共通鍵の方式（HS256）", x: 0, width: 1, y: 0, style: .label)]
                 + names.indices.flatMap { index -> [BlockDiagram.Block] in
                     let x = Double(index) * 0.345
                     return [
-                        .init(id: "name\(index)", text: names[index], x: x, width: 0.31, y: 28, style: .label),
-                        .init(id: "key\(index)", text: "", x: x, width: 0.31, y: 54),
-                        .init(id: "can\(index)", text: "", x: x, width: 0.31, y: 88),
+                        .init(id: "name\(index)", text: names[index], x: x, width: 0.31, y: 26, style: .label, lines: 2),
+                        .init(id: "key\(index)", text: " ", x: x, width: 0.31, y: 68),
+                        .init(id: "can\(index)", text: "", x: x, width: 0.31, y: 98, style: .note, lines: 2),
                     ]
                 }
                 + [
-                    .init(id: "leak", text: "", x: 0, width: 1, y: 132, style: .label),
-                    .init(id: "result", text: "", x: 0, width: 1, y: 158),
+                    .init(id: "attacker", text: "", x: 0.69, width: 0.31, y: 190),
+                    .init(id: "fake", text: "", x: 0.16, width: 0.32, y: 190),
+                    .init(id: "result", text: "", x: 0, width: 1, y: 230, style: .note, lines: 2),
                 ],
             steps: [
-                .init(caption: "共通鍵の方式では、署名を作る鍵と確かめる鍵が同じです。確かめるだけのAPIも、トークンを作れる鍵を持つことになります。", events:
-                    texts("key", ["共通鍵", "共通鍵", "共通鍵"]) + [.mark(ids("key"), .note)]
-                        + texts("can", ["作る", "作れる", "作れる"]) + [.mark(["can0"], .response), .mark(["can1", "can2"], .failure)]),
-                .init(caption: "そのため、1つのAPIから鍵が漏れるだけで、すべてのAPIに通る偽のトークンを作られます。", events: [
-                    .text("leak", "在庫APIから鍵が漏れると"),
-                    .mark(["key2"], .failure),
-                    .text("result", "どのAPIにも通る、偽のトークンを作れる"),
-                    .mark(["result"], .failure),
+                .init(caption: "作る鍵と確かめる鍵が、同じです。", events: [
+                    .together(texts("key", ["共通鍵", "共通鍵", "共通鍵"], [.note, .note, .note])),
+                    .text("can0", "この鍵で\n作る", .response),
+                    .together(texts("can", ["この鍵で\n作る", "確かめる鍵で\n作れてしまう", "確かめる鍵で\n作れてしまう"], [.response, .failure, .failure])),
                 ]),
-                .init(caption: "公開鍵の方式では、署名を作れるのは、秘密鍵を持つ発行元だけです。APIに配るのは公開鍵なので、漏れても偽のトークンは作れません。", events: [
+                .init(caption: "1つ漏れるだけで、全体に影響します。", events: [
+                    .together([.link(from: "can2", to: "attacker", .failure, label: "鍵が漏れる"), .text("attacker", "攻撃者", .failure)]),
+                    .together([.link(from: "attacker", to: "fake", .failure, label: "作る"), .text("fake", "偽のトークン", .failure)]),
+                    .link(from: "fake", to: "can1", .failure, label: "通る"),
+                    .text("result", "どのAPIにも通る\n偽のトークンを作られる", .failure),
+                ]),
+                .init(caption: "作る鍵と確かめる鍵を、分ける方式です。", events: [
                     .text("title", "公開鍵の方式（ES256、RS256など）"),
-                ] + texts("key", ["秘密鍵", "公開鍵", "公開鍵"]) + texts("can", ["作る", "確かめる", "確かめる"]) + [
-                    .mark(["key0", "can0"], .response),
-                    .mark(["key1", "key2", "can1", "can2"], .request),
-                    .text("leak", "在庫APIから鍵が漏れても"),
-                    .text("result", "偽のトークンは作れない"),
-                    .mark(["result"], .response),
+                    .text("key0", "秘密鍵", .response),
+                    .together(texts("key", ["秘密鍵", "公開鍵", "公開鍵"], [.response, .request, .request])),
+                    .text("can0", "この鍵で\n作る", .response),
+                    .together(texts("can", ["この鍵で\n作る", "確かめる\nことだけできる", "確かめる\nことだけできる"], [.response, .request, .request])),
                 ], startsNewPage: true),
+                .init(caption: "公開鍵が漏れても、偽物は作れません。", events: [
+                    .together([.link(from: "can2", to: "attacker", .waiting, label: "鍵が漏れる"), .text("attacker", "攻撃者", .failure)]),
+                    .together([.link(from: "attacker", to: "fake", .failure, isBlocked: true), .text("fake", "作れない", .response)]),
+                    .text("result", "トークンを作れるのは\n秘密鍵を持つ、発行元だけ", .response),
+                ]),
             ]
         )
     }()
 
     private static let order: BlockDiagram = {
         let checks = ["1 方式 alg", "2 鍵 kid", "3 署名", "4 発行元 iss・宛先 aud", "5 期限 exp"]
+        let questions = ["許可した方式か", "知っている鍵か", "書き換えがないか", "発行元も宛先も正しいか", "期限の前か", "すべて通った後に使う"]
         let ids = ["token"] + checks.indices.map { "check\($0)" } + ["use"]
-        let texts = ["届いたトークン"] + checks + ["中身を使う"]
-        /// 指定した確認まで進み、`stop` があればそこで止める
-        func flow(upTo last: Int, note: String?) -> [BlockDiagram.Event] {
-            var events: [BlockDiagram.Event] = []
-            for index in 1 ... last {
-                let isStop = index == last && note != nil
-                events.append(.link(from: ids[index - 1], to: ids[index], .request))
-                events.append(.mark([ids[index]], isStop ? .failure : .response))
-            }
-            if let note {
-                events.append(.text("note\(last)", note))
-                events.append(.mark(["note\(last)"], .failure))
-                events.append(.link(from: ids[last], to: ids[last + 1], .failure, isBlocked: true))
-            }
-            return events
+        let texts = ["注文APIに届いたトークン"] + checks + ["中身を使う"]
+        /// `row` 番目の確認へ進む
+        func pass(_ row: Int) -> BlockDiagram.Event {
+            .together([.link(from: ids[row - 1], to: ids[row], .request), .mark([ids[row]], .response), .text("note\(row)", questions[row - 1], .response)])
+        }
+        func fail(_ row: Int, _ note: String) -> [BlockDiagram.Event] {
+            [
+                .together([.link(from: ids[row - 1], to: ids[row], .request), .mark([ids[row]], .failure), .text("note\(row)", note, .failure)]),
+                .link(from: ids[row], to: ids[row + 1], .failure, isBlocked: true),
+            ]
         }
         return BlockDiagram(
             blocks: ids.indices.flatMap { index -> [BlockDiagram.Block] in [
-                .init(id: ids[index], text: texts[index], x: 0, width: 0.58, y: CGFloat(index) * 46),
-                .init(id: "note\(index)", text: "", x: 0.6, width: 0.4, y: CGFloat(index) * 46, style: .label),
-            ] },
+                .init(id: ids[index], text: texts[index], x: 0, width: 0.52, y: CGFloat(index) * 46),
+                .init(id: "note\(index)", text: "", x: 0.54, width: 0.46, y: CGFloat(index) * 46, style: .label),
+            ] } + [
+                .init(id: "reason1", text: "", x: 0.55, width: 0.45, y: 84, style: .note, lines: 4),
+                .init(id: "reason4", text: "", x: 0.55, width: 0.45, y: 222, style: .note, lines: 3),
+            ],
             steps: [
-                .init(caption: "1から3で、発行元が作ったものかを確かめます。4と5で、自分宛てで、今も使えるかを確かめます。すべて通ったら、中身を使います。", events: flow(upTo: 6, note: nil)),
-                .init(caption: "algとkidは、署名を確かめる前に読む値なので、信用できません。許可した一覧と比べるだけにします。署名なし（none）は、ここで断ります。", events: flow(upTo: 1, note: "許可した方式ではない"), startsNewPage: true),
-                .init(caption: "署名が正しくても、別のAPI向けに作られたトークンのことがあります。発行元と宛先が、設定した値と違えば断ります。", events: flow(upTo: 4, note: "在庫API向け"), startsNewPage: true),
+                .init(caption: "まず、発行元が作ったものかを確かめます。", events: (1 ... 3).map(pass)),
+                .init(caption: "次に、自分宛てで、使えるかを確かめます。", events: (4 ... 6).map(pass)),
+                .init(caption: "署名のないトークンは、最初に断ります。", events: [
+                    .text("token", "署名なし（alg=none）"),
+                ] + fail(1, "許可した方式ではない") + [
+                    .text("reason1", "algとkidは、署名を\n確かめる前に読む値\n→ 信用せず、許可した\n一覧と比べるだけ"),
+                ], startsNewPage: true),
+                .init(caption: "署名が正しくても、宛先が違えば断ります。", events: [
+                    .text("token", "在庫API向けのトークン"),
+                ] + (1 ... 3).map(pass) + fail(4, "注文API宛てではない") + [
+                    .text("reason4", "発行元が作ったものでも\n使ってよい相手が違う\n→ 断る"),
+                ], startsNewPage: true),
             ]
         )
     }()
 
     private static let results: BlockDiagram = {
-        let columns = ["読むだけ", "署名だけ", "すべて"]
-        /// トークンの名前と、それぞれの列で通ったかどうか
-        let rows: [(name: String, passed: [Bool])] = [
-            ("正しいトークン", [true, true, true]),
-            ("利用者を書き換え", [true, false, false]),
-            ("署名なし（none）", [true, false, false]),
-            ("別の発行元", [true, true, false]),
-            ("別のAPI向け", [true, true, false]),
-            ("期限切れ", [true, true, false]),
-            ("期限の記載なし", [true, true, false]),
-        ]
-        func cell(_ row: Int, _ column: Int) -> String { "cell\(row)-\(column)" }
+        let columns = ["中身を\n読むだけ", "署名だけ\n確かめる", "すべて\n確かめる"]
+        let rows = ["正しいトークン", "利用者を書き換え", "署名なし（none）", "別の発行元（同じ鍵）", "別のAPI向け", "期限切れ", "期限の記載なし"]
         func x(_ column: Int) -> Double { 0.39 + Double(column) * 0.205 }
-        func show(_ column: Int) -> [BlockDiagram.Event] {
-            rows.indices.flatMap { row -> [BlockDiagram.Event] in
-                let passed = rows[row].passed[column]
-                return [
-                    .text(cell(row, column), passed ? "通る" : "断る"),
-                    .mark([cell(row, column)], !passed ? .waiting : row == 0 ? .response : .failure),
-                ]
-            }
+        /// 正しい扱いを緑、危険な扱いを赤にする
+        func show(_ column: Int, _ rows: ClosedRange<Int>, passes: Bool) -> BlockDiagram.Event {
+            .together(rows.map { .text("cell\($0)-\(column)", passes ? "通る" : "断る", passes && $0 > 0 ? .failure : .response) })
         }
         return BlockDiagram(
-            blocks: columns.indices.map { .init(id: "head\($0)", text: columns[$0], x: x($0), width: 0.2, y: 0, style: .label) }
+            blocks: [.init(id: "head", text: "届いたトークン", x: 0, width: 0.38, y: 14, style: .label)]
+                + columns.indices.map { .init(id: "head\($0)", text: columns[$0], x: x($0), width: 0.19, y: 0, style: .label, lines: 2) }
                 + rows.indices.flatMap { row -> [BlockDiagram.Block] in
-                    [.init(id: "row\(row)", text: rows[row].name, x: 0, width: 0.38, y: 28 + CGFloat(row) * 31, style: .label)]
-                        + columns.indices.map { .init(id: cell(row, $0), text: "", x: x($0), width: 0.19, y: 28 + CGFloat(row) * 31) }
-                },
+                    [.init(id: "row\(row)", text: rows[row], x: 0, width: 0.38, y: 44 + CGFloat(row) * 31, style: .label)]
+                        + columns.indices.map { .init(id: "cell\(row)-\($0)", text: " ", x: x($0), width: 0.19, y: 44 + CGFloat(row) * 31) }
+                }
+                + [.init(id: "note", text: "", x: 0, width: 1, y: 266, style: .note, lines: 2)],
             steps: [
-                .init(caption: "Base64urlから戻して中身を読むだけだと、7つのトークンがすべて通りました。赤は、通ってはいけないものです。", events: show(0)),
-                .init(caption: "署名を確かめると、書き換えと署名なしを断れます。発行元が正しく作ったものは、宛先が違っても、期限が切れていても通ります。", events: show(1)),
-                .init(caption: "発行元、宛先、期限も確かめ、期限の記載を必須にすると、正しいトークンだけが通ります。", events: show(2)),
-            ]
-        )
-    }()
-
-    private static let algorithmConfusion: BlockDiagram = {
-        let names = ["ヘッダーのalg", "署名に使った鍵", "APIの計算", "結果"]
-        func texts(_ values: [String]) -> [BlockDiagram.Event] { values.indices.map { .text("value\($0)", values[$0]) } }
-        return BlockDiagram(
-            blocks: names.indices.flatMap { index -> [BlockDiagram.Block] in [
-                .init(id: "name\(index)", text: names[index], x: 0, width: 0.33, y: CGFloat(index) * 52, style: .label),
-                .init(id: "value\(index)", text: "", x: 0.35, width: 0.65, y: CGFloat(index) * 52),
-            ] },
-            steps: [
-                .init(caption: "発行元が、秘密鍵を使ってRS256で署名します。APIは、だれでも見られる公開鍵で確かめます。これが正しい使い方です。", events: [
-                    .text("value0", "RS256"),
-                    .text("value1", "発行元の秘密鍵"),
-                    .link(from: "value1", to: "value2", .request),
-                    .text("value2", "公開鍵で、RS256を確かめる"),
-                    .link(from: "value2", to: "value3", .response),
-                    .text("value3", "一致：利用者42"),
-                    .mark(["value3"], .response),
+                .init(caption: "読むだけでは、どれも通ってしまいます。", events: [
+                    show(0, 0 ... 0, passes: true),
+                    show(0, 1 ... 6, passes: true),
+                    .text("note", "赤＝断るべきなのに、通ってしまう\n不正なトークンが、6つとも通る", .failure),
                 ]),
-                .init(caption: "攻撃者は、公開鍵の文字列を共通鍵として使い、HS256で署名します。APIがヘッダーのalgに従うと、手元の公開鍵で同じ計算をして、一致します。", events: [
-                    .text("value0", "HS256"),
-                    .mark(["value0"], .failure),
-                    .text("value1", "公開鍵の文字列"),
-                    .mark(["value1"], .failure),
-                    .link(from: "value1", to: "value2", .request),
-                    .text("value2", "公開鍵で、HS256を計算する"),
-                    .link(from: "value2", to: "value3", .failure),
-                    .text("value3", "一致：利用者77になりすませる"),
-                    .mark(["value3"], .failure),
-                ], startsNewPage: true),
-                .init(caption: "使う方式を、API側でRS256だけに決めておきます。HS256のトークンは、計算する前に断れます。", events: [
-                    .text("value0", "HS256"),
-                    .text("value1", "公開鍵の文字列"),
-                    .link(from: "value1", to: "value2", .failure, isBlocked: true),
-                    .text("value2", "計算しない（RS256だけ許可）"),
-                    .text("value3", "断る"),
-                    .mark(["value3"], .response),
-                ], startsNewPage: true),
+                .init(caption: "署名で断れるのは、2つだけです。", events: [
+                    .together([.text("note", ""), show(1, 0 ... 0, passes: true)]),
+                    show(1, 1 ... 2, passes: false),
+                    show(1, 3 ... 6, passes: true),
+                    .text("note", "正しく署名されたものなら\n宛先が違っても、期限が切れていても通る", .failure),
+                ]),
+                .init(caption: "確かめる項目を、すべてそろえます。", events: [
+                    .together([.text("note", ""), show(2, 0 ... 0, passes: true)]),
+                    show(2, 1 ... 6, passes: false),
+                    .text("note", "発行元、宛先、期限を確かめ、期限を必須にする\n→ 正しいトークンだけが通る", .response),
+                ]),
             ]
         )
     }()
 
-    private static let jwks = SequenceDiagram(
-        participants: ["アプリ", "注文API", "発行元"],
+    private static let algorithmConfusion = BlockDiagram(
+        blocks: [
+            .init(id: "title", text: "正しい使い方：秘密鍵で作り、公開鍵で確かめる", x: 0, width: 1, y: 0, style: .label),
+            .init(id: "maker", text: "発行元", x: 0, width: 0.57, y: 28, lines: 2),
+            .init(id: "token", text: "", x: 0, width: 0.57, y: 104, lines: 2),
+            .init(id: "api", text: "注文API", x: 0, width: 0.57, y: 180, lines: 2),
+            .init(id: "public", text: "公開鍵\nだれでも見られる", x: 0.68, width: 0.32, y: 104, lines: 2),
+            .init(id: "note", text: "", x: 0, width: 1, y: 230, style: .note, lines: 2),
+        ],
         steps: [
-            .init(caption: "発行元は、公開鍵の一覧（JWKS）を決まったURLで公開します。注文APIは、最初のトークンが届いたときに取得し、保存します。", events: [
-                .message(from: 0, to: 1, "JWT", detail: "kid=k1", tone: .request),
-                .message(from: 1, to: 2, "公開鍵の一覧", tone: .request),
-                .message(from: 2, to: 1, "k1", tone: .response),
-                .note(at: 1, "k1で確かめる", tone: .response),
+            .init(caption: "公開鍵は、確かめるために使います。", events: [
+                .text("maker", "発行元\n秘密鍵で、署名を作る", .response),
+                .together([.link(from: "maker", to: "token", .response, label: "署名を付ける"), .text("token", "トークン（利用者42）\nalg：RS256＝公開鍵の方式", .response)]),
+                .link(from: "token", to: "api", .request, label: "送る"),
+                .together([.link(from: "public", to: "api", .request, label: "使う"), .text("api", "注文API\n公開鍵で、署名を確かめる", .request)]),
+                .text("note", "署名が合う → 利用者42として扱う", .response),
             ]),
-            .init(caption: "次からは、保存した鍵で確かめます。発行元への通信はありません。", events: [
-                .message(from: 0, to: 1, "JWT", detail: "kid=k1", tone: .request),
-                .note(at: 1, "k1で確かめる", tone: .response),
+            .init(caption: "攻撃者は、公開鍵で署名を作ります。", events: [
+                .text("title", "攻撃：公開鍵を、共通鍵として使う"), .text("maker", "攻撃者"),
+                .together([.link(from: "public", to: "maker", .failure, label: "使う"), .text("maker", "攻撃者\n公開鍵の文字列で、署名を作る", .failure)]),
+                .together([.link(from: "maker", to: "token", .failure, label: "署名を付ける"), .text("token", "トークン（利用者77）\nalg：HS256＝共通鍵の方式", .failure)]),
+                .text("note", "HS256＝作る鍵と、確かめる鍵が同じ方式"),
+            ], startsNewPage: true),
+            .init(caption: "APIがalgに従うと、だまされます。", events: [
+                .together([.link(from: "token", to: "api", .failure, label: "送る"), .text("api", "注文API\nalgに従い、HS256で計算する", .failure)]),
+                .link(from: "public", to: "api", .failure, label: "使う"),
+                .text("note", "攻撃者と、鍵も計算も同じなので、署名が合う\n→ 利用者77になりすませる", .failure),
             ]),
-            .init(caption: "発行元が鍵を増やし、知らないkidのトークンが届いたら、一覧を取り直します。APIの設定は変えずに、新しい鍵を使えます。", events: [
-                .message(from: 0, to: 1, "JWT", detail: "kid=k2", tone: .request),
-                .message(from: 1, to: 2, "公開鍵の一覧", tone: .request),
-                .message(from: 2, to: 1, "k1, k2", tone: .response),
-                .note(at: 1, "k2で確かめる", tone: .response),
-            ]),
+            .init(caption: "使う方式を、APIの設定で決めておきます。", events: [
+                .text("title", "防ぐ方法：APIが、方式を決めておく"), .text("maker", "攻撃者\n公開鍵の文字列で、署名を作る"),
+                .text("token", "トークン（利用者77）\nalg：HS256＝共通鍵の方式"),
+                .text("api", "注文API\nRS256だけを許可する", .response),
+                .link(from: "token", to: "api", .failure, isBlocked: true),
+                .text("note", "許可した方式ではない\n→ 署名を計算する前に断る", .response),
+            ], startsNewPage: true),
         ]
     )
 
-    private static let rotation: TimelineDiagram = {
-        let old = DiagramTone.waiting.color, new = DiagramTone.request.color
-        let ok = DiagramTone.response.color, failed = DiagramTone.failure.color
-        return TimelineDiagram(
-            groups: [
-                .init(title: "一度に入れ替える", lanes: [
-                    .init(name: "公開", segments: [.init(start: 0, end: 5, label: "k1", color: old), .init(start: 5, end: 25, label: "k2", color: new)]),
-                    .init(name: "署名", segments: [.init(start: 0, end: 5, label: "k1", color: old), .init(start: 5, end: 25, label: "k2", color: new)]),
-                    .init(name: "検証", segments: [
-                        .init(start: 0, end: 5, label: "成功", color: ok),
-                        .init(start: 5, end: 14.5, label: "一部が失敗", color: failed),
-                        .init(start: 14.5, end: 25, label: "成功", color: ok),
-                    ]),
-                ], result: "約9分間、失敗が出る"),
-                .init(title: "重ねて入れ替える", lanes: [
-                    .init(name: "公開 k1", segments: [.init(start: 0, end: 23, label: "k1", color: old)]),
-                    .init(name: "公開 k2", segments: [.init(start: 5, end: 25, label: "k2", color: new)]),
-                    .init(name: "署名", segments: [.init(start: 0, end: 10, label: "k1", color: old), .init(start: 10, end: 25, label: "k2", color: new)]),
-                    .init(name: "検証", segments: [.init(start: 0, end: 25, label: "成功", color: ok)]),
-                ], result: "失敗なし"),
+    private static let jwks = SequenceDiagram(
+        participants: ["アプリ\nJWTを送る", "注文API\nJWTを確かめる", "発行元\n公開鍵を配る"],
+        steps: [
+            .init(caption: "必要になったときに、鍵を取りに行きます。", events: [
+                .message(from: 0, to: 1, "JWT", detail: "鍵の名前 kid=k1", tone: .request),
+                .note(at: 1, "k1の鍵を持っていない", tone: .waiting),
+                .message(from: 1, to: 2, "公開鍵の一覧は？", tone: .request),
+                .message(from: 2, to: 1, "一覧（JWKS）", detail: "k1", tone: .response),
+                .note(at: 1, "一覧を保存し\nk1で確かめる", tone: .response),
+            ]),
+            .init(caption: "次からは、保存した鍵を使います。", events: [
+                .marker("2回目から"),
+                .message(from: 0, to: 1, "JWT", detail: "kid=k1", tone: .request),
+                .note(at: 1, "保存したk1で確かめる\n（発行元とは通信しない）", tone: .response),
+            ]),
+            .init(caption: "知らない鍵なら、一覧を取り直します。", events: [
+                .marker("発行元が、鍵を増やした後"),
+                .note(at: 2, "k2を追加し\nk2で署名する"),
+                .message(from: 0, to: 1, "JWT", detail: "kid=k2", tone: .request),
+                .note(at: 1, "k2は、保存した一覧にない", tone: .waiting),
+                .message(from: 1, to: 2, "公開鍵の一覧は？", tone: .request),
+                .message(from: 2, to: 1, "一覧（JWKS）", detail: "k1, k2", tone: .response),
+                .note(at: 1, "k2で確かめる\n（APIの設定は変えない）", tone: .response),
+            ], startsNewPage: true),
+        ]
+    )
+
+    /// 失敗する鍵の順と時間は、知らない kid で取り直さないAPIを、時計を進めながら動かして確かめた
+    private static let rotation: BlockDiagram = {
+        let condition = "APIが一覧を保存する時間は5分、トークンの期限は10分"
+        return BlockDiagram(
+            blocks: [
+                .init(id: "title", text: "一度に入れ替える場合\n\(condition)", x: 0, width: 1, y: 0, style: .label, lines: 2),
+                .init(id: "issuerName", text: "発行元", x: 0, width: 0.42, y: 44, style: .label),
+                .init(id: "apiName", text: "注文API", x: 0.58, width: 0.42, y: 44, style: .label),
+                .init(id: "published", text: "公開している鍵\nk1", x: 0, width: 0.42, y: 68, lines: 2),
+                .init(id: "saved", text: "保存した一覧\nk1", x: 0.58, width: 0.42, y: 68, lines: 2),
+                .init(id: "signing", text: "署名に使う鍵\nk1", x: 0, width: 0.42, y: 114, lines: 2),
+                .init(id: "token1", text: "k1で署名したトークン", x: 0, width: 0.42, y: 168),
+                .init(id: "token2", text: "", x: 0, width: 0.42, y: 202),
+                .init(id: "result1", text: "", x: 0.58, width: 0.42, y: 168),
+                .init(id: "result2", text: "", x: 0.58, width: 0.42, y: 202),
+                .init(id: "note", text: "", x: 0, width: 1, y: 240, style: .note, lines: 2),
             ],
             steps: [
-                .init(caption: "公開する鍵と署名する鍵を、同時にk1からk2へ替えた場合です。APIがまだk2を知らない間と、k1のトークンが残っている間、検証に失敗します。", group: 0, until: 25),
-                .init(caption: "先にk2を公開し、APIの保存した一覧が新しくなってから、署名をk2に替えます。", group: 1, until: 15),
-                .init(caption: "k1で署名したトークンの期限が、すべて切れてから、k1を一覧から外します。途中で失敗するトークンはありません。", group: 1, until: 25),
-            ],
-            end: 25,
-            axisLabel: "時間（右端が25分）"
+                .init(caption: "公開する鍵と署名の鍵を、同時に替えます。", events: [
+                    .together([.text("published", "公開している鍵\nk2だけ", .request), .text("signing", "署名に使う鍵\nk2", .request)]),
+                    .text("token2", "k2で署名したトークン", .request),
+                    .together([.link(from: "token2", to: "result2", .failure, label: "確かめる"), .text("result2", "失敗", .failure)]),
+                    .together([.mark(["saved"], .failure), .text("note", "知らない鍵でも、5分たつまで取り直さないAPI\n→ k2の鍵がないので、確かめられない", .failure)]),
+                ]),
+                .init(caption: "一覧が新しくなると、次はk1が通りません。", events: [
+                    .text("note", "5分たったので、一覧を取り直す", .note),
+                    .together([.link(from: "published", to: "saved", .request, label: "取り直す"), .text("saved", "保存した一覧\nk2だけ", .request)]),
+                    .together([.link(from: "token2", to: "result2", .response, label: "確かめる"), .text("result2", "成功", .response)]),
+                    .together([.link(from: "token1", to: "result1", .failure, label: "確かめる"), .text("result1", "失敗", .failure)]),
+                    .text("note", "期限の前なのに、k1の鍵がもうない\n→ 失敗は、入れ替えから約9分間続く", .failure),
+                ]),
+                .init(caption: "まず、新しい鍵の公開だけをします。", events: [
+                    .text("title", "重ねて入れ替える場合\n\(condition)"),
+                    .text("published", "公開している鍵\nk1とk2", .response),
+                    .text("note", "署名は、まだk1のまま\n5分より長く待ち、APIに行き渡らせる"),
+                    .together([.link(from: "published", to: "saved", .response, label: "取り直す"), .text("saved", "保存した一覧\nk1とk2", .response)]),
+                ], startsNewPage: true),
+                .init(caption: "次に、署名を新しい鍵に替えます。", events: [
+                    .together([.text("signing", "署名に使う鍵\nk2", .request), .text("note", "")]),
+                    .text("token2", "k2で署名したトークン", .request),
+                    .together([.link(from: "token2", to: "result2", .response, label: "確かめる"), .text("result2", "成功", .response)]),
+                    .together([.link(from: "token1", to: "result1", .response, label: "確かめる"), .text("result1", "成功", .response)]),
+                    .text("note", "APIは両方の鍵を持っている\n→ どちらのトークンも通る", .response),
+                ]),
+                .init(caption: "最後に、古い鍵を外します。", events: [
+                    .text("note", "10分より長く待つ", .note),
+                    .together([.text("token1", "k1は期限切れ", .waiting), .text("result1", "使われない", .waiting)]),
+                    .text("published", "公開している鍵\nk2だけ", .request),
+                    .text("note", "k1のトークンが残っていないので\n外しても、失敗が出ない", .response),
+                ]),
+            ]
         )
     }()
 
     private static let revocation = SequenceDiagram(
-        participants: ["アプリ", "注文API", "データ\nベース"],
+        participants: ["アプリ\n利用者42が使う", "注文API\n役割を見て許す", "データベース\n今の役割を持つ"],
         steps: [
-            .init(caption: "利用者42から、管理者の役割を外しました。データベースの値は、すぐに変わります。", events: [
-                .note(at: 2, "42をadminから\nmemberに変更"),
+            .init(caption: "役割は、データベースではすぐ変わります。", events: [
+                .note(at: 2, "42の役割を変更\n管理者(admin)→member"),
             ]),
-            .init(caption: "変更の前に発行したトークンには、role=adminが残っています。注文APIはトークンの値を見るため、期限まで管理者として扱います。", events: [
-                .message(from: 0, to: 1, "削除", detail: "role=admin", tone: .failure),
-                .note(at: 1, "署名も期限も正しい", tone: .response),
-                .message(from: 1, to: 0, "200", tone: .failure),
+            .init(caption: "発行したトークンの中身は、変わりません。", events: [
+                .message(from: 0, to: 1, "削除したい", detail: "変更前のJWT\nrole=admin", tone: .request),
+                .note(at: 1, "署名も期限も正しい\n→ 管理者として扱う", tone: .failure),
+                .message(from: 1, to: 0, "200", detail: "削除できてしまう", tone: .failure),
+                .marker("トークンの期限まで続く"),
             ]),
-            .init(caption: "すぐに止めたいときは、トークンごとの番号（jti）を、拒否する一覧に入れます。APIは、署名の後に一覧も調べます。", events: [
-                .note(at: 2, "拒否：t-1001"),
-                .message(from: 0, to: 1, "削除", detail: "jti=t-1001", tone: .request),
-                .message(from: 1, to: 2, "t-1001は？", tone: .request),
-                .message(from: 2, to: 1, "拒否", tone: .failure),
-                .message(from: 1, to: 0, "401", tone: .failure),
+            .init(caption: "止めたいトークンの番号を、登録します。", events: [
+                .marker("すぐに止めたいとき"),
+                .note(at: 2, "拒否する一覧に、JWTの番号\nt-1001を入れる"),
+                .message(from: 0, to: 1, "削除したい", detail: "JWTの番号\njti=t-1001", tone: .request),
+                .note(at: 1, "署名を確かめた後に\n拒否する一覧も調べる"),
+                .message(from: 1, to: 2, "拒否する番号か", detail: "t-1001", tone: .request),
+                .message(from: 2, to: 1, "一覧にある", tone: .failure),
+                .message(from: 1, to: 0, "401", detail: "断る", tone: .response),
             ], startsNewPage: true),
-            .init(caption: "期限が過ぎたトークンは、期限の確認で断れます。一覧に残すのは、期限までで足ります。", events: [
-                .note(at: 2, "期限が過ぎたら、t-1001を消す"),
-            ]),
+            .init(caption: "登録は、期限まで残せば足ります。", events: [
+                .marker("トークンの期限が過ぎた後"),
+                .message(from: 0, to: 1, "削除したい", detail: "JWTの番号\njti=t-1001", tone: .request),
+                .note(at: 1, "期限の確認だけで断れる\n（一覧を調べなくてよい）", tone: .response),
+                .note(at: 2, "t-1001を一覧から消す", tone: .response),
+            ], startsNewPage: true),
         ]
     )
 
     private static let size = TokenSizeChart(
-        bars: [
-            .init(name: "セッションID", bytes: 43, step: 0),
-            .init(name: "JWT：基本の5項目", bytes: 262, step: 0),
-            .init(name: "JWT：権限を20個追加", bytes: 729, step: 1),
-            .init(name: "JWT：権限を100個追加", bytes: 2574, step: 1),
-            .init(name: "JWT：権限を200個追加", bytes: 4865, step: 2),
-        ],
-        limit: ("Cookieの上限", 4096),
+        limit: ("Cookieに入れられる上限", 4096),
         end: 5000,
-        captions: [
-            "セッションIDは、32バイトのランダムな値を文字にした43バイトです。発行元、宛先、利用者、発行時刻、期限を入れたJWTは、262バイトになりました。",
-            "「orders:read」のような権限の名前を入れると、数に応じて長くなります。この長さを、リクエストのたびに送ります。",
-            "200個では、Cookieの上限を超えました。Chromeは、超えたCookieをエラーを出さずに捨てるため、ログインできない不具合として現れます。",
+        steps: [
+            .init(caption: "JWTは、中身を持つ分だけ長くなります。", bars: [
+                .init(name: "セッションID：番号だけ", bytes: 43),
+                .init(name: "JWT：基本の5項目", bytes: 262),
+            ], note: "JWTは、中身をすべて持つ\n（発行元、宛先、利用者、発行時刻、期限）"),
+            .init(caption: "項目を増やすほど、長くなります。", bars: [
+                .init(name: "JWT：権限を20個追加", bytes: 729),
+                .init(name: "JWT：権限を100個追加", bytes: 2574),
+            ], note: "「orders:read」のような権限の名前が並ぶ\nこの長さを、リクエストのたびに送る"),
+            .init(caption: "入れすぎると、Cookieに入りません。", bars: [
+                .init(name: "JWT：権限を200個追加", bytes: 4865),
+            ], note: "Chromeは、上限を超えたCookieを\nエラーを出さずに捨てる → ログインできない", tone: .failure),
         ]
     )
 
     private static let comparison: BlockDiagram = {
-        let names = ["kid", "iss", "aud", "exp"]
+        let names = ["kid\n鍵の名前", "iss\n発行元", "aud\n宛先", "exp\n期限"]
         let token = ["k1", "https://id.example", "orders-api", "10:05"]
         let settings = ["k1, k2", "https://id.example", "orders-api", "今は 10:00"]
+        func y(_ row: Int) -> CGFloat { 26 + CGFloat(row) * 42 }
         /// 1行だけ、トークンの値を変えて比べる
-        func page(_ caption: String, row: Int, value: String, error: String) -> BlockDiagram.Step {
-            .init(caption: caption, events: names.indices.map { .text("token\($0)", $0 == row ? value : token[$0]) } + [
-                .mark(names.indices.filter { $0 < row }.flatMap { ["token\($0)", "setting\($0)"] }, .response),
-                .mark(["token\(row)", "setting\(row)"], .failure),
-                .text("error", error),
-                .mark(["error"], .failure),
+        func page(_ caption: String, row: Int, value: String, error: String, note: String) -> BlockDiagram.Step {
+            .init(caption: caption, events: [.text("token\(row)", value)] + (0 ..< row).map {
+                .together([.mark(["token\($0)", "setting\($0)"], .response), .text("result\($0)", "○", .response)])
+            } + [
+                .together([.mark(["token\(row)", "setting\(row)"], .failure), .text("result\(row)", "✕", .failure)]),
+                .text("error", "エラー（PyJWTの例）：" + error, .failure),
+                .text("note", note),
             ], startsNewPage: true)
         }
         return BlockDiagram(
             blocks: [
-                .init(id: "tokenHead", text: "トークンの値", x: 0.14, width: 0.42, y: 0, style: .label),
-                .init(id: "settingHead", text: "APIの設定", x: 0.58, width: 0.42, y: 0, style: .label),
+                .init(id: "tokenHead", text: "トークンの値", x: 0.17, width: 0.38, y: 0, style: .label),
+                .init(id: "settingHead", text: "APIの設定", x: 0.62, width: 0.38, y: 0, style: .label),
             ] + names.indices.flatMap { row -> [BlockDiagram.Block] in [
-                .init(id: "name\(row)", text: names[row], x: 0, width: 0.12, y: 28 + CGFloat(row) * 34, style: .label),
-                .init(id: "token\(row)", text: token[row], x: 0.14, width: 0.42, y: 28 + CGFloat(row) * 34),
-                .init(id: "setting\(row)", text: settings[row], x: 0.58, width: 0.42, y: 28 + CGFloat(row) * 34),
-            ] } + [.init(id: "error", text: "", x: 0, width: 1, y: 176)],
+                .init(id: "name\(row)", text: names[row], x: 0, width: 0.17, y: y(row), style: .label, lines: 2),
+                .init(id: "token\(row)", text: token[row], x: 0.17, width: 0.38, y: y(row) + 7),
+                .init(id: "result\(row)", text: "", x: 0.55, width: 0.07, y: y(row) + 7, style: .label),
+                .init(id: "setting\(row)", text: settings[row], x: 0.62, width: 0.38, y: y(row) + 7),
+            ] } + [
+                .init(id: "error", text: "", x: 0, width: 1, y: 202),
+                .init(id: "note", text: "", x: 0, width: 1, y: 234, style: .note, lines: 2),
+            ],
             steps: [
-                page("kidが一覧にないときは、開発環境など、別の発行元のトークンを疑います。鍵を入れ替えた直後なら、APIが古い一覧を持っています。", row: 0, value: "dev-1", error: "PyJWKClientError"),
-                page("issは、文字列がすべて同じでなければ断られます。末尾の「/」の有無でも失敗します。設定には、トークンと同じ文字列を書きます。", row: 1, value: "https://id.example/", error: "InvalidIssuerError"),
-                page("audが画面のアプリのIDなら、APIにIDトークンを送っています。アクセストークンに替えます。", row: 2, value: "web-client", error: "InvalidAudienceError"),
-                page("期限が過ぎています。取り直しの処理が動いているかを見ます。発行した直後に起きるなら、サーバーの時計のずれを確かめます。", row: 3, value: "09:57", error: "ExpiredSignatureError"),
+                page("鍵の名前が、APIの一覧にない場合です。", row: 0, value: "dev-1", error: "PyJWKClientError",
+                     note: "開発環境など、別の発行元のトークンを疑う\n鍵を入れ替えた直後なら、APIの一覧が古い"),
+                page("発行元の文字列が、違う場合です。", row: 1, value: "https://id.example/", error: "InvalidIssuerError",
+                     note: "末尾の「/」が付くだけでも、断られる\n→ 設定に、トークンと同じ文字列を書く"),
+                page("宛先が、このAPIではない場合です。", row: 2, value: "web-client", error: "InvalidAudienceError",
+                     note: "宛先が画面のアプリ＝IDトークンを送っている\n→ APIを呼ぶための、アクセストークンに替える"),
+                page("期限が、過ぎている場合です。", row: 3, value: "09:57", error: "ExpiredSignatureError",
+                     note: "新しいトークンに取り直す処理を見る\n発行した直後なら、サーバーの時計のずれを見る"),
             ]
         )
     }()

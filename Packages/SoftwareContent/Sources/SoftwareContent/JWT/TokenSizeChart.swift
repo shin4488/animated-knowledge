@@ -7,29 +7,43 @@ struct TokenSizeChart {
     struct Bar {
         var name: String
         var bytes: Int
-        /// 棒を描く段階
-        var step: Int
     }
 
-    var bars: [Bar]
+    struct Step {
+        var caption: String
+        /// この段階で描く棒
+        var bars: [Bar]
+        /// 棒を描いた後に、図の下に書く意味
+        var note: String
+        var tone = DiagramTone.note
+
+        fileprivate var sceneStep: SceneStep {
+            SceneStep(caption, beats: bars.map { SceneBeat(motion: 1.2, text: "\($0.name) \($0.bytes)バイト") } + [SceneBeat(motion: 0.5, text: note)])
+        }
+    }
+
     var limit: (name: String, bytes: Int)
     /// 横軸の右端
     var end: Int
-    var captions: [String]
+    var steps: [Step]
 
     static let nameHeight: CGFloat = 20
     static let barHeight: CGFloat = 16
     static let spacing: CGFloat = 10
     static let limitHeight: CGFloat = 24
+    static let noteHeight: CGFloat = 40
+
+    /// 注記の上端。その段階までに描いた棒のすぐ下にする
+    func noteY(at step: Int) -> CGFloat {
+        Self.limitHeight + CGFloat(steps[...step].flatMap(\.bars).count) * (Self.nameHeight + Self.barHeight + Self.spacing)
+    }
 
     func scene(id: String) -> KnowledgeScene {
         KnowledgeScene(
             id: id,
-            height: Self.limitHeight + CGFloat(bars.count) * (Self.nameHeight + Self.barHeight + Self.spacing),
-            steps: captions.map { SceneStep($0, motion: 2) },
-            captionPositions: captions.indices.map { step in
-                Self.limitHeight + CGFloat(bars.count { $0.step <= step }) * (Self.nameHeight + Self.barHeight + Self.spacing)
-            }
+            height: noteY(at: steps.count - 1) + Self.noteHeight,
+            steps: steps.map(\.sceneStep),
+            captionPositions: steps.indices.map { noteY(at: $0) + Self.noteHeight }
         ) { moment in
             TokenSizeChartView(chart: self, moment: moment)
         }
@@ -40,13 +54,15 @@ private struct TokenSizeChartView: View {
     let chart: TokenSizeChart
     let moment: SceneMoment
 
+    private var step: TokenSizeChart.Step { chart.steps[moment.step] }
+
     var body: some View {
         GeometryReader { geometry in
             let limitX = geometry.size.width * CGFloat(chart.limit.bytes) / CGFloat(chart.end)
             ZStack(alignment: .topLeading) {
                 Path { path in
                     path.move(to: CGPoint(x: limitX, y: TokenSizeChart.limitHeight - 4))
-                    path.addLine(to: CGPoint(x: limitX, y: geometry.size.height))
+                    path.addLine(to: CGPoint(x: limitX, y: chart.noteY(at: moment.step) - 6))
                 }
                 .stroke(DiagramTone.note.color, style: StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
                 Text("\(chart.limit.name) \(chart.limit.bytes.formatted())バイト")
@@ -54,19 +70,27 @@ private struct TokenSizeChartView: View {
                     .foregroundStyle(DiagramTone.note.color)
                     .frame(width: limitX + 40, height: TokenSizeChart.limitHeight - 4, alignment: .trailing)
                 VStack(alignment: .leading, spacing: TokenSizeChart.spacing) {
-                    ForEach(Array(chart.bars.enumerated()), id: \.offset) { _, bar in
-                        barView(bar, width: geometry.size.width)
+                    ForEach(chart.steps.indices, id: \.self) { step in
+                        ForEach(chart.steps[step].bars.indices, id: \.self) { barView(step: step, index: $0, width: geometry.size.width) }
                     }
                 }
                 .padding(.top, TokenSizeChart.limitHeight)
+                Text(step.note)
+                    .font(.system(size: 11, weight: .medium))
+                    .lineLimit(step.note.lineCount)
+                    .multilineTextAlignment(.center)
+                    .minimumScaleFactor(0.8)
+                    .frame(width: geometry.size.width, height: TokenSizeChart.noteHeight)
+                    .noteBackground(step.tone.color)
+                    .opacity(moment.progress.part(step.sceneStep.beatRanges.last!))
+                    .offset(y: chart.noteY(at: moment.step))
             }
         }
     }
 
-    private func barView(_ bar: TokenSizeChart.Bar, width: CGFloat) -> some View {
-        let peers = chart.bars.filter { $0.step == bar.step }
-        let order = Double(peers.firstIndex { $0.name == bar.name } ?? 0) / Double(peers.count)
-        let progress = moment.progress(of: bar.step).part(order, order + 1 / Double(peers.count))
+    private func barView(step: Int, index: Int, width: CGFloat) -> some View {
+        let bar = chart.steps[step].bars[index]
+        let progress = moment.progress(of: step).part(chart.steps[step].sceneStep.beatRanges[index])
         let tone: DiagramTone = bar.bytes > chart.limit.bytes ? .failure : .request
         return VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 6) {
@@ -74,13 +98,12 @@ private struct TokenSizeChartView: View {
                 Text("\(bar.bytes.formatted())バイト")
                     .font(.system(size: 12, weight: .semibold).monospacedDigit())
                     .foregroundStyle(tone.color)
-                    .opacity(progress.part(0.7, 1))
             }
             .frame(height: TokenSizeChart.nameHeight)
             RoundedRectangle(cornerRadius: 3)
                 .fill(tone.color.opacity(0.75))
-                .frame(width: max(width * CGFloat(bar.bytes) / CGFloat(chart.end) * progress.part(0, 0.8), 0), height: TokenSizeChart.barHeight)
+                .frame(width: width * CGFloat(bar.bytes) / CGFloat(chart.end) * progress, height: TokenSizeChart.barHeight)
         }
-        .opacity(moment.step >= bar.step ? 1 : 0.35)
+        .opacity(progress.part(0, 0.2))
     }
 }

@@ -6,7 +6,7 @@
 
 ログインやカートのように、前の操作を引き継ぐ機能には、利用者を見分ける値がリクエストごとに要ります。Cookieを使うと、この値の保存と送信を、ブラウザに任せられます。
 
-![Cookieがないとだれのカートか分からず、あるとブラウザが「保存するか」と「付けるか」の2つを判断し、条件に合わないと理由を知らせずに外すことを示した図](scene:cookie-judgments)
+![Cookieがないとだれのカートか分からず、あるとブラウザが「保存するか」と「付けるか」の2つを判断して値を送り、条件に合わないと理由を知らせずに外すことを順に示した図](scene:cookie-judgments)
 
 判断の条件は、サーバーが応答の `Set-Cookie` ヘッダーに、属性として書きます。リクエストの `Cookie` ヘッダーで返ってくるのは、名前と値だけです。
 
@@ -29,7 +29,7 @@ Cookie: session=k3v9
 
 付ける範囲は、ホスト（URLのサーバー名）を見る `Domain` と、`Path`、`Secure` で決めます。
 
-![Domainを書かないと同じホストだけ、書くとすべてのサブドメインに付き、Secureを書くとhttpには付かないことを、5つのURLで比べた図](scene:cookie-destination)
+![5つのURLについて、Domainを書かないと同じホストだけ、書くとexample.comとすべてのサブドメインに付き、Secureを書くとhttpには付かないことを、理由とともに示した図](scene:cookie-destination)
 
 `Path=/admin` なら、`/admin` と `/admin/users` に付き、`/administrator` には付きません。書かないと、[受け取ったURLの階層](https://www.rfc-editor.org/rfc/rfc6265.html#section-4.1.2.4)になります。
 
@@ -42,7 +42,7 @@ Cookie: session=k3v9
 
 次に扱う `SameSite` は、「サイト」が同じかどうかで動きが決まります。応答の読み取りを許可する[CORS](topic:cors)で使う「オリジン」より、広い範囲です。
 
-![shop.example.comを基準に、パス、サブドメイン、ポート、ドメイン、スキームが違うURLを並べ、オリジンとサイトがそれぞれ同じかどうかを示した図](scene:cookie-site-origin)
+![オリジンはスキーム、ホスト、ポート、サイトはスキームと登録できるドメインを見ることと、shop.example.comと5つのURLが、オリジンとサイトのそれぞれで同じかどうかを示した図](scene:cookie-site-origin)
 
 登録できるドメインの区切りは、[公開された一覧](https://publicsuffix.org/)で決まります。`github.io` も一覧にあるため、`alice.github.io` と `bob.github.io` は、別のサイトです。
 
@@ -52,13 +52,13 @@ httpとhttpsを別のサイトとして扱うかは、ブラウザによって�
 
 `SameSite` は、別のサイトのページから始まったリクエストに、Cookieを付けるかどうかを決めます。
 
-![別サイトのリンク、別サイトからのPOST、画像やiframe、同じサイトからのリクエストに、None、Lax、Strictのそれぞれが付くかを表で示した図](scene:cookie-same-site)
+![別サイトのリンク、別サイトからのPOST、画面を移らない画像やfetch、同じサイトからの通信に、None、Lax、Strictのそれぞれが付くかを順に示した表](scene:cookie-same-site)
 
-ログイン用のCookieは、`Lax` から始めます。書かないと、Chromeは `Lax` として扱い、保存してから2分間は[別サイトからのPOSTにも付けます](https://developer.mozilla.org/ja/docs/Web/HTTP/Reference/Headers/Set-Cookie#samesitesamesite-value)。FirefoxとSafariは、`Lax` として扱いません。動きをそろえるため、必ず書きます。
+ログイン用のCookieは、`Lax` から始めます。書かないと、Chromeは `Lax` として扱い、保存してから2分間は[別サイトからのPOSTにも付けます](https://developer.mozilla.org/ja/docs/Web/HTTP/Reference/Headers/Set-Cookie#samesitesamesite-value)。FirefoxとSafariは、`Lax` として扱いません。動きをそろえるため、必ず書きます。`fetch` は、同じサイトでもオリジンが違えば、`credentials: "include"` を指定しないとCookieを付けません（[CORS](topic:cors)）。
 
 ### 外部のサイトから戻るとき
 
-![決済サイトからPOSTで戻るとLaxのCookieが付かず、303で移動させるとGETになって付くことを順に示した図](scene:cookie-return)
+![決済サイトからPOSTで戻るとLaxのCookieが付かず、303で注文のページへ移動させるとGETになって付くことを順に示した図](scene:cookie-return)
 
 支払いの結果は、戻ってきたリクエストを信用せず、決済サイトのAPIで確かめます。
 
@@ -68,9 +68,9 @@ httpとhttpsを別のサイトとして扱うかは、ブラウザによって�
 
 ## 保存されない条件
 
-条件に合わない `Set-Cookie` は、エラーにならずに捨てられます。図は、Chrome 159で確かめた結果です。
+図は、Chrome 159で確かめた結果です。
 
-![SameSite=NoneでSecureがないもの、隣のサブドメインやcomを指定したもの、大きすぎるもの、httpで返したSecureのCookieが断られることを示した図](scene:cookie-rejection)
+![SameSite=NoneでSecureがないもの、隣のホストやcomを指定したもの、4096バイトを超えるもの、httpで返したSecureのCookieが捨てられることを、保存されるものと比べた図](scene:cookie-rejection)
 
 1つのサイトの個数にも、上限があります。200個を順に保存すると、先に保存した31個が消えました。
 
@@ -87,7 +87,7 @@ httpとhttpsを別のサイトとして扱うかは、ブラウザによって�
 
 サブドメインからの書き換えは、名前の先頭（プレフィックス）で防ぎます。
 
-![乗っ取られたサブドメインが同じ名前のCookieを作ると両方が届いて区別できず、名前を__Host-で始めると作れなくなることを示した図](scene:cookie-prefix)
+![乗っ取られたサブドメインが同じ名前のCookieを作ると両方が届いて区別できず、名前を__Host-で始めると、Domainを付けたCookieをブラウザが断ることを示した図](scene:cookie-prefix)
 
 | 名前の先頭 | 保存される条件 |
 | --- | --- |
@@ -98,11 +98,13 @@ httpとhttpsを別のサイトとして扱うかは、ブラウザによって�
 
 `Max-Age` も `Expires` も書かないと、ブラウザを閉じたときに消えます。ただし、[前回のタブを復元する設定](https://developer.mozilla.org/ja/docs/Web/HTTP/Reference/Headers/Set-Cookie#expiresdate)では残ります。Chromeでは、[400日](https://developer.chrome.com/blog/cookie-max-age-expires)より長い期限を書いても、400日になります。
 
-![サーバー側のセッションだけを延ばすと30分でCookieが消え、延ばすたびにSet-Cookieを返すと切れないことを、帯の長さで比べた図](scene:cookie-expiry)
+図の「サーバー」は、サーバー側のセッションの期限です。
+
+![サーバー側の期限だけを操作のたびに延ばすと、サーバーに記録が残っていても、30分でCookieが消えてログインが切れ、延ばすたびにSet-Cookieを返すと切れないことを、帯の長さで比べた図](scene:cookie-expiry)
 
 ### 消す指示をそろえる
 
-![Max-Age=0の指示は、DomainかPathが発行したときと違うと元のCookieが残り、名前・Domain・Pathの3つがそろうと消えることを示した図](scene:cookie-deletion)
+![保存されているCookieとMax-Age=0の消す指示を比べ、DomainかPathが違うと元のCookieが残り、名前・Domain・Pathの3つが同じだと消えることを示した図](scene:cookie-deletion)
 
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
@@ -114,9 +116,9 @@ httpとhttpsを別のサイトとして扱うかは、ブラウザによって�
 
 アドレスバーのサイトとは別の、埋め込まれたサイトのCookieを、第三者（サードパーティー）のCookieと呼びます。
 
-![2つのサイトに埋め込んだ地図のCookieを、Chromeは共有し、Safariは送らず、FirefoxとPartitionedはサイトごとに分けることを比べた図](scene:cookie-third-party)
+![2つのサイトに埋め込んだ地図のCookieを、Chromeは共有し、Safariは保存も送信もせず、FirefoxとPartitionedは開いているサイトごとに分けることを比べた図](scene:cookie-third-party)
 
-2026年12月に、公式の文書で確かめた初期設定です。
+2026年12月に、公式の文書で確かめた初期設定です。図と表は、`SameSite=None; Secure` を付けて発行したCookieの場合です。
 
 | ブラウザ | 第三者のCookie |
 | --- | --- |
@@ -146,7 +148,7 @@ Chromeも廃止を予定していましたが、2025年4月に、[今の方式�
 
 どこまで届いたかを順に確かめると、調べる場所を絞れます。
 
-![応答にSet-Cookieがあるか、保存されているか、次のリクエストに付くか、サーバーが受け付けるかを順に確かめ、止まった場所で原因を絞ることを示した図](scene:cookie-troubleshooting)
+![応答にSet-Cookieがあるか、保存されているか、次のリクエストに付いているか、サーバーが受け付けるかを順に確かめ、いいえになった場所ごとに調べるものを示した図](scene:cookie-troubleshooting)
 
 > Chromeの開発者ツールでは、次の順に見ます。
 >

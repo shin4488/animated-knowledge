@@ -8,38 +8,59 @@ struct KeySizeDiagram {
         var name: String
         var publicKeyBytes: Int
         var signatureBytes: Int
-        /// この方式を描き始める段階
-        var step: Int
     }
 
-    var rows: [Row]
-    var captions: [String]
+    /// 1つの段階で描く方式のまとまり
+    struct Group {
+        var title: String
+        var rows: [Row]
+        /// 棒の長さから分かること。棒が短ければ右の空きに、長ければ下に置く
+        var note: String
+        var tone: DiagramTone
+        var isNoteBelow = false
+        var caption: String
+
+        var rowsHeight: CGFloat { CGFloat(rows.count) * KeySizeDiagram.rowHeight }
+        var height: CGFloat {
+            KeySizeDiagram.titleHeight + rowsHeight + (isNoteBelow ? KeySizeDiagram.noteHeight + 4 : 0)
+        }
+
+        fileprivate var sceneStep: SceneStep {
+            SceneStep(caption, beats: [
+                SceneBeat(
+                    motion: 1.8, text: title + rows.map(\.name).joined(),
+                    spokenText: "\(title)：" + rows.map { "\($0.name)は、公開鍵\($0.publicKeyBytes)バイト、署名\($0.signatureBytes)バイト" }.joined(separator: "、")
+                ),
+                SceneBeat(motion: 0.5, text: note),
+            ])
+        }
+    }
+
+    var groups: [Group]
 
     static let legendHeight: CGFloat = 24
-    static let rowHeight: CGFloat = 38
+    static let titleHeight: CGFloat = 20
+    static let rowHeight: CGFloat = 34
+    static let noteHeight: CGFloat = 40
+    static let spacing: CGFloat = 8
 
     func scene(id: String) -> KnowledgeScene {
-        KnowledgeScene(
-            id: id,
-            height: Self.legendHeight + CGFloat(rows.count) * Self.rowHeight,
-            steps: captions.map { SceneStep($0, motion: 1.8) },
-            captionPositions: captions.indices.map { step in
-                Self.legendHeight + CGFloat(rows.count { $0.step <= step }) * Self.rowHeight
-            }
-        ) { moment in
-            KeySizeDiagramView(diagram: self, moment: moment)
+        let bottoms = groups.indices.map { index in
+            Self.legendHeight + groups[...index].reduce(-Self.spacing) { $0 + $1.height + Self.spacing }
+        }
+        return KnowledgeScene(id: id, height: bottoms.last ?? 0, steps: groups.map(\.sceneStep), captionPositions: bottoms) { moment in
+            KeySizeDiagramView(groups: groups, moment: moment)
         }
     }
 }
 
 private struct KeySizeDiagramView: View {
-    let diagram: KeySizeDiagram
+    let groups: [KeySizeDiagram.Group]
     let moment: SceneMoment
     private let nameWidth: CGFloat = 78
     private let valueWidth: CGFloat = 44
 
     var body: some View {
-        let largest = diagram.rows.map { max($0.publicKeyBytes, $0.signatureBytes) }.max() ?? 1
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 14) {
                 legend("公開鍵", tone: .request)
@@ -49,21 +70,56 @@ private struct KeySizeDiagramView: View {
             }
             .font(.system(size: 11.5, weight: .medium))
             .frame(height: KeySizeDiagram.legendHeight, alignment: .top)
-            ForEach(diagram.rows.indices, id: \.self) { index in
-                let row = diagram.rows[index]
-                HStack(spacing: 0) {
-                    Text(row.name)
-                        .font(.system(size: 12, weight: .semibold))
-                        .frame(width: nameWidth, alignment: .leading)
-                    VStack(alignment: .leading, spacing: 3) {
-                        bar(row.publicKeyBytes, of: largest, tone: .request, progress: moment.progress(of: row.step))
-                        bar(row.signatureBytes, of: largest, tone: .response, progress: moment.progress(of: row.step))
-                    }
+            VStack(alignment: .leading, spacing: KeySizeDiagram.spacing) {
+                ForEach(groups.indices, id: \.self) { index in
+                    groupView(groups[index], progress: moment.progress(of: index))
+                        .opacity(index <= moment.step ? 1 : 0.25)
                 }
-                .frame(height: KeySizeDiagram.rowHeight)
-                .opacity(row.step <= moment.step ? 1 : 0.25)
             }
         }
+    }
+
+    private func groupView(_ group: KeySizeDiagram.Group, progress: Double) -> some View {
+        let ranges = group.sceneStep.beatRanges
+        let bars = progress.part(ranges[0]), note = progress.part(ranges[1])
+        return VStack(alignment: .leading, spacing: 0) {
+            Text(group.title)
+                .font(.system(size: 11.5, weight: .semibold))
+                .foregroundStyle(.secondary)
+                .frame(height: KeySizeDiagram.titleHeight)
+            VStack(spacing: 0) {
+                ForEach(group.rows, id: \.name) { rowView($0, progress: bars) }
+            }
+            .overlay(alignment: .trailing) {
+                if !group.isNoteBelow { noteView(group).frame(width: 168).opacity(note) }
+            }
+            if group.isNoteBelow { noteView(group).padding(.top, 4).opacity(note) }
+        }
+    }
+
+    private func noteView(_ group: KeySizeDiagram.Group) -> some View {
+        Text(group.note)
+            .font(.system(size: 11, weight: .medium))
+            .multilineTextAlignment(.center)
+            .lineLimit(group.note.lineCount)
+            .minimumScaleFactor(0.8)
+            .padding(.horizontal, 4)
+            .frame(maxWidth: .infinity)
+            .frame(height: KeySizeDiagram.noteHeight)
+            .noteBackground(group.tone.color)
+    }
+
+    private func rowView(_ row: KeySizeDiagram.Row, progress: Double) -> some View {
+        HStack(spacing: 0) {
+            Text(row.name)
+                .font(.system(size: 12, weight: .semibold))
+                .frame(width: nameWidth, alignment: .leading)
+            VStack(alignment: .leading, spacing: 2) {
+                bar(row.publicKeyBytes, tone: .request, progress: progress)
+                bar(row.signatureBytes, tone: .response, progress: progress)
+            }
+        }
+        .frame(height: KeySizeDiagram.rowHeight)
     }
 
     private func legend(_ text: String, tone: DiagramTone) -> some View {
@@ -73,8 +129,9 @@ private struct KeySizeDiagramView: View {
         }
     }
 
-    private func bar(_ bytes: Int, of largest: Int, tone: DiagramTone, progress: Double) -> some View {
-        GeometryReader { geometry in
+    private func bar(_ bytes: Int, tone: DiagramTone, progress: Double) -> some View {
+        let largest = groups.flatMap(\.rows).map { max($0.publicKeyBytes, $0.signatureBytes) }.max() ?? 1
+        return GeometryReader { geometry in
             let length = (geometry.size.width - valueWidth) * Double(bytes) / Double(largest) * progress.part(0, 0.8)
             HStack(spacing: 5) {
                 RoundedRectangle(cornerRadius: 2)
