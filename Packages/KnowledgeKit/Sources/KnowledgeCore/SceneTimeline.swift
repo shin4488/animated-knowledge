@@ -96,7 +96,7 @@ public struct SceneTimeline: Sendable, Equatable {
         }
         self.starts = starts
         // 終わった後も図は表示し続けるため、最後の動きが終わったら待たずに終える
-        duration = elapsed - steps.last!.rest
+        duration = starts.last! + Self.lead + steps.last!.motion
     }
 
     public func start(of step: Int) -> TimeInterval { starts[step] }
