@@ -67,10 +67,9 @@ struct CodeStateDiagram {
     func scene(id: String) -> KnowledgeScene {
         let sceneSteps = steps.indices.map { index in
             let step = steps[index]
-            return SceneStep(
-                step.caption, opening: [step.title ?? ""] + (step.code ?? []) + (index == 0 ? lanes.map(\.name) : []),
-                beats: step.frames.indices.map { beat(step: index, frame: $0) }
-            )
+            var opening = [step.title ?? ""] + (step.code ?? [])
+            if index == 0 { opening += lanes.map(\.name) }
+            return SceneStep(step.caption, opening: opening, beats: step.frames.indices.map { beat(step: index, frame: $0) })
         }
         return KnowledgeScene(
             id: id,

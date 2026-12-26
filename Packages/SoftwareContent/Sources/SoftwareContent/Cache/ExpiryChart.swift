@@ -35,7 +35,7 @@ struct ExpiryChart {
     func scene(id: String) -> KnowledgeScene {
         let sceneSteps = steps.indices.map { index in
             SceneStep(
-                steps[index].caption, opening: (index == 0 ? [heading] : []) + [series[index].title],
+                steps[index].caption, opening: [index == 0 ? heading : "", series[index].title],
                 beats: [SceneBeat(motion: 5, text: ""), SceneBeat(motion: 0.5, text: steps[index].note)]
             )
         }
