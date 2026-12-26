@@ -156,9 +156,10 @@ public final class ArticlePlayback {
         autoplayIfIdle()
     }
 
-    public func advance(_ player: ScenePlayer, by interval: TimeInterval) {
+    /// `speed` は、標準の速さを 1 としたときの再生の速さ
+    public func advance(_ player: ScenePlayer, by interval: TimeInterval, speed: Double = 1) {
         let wasPlaying = player.isPlaying
-        player.advance(by: interval)
+        player.advance(by: interval * speed)
         if wasPlaying {
             playedTimes[player.id, default: 0] += interval
             if playedTimes[player.id, default: 0] >= 2 || player.isFinished, startedIDs.insert(player.id).inserted {

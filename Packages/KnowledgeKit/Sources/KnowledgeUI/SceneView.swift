@@ -7,6 +7,7 @@ struct SceneView: View {
     let description: String
     let player: ScenePlayer
     let playback: ArticlePlayback
+    @AppStorage(PlaybackSpeed.key) private var speed = PlaybackSpeed.standard
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -52,6 +53,7 @@ struct SceneView: View {
                 .textSelection(.disabled)
                 .accessibilityLabel("\(player.timeline.steps.count)段階のうち\(player.moment.step + 1)")
                 .padding(.leading, 6)
+            PlaybackSpeedMenu()
         }
         // ボタンの幅を固定しているため、記号が隣と重ならない大きさまで拡大する
         .dynamicTypeSize(...DynamicTypeSize.accessibility2)
@@ -80,7 +82,7 @@ struct SceneView: View {
         TimelineView(.animation(paused: !player.isPlaying)) { context in
             Color.clear.onChange(of: context.date) { old, new in
                 // 一時停止やアプリの切り替えの間に過ぎた時間は、再生に含めない
-                playback.advance(player, by: min(new.timeIntervalSince(old), 0.1))
+                playback.advance(player, by: min(new.timeIntervalSince(old), 0.1), speed: speed)
             }
         }
         .accessibilityHidden(true)
@@ -97,10 +99,11 @@ private struct StepScrubber: View {
     var body: some View {
         GeometryReader { geometry in
             HStack(spacing: spacing) {
-                ForEach(Array(timeline.steps.enumerated()), id: \.offset) { index, step in
+                ForEach(timeline.steps.indices, id: \.self) { index in
+                    let duration = timeline.duration(of: index)
                     let width = max(0, geometry.size.width - spacing * CGFloat(timeline.steps.count - 1))
-                        * step.duration / timeline.duration
-                    let progress = min(max((time - timeline.start(of: index)) / step.duration, 0), 1)
+                        * duration / timeline.duration
+                    let progress = min(max((time - timeline.start(of: index)) / duration, 0), 1)
                     Capsule()
                         .fill(Color.primary.opacity(0.15))
                         .overlay(alignment: .leading) {
