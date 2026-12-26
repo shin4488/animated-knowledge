@@ -11,44 +11,50 @@ enum DockerScenes {
         publish.scene(id: "docker-publish"),
         localhost.scene(id: "docker-localhost"),
         volume.scene(id: "docker-volume"),
-        stop.scene(id: "docker-stop"),
+        stop,
         memory.scene(id: "docker-memory"),
     ]
 
     private static let why = RegionDiagram(
         regions: [
-            .init(title: "自分のPC", x: 0, width: 0.44, y: 0, height: 118),
-            .init(title: "サーバー", x: 0.56, width: 0.44, y: 0, height: 118, tones: [0: .failure, 2: .response]),
-            .init(title: "イメージ", x: 0.02, width: 0.4, y: 24, height: 88, steps: 1 ... 2, tones: [1: .request]),
-            .init(title: "同じイメージ", x: 0.58, width: 0.4, y: 24, height: 88, steps: 2 ... 2),
+            .init(title: "自分のPC", x: 0, width: 0.44, y: 30, height: 126),
+            .init(title: "サーバー", x: 0.56, width: 0.44, y: 30, height: 126),
+            .init(title: "イメージ", x: 0.02, width: 0.4, y: 52, height: 98, steps: 1 ... 2, tones: [1: .request, 2: .request]),
+            .init(title: "同じイメージ", x: 0.58, width: 0.4, y: 52, height: 98, steps: 2 ... 2, tones: [2: .response]),
         ],
         blocks: BlockDiagram(
             blocks: [
-                .init(id: "code1", text: "アプリ", x: 0.04, width: 0.36, y: 48),
-                .init(id: "node1", text: "Node.js 24", x: 0.04, width: 0.36, y: 80),
-                .init(id: "code2", text: "", x: 0.6, width: 0.36, y: 48),
-                .init(id: "node2", text: "Node.js 22", x: 0.6, width: 0.36, y: 80),
-                .init(id: "result", text: "", x: 0, width: 1, y: 124, style: .label),
+                .init(id: "title", text: "", x: 0, width: 1, y: 0, style: .label),
+                .init(id: "state1", text: "", x: 0.04, width: 0.36, y: 50, style: .label),
+                .init(id: "code1", text: "アプリのコード", x: 0.04, width: 0.36, y: 76),
+                .init(id: "node1", text: "実行環境\nNode.js 24", x: 0.04, width: 0.36, y: 106, lines: 2),
+                .init(id: "state2", text: "", x: 0.6, width: 0.36, y: 50, style: .label),
+                .init(id: "code2", text: "", x: 0.6, width: 0.36, y: 76),
+                .init(id: "node2", text: "", x: 0.6, width: 0.36, y: 106, lines: 2),
+                // イメージの枠どうしを矢印で結ぶ
+                .init(id: "image1", text: "", x: 0.02, width: 0.4, y: 88),
+                .init(id: "image2", text: "", x: 0.58, width: 0.4, y: 88),
+                .init(id: "result", text: "", x: 0, width: 1, y: 164, style: .note, lines: 2),
             ],
             steps: [
-                .init(caption: "コードだけをサーバーに渡します。サーバーのNode.jsが古いと、PCでは動いた関数がなく、エラーになります。", events: [
-                    .link(from: "code1", to: "code2", .request),
-                    .text("code2", "アプリ"),
-                    .mark(["node2"], .failure),
-                    .text("result", "RegExp.escape is not a function"),
-                    .mark(["result"], .failure),
-                ]),
-                .init(caption: "コンテナを使うときは、アプリと、動かすのに必要なものを、イメージという1つのまとまりにします。", events: [
-                    .text("node2", ""),
-                    .mark(["code1", "node1"], .request),
+                .init(caption: "コードが同じでも、動かないことがあります。", events: [
+                    .text("title", "コードだけを渡す場合"), .text("node2", "実行環境\nNode.js 22"),
+                    .together([.mark(["code1", "node1"], .response), .text("state1", "動く", .response)]),
+                    .together([.link(from: "code1", to: "code2", .request, label: "渡す"), .text("code2", "アプリのコード", .request)]),
+                    .together([.mark(["node2"], .failure), .text("state2", "エラー", .failure)]),
+                    .text("result", "サーバーのNode.jsが古く、使った関数がない\nRegExp.escape is not a function", .failure),
                 ], startsNewPage: true),
-                .init(caption: "サーバーは、同じイメージからアプリを動かします。Node.jsのバージョンもPCと同じになり、サーバーに入れておく必要もありません。", events: [
-                    .link(from: "code1", to: "code2", .request),
-                    .text("code2", "アプリ"),
-                    .text("node2", "Node.js 24"),
-                    .mark(["code2", "node2"], .response),
-                    .text("result", "PCと同じ動作になる"),
-                    .mark(["result"], .response),
+                .init(caption: "動かすのに必要なものを、まとめて用意します。", events: [
+                    .text("title", "イメージで渡す場合"),
+                    .mark(["code1", "node1"], .request),
+                    .text("result", "コードと実行環境を、1つのイメージにまとめる", .request),
+                ], startsNewPage: true),
+                .init(caption: "渡した先でも、同じ環境で動きます。", events: [
+                    .together([
+                        .link(from: "image1", to: "image2", .request, label: "渡す"),
+                        .text("code2", "アプリのコード", .response), .text("node2", "実行環境\nNode.js 24", .response),
+                    ]),
+                    .text("result", "PCと同じように動く\n（サーバーに、Node.jsを入れなくてよい）", .response),
                 ]),
             ]
         )
@@ -56,41 +62,50 @@ enum DockerScenes {
 
     private static let image = RegionDiagram(
         regions: [
-            .init(title: "イメージ（変更できない）", x: 0.2, width: 0.6, y: 114, height: 116),
-            .init(title: "コンテナ1", x: 0, width: 0.47, y: 0, height: 84, steps: 1 ... 2),
-            .init(title: "コンテナ2", x: 0.53, width: 0.47, y: 0, height: 84, steps: 2 ... 2),
+            .init(title: "イメージ（起動の元）", x: 0, width: 0.56, y: 0, height: 116),
+            .init(title: "コンテナ1", x: 0, width: 0.47, y: 160, height: 146, steps: 1 ... 2),
+            .init(title: "コンテナ2", x: 0.53, width: 0.47, y: 160, height: 146, steps: 2 ... 2),
         ],
         blocks: BlockDiagram(
             blocks: [
-                .init(id: "app", text: "アプリ", x: 0.23, width: 0.54, y: 138),
-                .init(id: "node", text: "Node.js", x: 0.23, width: 0.54, y: 167),
-                .init(id: "os", text: "OSのファイル", x: 0.23, width: 0.54, y: 196),
-                .init(id: "from1", text: "", x: 0.22, width: 0.03, y: 114),
-                .init(id: "to1", text: "", x: 0.22, width: 0.03, y: 58),
-                .init(id: "from2", text: "", x: 0.75, width: 0.03, y: 114),
-                .init(id: "to2", text: "", x: 0.75, width: 0.03, y: 58),
-                .init(id: "process1", text: "", x: 0.03, width: 0.41, y: 22),
-                .init(id: "layer1", text: "", x: 0.03, width: 0.41, y: 52),
-                .init(id: "process2", text: "", x: 0.56, width: 0.41, y: 22),
-                .init(id: "layer2", text: "", x: 0.56, width: 0.41, y: 52),
-            ],
+                .init(id: "app", text: "", x: 0.03, width: 0.5, y: 24),
+                .init(id: "node", text: "", x: 0.03, width: 0.5, y: 53),
+                .init(id: "os", text: "", x: 0.03, width: 0.5, y: 82),
+                .init(id: "imageNote", text: "", x: 0.6, width: 0.4, y: 37, style: .note, lines: 3),
+                .init(id: "from1", text: "", x: 0.1, width: 0.27, y: 90),
+                .init(id: "to1", text: "", x: 0.1, width: 0.27, y: 160),
+                // 矢印の先が「コンテナ2」の文字に重ならないよう、右へ広げる
+                .init(id: "from2", text: "", x: 0.3, width: 0.24, y: 90),
+                .init(id: "to2", text: "", x: 0.53, width: 0.6, y: 160),
+                .init(id: "result", text: "", x: 0, width: 1, y: 314, style: .note, lines: 2),
+            ] + ["1", "2"].flatMap { index -> [BlockDiagram.Block] in
+                let x = index == "1" ? 0.03 : 0.56
+                return [
+                    .init(id: "process\(index)", text: "", x: x, width: 0.41, y: 184),
+                    .init(id: "layer\(index)", text: "", x: x, width: 0.41, y: 244),
+                    .init(id: "shared\(index)", text: "", x: x, width: 0.41, y: 273),
+                ]
+            },
             steps: [
-                .init(caption: "イメージは、読み取り専用の層を重ねたものです。OSのファイル、Node.js、アプリの順に積み重なっています。", events: [
-                    .mark(["os"], .request), .mark(["node"], .request), .mark(["app"], .request),
+                .init(caption: "イメージは、必要なファイルのまとまりです。", events: [
+                    .text("os", "OSのファイル", .request), .text("node", "Node.js", .request), .text("app", "アプリ", .request),
+                    .text("imageNote", "3つの層を\n下から重ねたもの\n後から変更できない"),
                 ]),
-                .init(caption: "起動すると、イメージの上に、そのコンテナだけの書き込み層が1枚足されます。アプリが書いたファイルは、ここに入ります。", events: [
-                    .link(from: "from1", to: "to1", .request),
-                    .text("process1", "node server.js"),
-                    .mark(["process1"], .response),
-                    .text("layer1", "書き込み層：空"),
-                    .text("layer1", "書き込み層：log.txt"),
-                    .mark(["layer1"], .note),
+                .init(caption: "書き込めるのは、コンテナごとの層だけです。", events: [
+                    .together([
+                        .link(from: "from1", to: "to1", .request, label: "起動"),
+                        .text("process1", "動いているアプリ", .response), .text("shared1", "イメージの層"),
+                    ]),
+                    .text("layer1", "書き込み層：空", .note),
+                    .together([.link(from: "process1", to: "layer1", .note, label: "log.txtを書く"), .text("layer1", "書き込み層：log.txt", .note)]),
                 ]),
-                .init(caption: "同じイメージから、いくつでも起動できます。コンテナ1が書いたファイルは、イメージにも、コンテナ2にもありません。", events: [
-                    .link(from: "from2", to: "to2", .request),
-                    .text("process2", "node server.js"),
-                    .mark(["process2"], .response),
-                    .text("layer2", "書き込み層：空"),
+                .init(caption: "同じイメージから、いくつでも起動できます。", events: [
+                    .together([
+                        .link(from: "from2", to: "to2", .request, label: "起動"),
+                        .text("process2", "動いているアプリ", .response), .text("shared2", "イメージの層"),
+                    ]),
+                    .text("layer2", "書き込み層：空", .note),
+                    .text("result", "コンテナ1が書いたlog.txtは\nイメージにも、コンテナ2にもない"),
                 ]),
             ]
         )
@@ -98,130 +113,147 @@ enum DockerScenes {
 
     private static let process = RegionDiagram(
         regions: [
-            .init(title: "ホスト（Linux）", x: 0, width: 1, y: 0, height: 206),
-            .init(title: "コンテナ1", x: 0.03, width: 0.455, y: 24, height: 116, tones: [2: .waiting]),
-            .init(title: "コンテナ2", x: 0.515, width: 0.455, y: 24, height: 116),
+            .init(title: "ホスト（コンテナを動かすLinuxのマシン）", x: 0, width: 1, y: 0, height: 222),
+            .init(title: "コンテナ1", x: 0.03, width: 0.455, y: 26, height: 86, tones: [2: .failure]),
+            .init(title: "コンテナ2", x: 0.515, width: 0.455, y: 26, height: 86, tones: [2: .response]),
         ],
         blocks: BlockDiagram(
-            blocks: [
-                .init(id: "p1", text: "node server.js", x: 0.06, width: 0.395, y: 48),
-                .init(id: "in1", text: "", x: 0.04, width: 0.435, y: 78, style: .label),
-                .init(id: "out1", text: "", x: 0.04, width: 0.435, y: 104, style: .label),
-                .init(id: "p2", text: "postgres", x: 0.545, width: 0.395, y: 48),
-                .init(id: "in2", text: "", x: 0.525, width: 0.435, y: 78, style: .label),
-                .init(id: "out2", text: "", x: 0.525, width: 0.435, y: 104, style: .label),
-                .init(id: "kernel", text: "カーネル（共有する）", x: 0.03, width: 0.94, y: 168),
-                .init(id: "k1", text: "", x: 0.03, width: 0.455, y: 168),
-                .init(id: "k2", text: "", x: 0.515, width: 0.455, y: 168),
-                .init(id: "c1", text: "", x: 0.03, width: 0.455, y: 114),
-                .init(id: "c2", text: "", x: 0.515, width: 0.455, y: 114),
+            blocks: ["1", "2"].flatMap { index -> [BlockDiagram.Block] in
+                let x = index == "1" ? 0.03 : 0.515
+                return [
+                    .init(id: "p\(index)", text: index == "1" ? "node server.js" : "postgres", x: x + 0.03, width: 0.395, y: 50),
+                    .init(id: "in\(index)", text: "", x: x + 0.01, width: 0.435, y: 80, style: .label),
+                    .init(id: "from\(index)", text: "", x: x + 0.04, width: 0.02, y: 86),
+                    .init(id: "to\(index)", text: "", x: x + 0.04, width: 0.02, y: 186),
+                    .init(id: "out\(index)", text: "", x: x + 0.08, width: 0.375, y: 128, style: .label, lines: 2),
+                ]
+            } + [
+                .init(id: "kernel", text: "カーネル（OSの中核）", x: 0.03, width: 0.94, y: 186),
+                .init(id: "result", text: "", x: 0, width: 1, y: 230, style: .note, lines: 2),
             ],
             steps: [
-                .init(caption: "コンテナで動くのは、ホスト（動かす側のマシン）のプロセスです。OSごと動かす仮想マシンと違い、カーネル（OSの中核）を共有します。", events: [
-                    .mark(["p1", "p2"], .response),
-                    .link(from: "c1", to: "k1", .request),
-                    .link(from: "c2", to: "k2", .request),
-                    .mark(["kernel"], .request),
+                .init(caption: "コンテナは、ホストの中で動くプロセスです。", events: [
+                    .together([.mark(["p1", "p2"], .response), .text("in1", "ホストのプロセス", .response), .text("in2", "ホストのプロセス", .response)]),
+                    .together([
+                        .link(from: "from1", to: "to1", .request), .link(from: "from2", to: "to2", .request),
+                        .text("kernel", "1つのカーネル（OSの中核）を、一緒に使う", .request),
+                    ]),
+                    .text("result", "OSごと動かす仮想マシンと違い\nホストのカーネルをそのまま使う", .request),
                 ]),
-                .init(caption: "ただし、見える範囲が分けられています。プロセスの番号（PID）は、ホストでは10032でも、中から見ると1です。ファイルとネットワークも別です。", events: [
-                    .text("out1", "ホストでは PID 10032"),
-                    .text("in1", "中では PID 1"),
-                    .mark(["in1"], .note),
-                    .text("out2", "ホストでは PID 9955"),
-                    .text("in2", "中では PID 1"),
-                    .mark(["in2"], .note),
+                .init(caption: "ただし、見える範囲は分けられています。", events: [
+                    .text("out1", "ホストから見ると\nPID 10032"),
+                    .text("in1", "中から見ると PID 1", .note),
+                    .text("out2", "ホストから見ると\nPID 9955"),
+                    .text("in2", "中から見ると PID 1", .note),
+                    .text("result", "PID（プロセスの番号）も、ファイルも\nネットワークも、コンテナごとに別", .note),
                 ]),
-                .init(caption: "PID 1のプロセスが終わると、コンテナも止まります。コンテナが動いている時間は、このプロセスが動いている時間と同じです。", events: [
-                    .text("in1", "PID 1 が終了"),
-                    .mark(["p1", "in1"], .failure),
-                    .text("out1", "コンテナも停止"),
+                .init(caption: "コンテナは、PID 1と一緒に止まります。", events: [
+                    .together([.mark(["p1"], .failure), .text("in1", "PID 1 が終了", .failure)]),
+                    .text("out1", "→ コンテナ1も\n止まる", .failure),
+                    .together([.mark(["p2"], .response), .text("in2", "動き続ける", .response)]),
+                    .text("result", "PID 1が動いている間だけ\nコンテナも動く", .note),
                 ]),
             ]
         )
     )
 
     private static let cache: BlockDiagram = {
-        func row(_ index: Int) -> CGFloat { 28 + CGFloat(index) * 32 }
-        func run(_ index: Int, _ status: String, _ tone: DiagramTone) -> [BlockDiagram.Event] {
-            [.text("status\(index)", status), .mark(["line\(index)", "status\(index)"], tone)]
+        let width = 0.56
+        func run(_ index: Int, _ status: String, _ tone: DiagramTone) -> BlockDiagram.Event {
+            .together([.mark(["line\(index)"], tone), .text("status\(index)", status, tone)])
         }
-        let ordered: [BlockDiagram.Event] = [
-            .text("line1", "COPY package*.json ./"), .text("line2", "RUN npm ci"), .text("line3", "COPY . ."),
+        func title(_ order: String, _ build: String) -> BlockDiagram.Event { .text("title", "\(order)\n\(build)") }
+        let lines = [
+            "FROM node:24-slim\n元にするイメージ", "COPY package*.json ./\nパッケージの一覧だけ", "RUN npm ci\nパッケージを入れる", "COPY . .\nコードを全部コピー",
         ]
+        let codeFirst: [BlockDiagram.Event] = [.text("line0", lines[0]), .text("line1", lines[3]), .text("line2", lines[2])]
+        let listFirst = lines.indices.map { BlockDiagram.Event.text("line\($0)", lines[$0]) }
         return BlockDiagram(
             blocks: [
-                .init(id: "title", text: "1回目のビルド", x: 0, width: 1, y: 0, style: .label),
-                .init(id: "line0", text: "FROM node:24-slim", x: 0, width: 0.66, y: row(0)),
-                .init(id: "line1", text: "COPY . .", x: 0, width: 0.66, y: row(1)),
-                .init(id: "line2", text: "RUN npm ci", x: 0, width: 0.66, y: row(2)),
-                .init(id: "line3", text: "", x: 0, width: 0.66, y: row(3)),
-            ] + (0 ..< 4).map {
-                .init(id: "status\($0)", text: "", x: 0.68, width: 0.32, y: row($0), style: .label)
+                .init(id: "title", text: "", x: 0, width: 1, y: 0, style: .label, lines: 2),
+                .init(id: "resultA", text: "", x: 0, width: 1, y: 188, style: .note),
+                .init(id: "resultB", text: "", x: 0, width: 1, y: 234, style: .note),
+            ] + lines.indices.flatMap { index -> [BlockDiagram.Block] in
+                let y = 48 + CGFloat(index) * 46
+                return [
+                    .init(id: "line\(index)", text: "", x: 0, width: width, y: y, lines: 2),
+                    .init(id: "status\(index)", text: "", x: width + 0.01, width: 0.43, y: y, style: .label, lines: 2),
+                ]
             },
             steps: [
-                .init(caption: "命令は上から順に実行され、結果が層として残ります。この例は、全体をコピーしてから、npm ciでパッケージを入れます。", events:
-                    run(0, "実行", .request) + run(1, "実行", .request) + run(2, "実行", .request)),
-                .init(caption: "コードを1行直して、もう一度ビルドします。COPYの対象が変わったので、その下もすべてやり直しになり、パッケージを入れ直します。", events:
-                    [.text("title", "コードを1行直した後")]
-                        + run(0, "キャッシュ", .response) + run(1, "変わった", .failure) + run(2, "やり直し", .failure)),
-                .init(caption: "順序を変えます。先に、パッケージの一覧だけをコピーして入れます。よく変わるコードは、最後にコピーします。", events:
-                    [.text("title", "順序を変えて、1回目のビルド")] + ordered + run(0, "実行", .request)
-                        + run(1, "実行", .request) + run(2, "実行", .request) + run(3, "実行", .request),
-                    startsNewPage: true),
-                .init(caption: "同じようにコードを直しても、一覧は変わらないため、npm ciまではキャッシュを使います。最後のコピーだけで終わります。", events:
-                    [.text("title", "コードを1行直した後")]
-                        + run(0, "キャッシュ", .response) + run(1, "キャッシュ", .response)
-                        + run(2, "キャッシュ", .response) + run(3, "実行", .request)),
+                .init(caption: "上から順に実行し、結果を1行ごとに残します。", events: [
+                    title("先にコードをコピーするDockerfile（作る手順）", "1回目のビルド（イメージを作る）")] + codeFirst + [
+                    run(0, "実行して\n結果を残す", .request), run(1, "実行して\n結果を残す", .request), run(2, "実行して\n結果を残す", .request),
+                ], startsNewPage: true),
+                .init(caption: "変わった行から下は、全部やり直しです。", events: [
+                    title("先にコードをコピーするDockerfile（作る手順）", "コードを1行直して、もう一度ビルド")] + codeFirst + [
+                    run(0, "前回の結果を使う\n（キャッシュ）", .response),
+                    run(1, "コードが変わった\n→ やり直し", .failure),
+                    run(2, "上が変わったので\nここもやり直し", .failure),
+                    .text("resultA", "直すたびに、パッケージを全部入れ直す", .failure),
+                ], startsNewPage: true),
+                .init(caption: "よく変わるコードを、最後にコピーします。", events: [
+                    title("コードを最後にコピーするDockerfile（作る手順）", "1回目のビルド（イメージを作る）")] + listFirst + [
+                    .together(lines.indices.map { run($0, "実行して\n結果を残す", .request) }),
+                ], startsNewPage: true),
+                .init(caption: "変わった行が下にあるので、やり直しが減ります。", events: [
+                    title("コードを最後にコピーするDockerfile（作る手順）", "コードを1行直して、もう一度ビルド")] + listFirst + [
+                    run(0, "前回の結果を使う", .response),
+                    run(1, "一覧は同じ\n→ 前回の結果を使う", .response),
+                    run(2, "上も同じ\n→ 前回の結果を使う", .response),
+                    run(3, "コードが変わった\n→ やり直し", .request),
+                    .text("resultB", "最後のコピーだけで終わる", .response),
+                ], startsNewPage: true),
             ]
         )
     }()
 
     private static let publish = RegionDiagram(
         regions: [
-            .init(title: "ホスト", x: 0, width: 0.45, y: 0, height: 112),
-            .init(title: "コンテナ", x: 0.55, width: 0.45, y: 0, height: 112),
+            .init(title: "ホスト（自分のPC）", x: 0, width: 0.43, y: 30, height: 140),
+            .init(title: "コンテナ", x: 0.57, width: 0.43, y: 30, height: 140),
         ],
         blocks: BlockDiagram(
             blocks: [
-                .init(id: "browser", text: "ブラウザ", x: 0.03, width: 0.39, y: 24),
-                .init(id: "hostPort", text: "localhost:3000", x: 0.03, width: 0.39, y: 78),
-                .init(id: "containerPort", text: "3000番", x: 0.58, width: 0.39, y: 78),
-                .init(id: "app", text: "アプリ", x: 0.58, width: 0.39, y: 24),
-                .init(id: "result", text: "", x: 0, width: 1, y: 118, style: .label),
+                .init(id: "title", text: "", x: 0, width: 1, y: 0, style: .label),
+                .init(id: "browser", text: "ブラウザ", x: 0.02, width: 0.39, y: 54),
+                .init(id: "hostPort", text: "", x: 0.02, width: 0.39, y: 124, lines: 2),
+                .init(id: "containerPort", text: "", x: 0.59, width: 0.39, y: 124, lines: 2),
+                .init(id: "app", text: "", x: 0.59, width: 0.39, y: 54, lines: 2),
+                .init(id: "result", text: "", x: 0, width: 1, y: 178, style: .note, lines: 2),
             ],
             steps: [
-                .init(caption: "アプリが3000番で待っていても、そのままではPCのlocalhostから接続できません。コンテナのネットワークは、ホストと別だからです。", events: [
-                    .mark(["app", "containerPort"], .response),
-                    .link(from: "browser", to: "hostPort", .request),
-                    .link(from: "hostPort", to: "containerPort", .request, isBlocked: true),
-                    .text("result", "Connection refused"),
-                    .mark(["result"], .failure),
-                ]),
-                .init(caption: "起動するときに -p 8080:3000 を付けると、ホストの8080番に届いた通信が、コンテナの3000番へ転送されます。左がホストです。", events: [
-                    .text("hostPort", "localhost:8080"),
-                    .link(from: "browser", to: "hostPort", .request),
-                    .link(from: "hostPort", to: "containerPort", .request),
-                    .link(from: "containerPort", to: "app", .request),
+                .init(caption: "コンテナのネットワークは、ホストと別です。", events: [
+                    .text("title", "ポートを公開しない場合"),
+                    .text("app", "アプリ\n3000番で待つ"), .text("hostPort", "localhost\n3000番"), .text("containerPort", "コンテナの\n3000番"),
                     .mark(["app"], .response),
-                    .text("result", "-p 8080:3000 で接続できる"),
-                    .mark(["result"], .response),
+                    .together([.link(from: "browser", to: "hostPort", .request, label: "開く"), .mark(["hostPort"], .request)]),
+                    .link(from: "hostPort", to: "containerPort", .failure, isBlocked: true),
+                    .text("result", "ホストの3000番は、コンテナにつながらない\nConnection refused（接続を拒否）", .failure),
                 ], startsNewPage: true),
-                .init(caption: "転送された通信は、コンテナのIPアドレスに届きます。アプリが127.0.0.1（自分自身）だけで待っていると、受け取れません。", events: [
-                    .text("hostPort", "localhost:8080"), .text("containerPort", "172.17.0.2:3000"), .text("app", "127.0.0.1:3000"),
-                    .link(from: "browser", to: "hostPort", .request),
-                    .link(from: "hostPort", to: "containerPort", .request),
-                    .link(from: "containerPort", to: "app", .request, isBlocked: true),
-                    .text("result", "Connection reset by peer"),
-                    .mark(["result", "app"], .failure),
+                .init(caption: "公開すると、ホストのポートから転送されます。", events: [
+                    .text("title", "-p 8080:3000 を付けて起動した場合"),
+                    .text("app", "アプリ\n3000番で待つ"), .text("hostPort", "localhost\n8080番"), .text("containerPort", "コンテナの\n3000番"),
+                    .together([.link(from: "browser", to: "hostPort", .request, label: "開く"), .mark(["hostPort"], .request)]),
+                    .together([.link(from: "hostPort", to: "containerPort", .request, label: "転送"), .mark(["containerPort"], .request)]),
+                    .together([.link(from: "containerPort", to: "app", .response), .mark(["app"], .response)]),
+                    .text("result", "接続できる\n-p は「ホストの番号:コンテナの番号」の順", .response),
                 ], startsNewPage: true),
-                .init(caption: "アプリが待ち受けるアドレスを0.0.0.0にすると、どのIPアドレスに届いた通信も受け取れます。", events: [
-                    .text("hostPort", "localhost:8080"), .text("containerPort", "172.17.0.2:3000"), .text("app", "0.0.0.0:3000"),
-                    .link(from: "browser", to: "hostPort", .request),
-                    .link(from: "hostPort", to: "containerPort", .request),
-                    .link(from: "containerPort", to: "app", .request),
-                    .mark(["app"], .response),
-                    .text("result", "接続できる"),
-                    .mark(["result"], .response),
+                .init(caption: "転送は届いても、アプリが受け取れません。", events: [
+                    .text("title", "アプリが127.0.0.1で待っている場合"),
+                    .text("app", "アプリ\n127.0.0.1で待つ"), .text("hostPort", "localhost\n8080番"), .text("containerPort", "コンテナのIP\n172.17.0.2:3000"),
+                    .link(from: "browser", to: "hostPort", .request, label: "開く"),
+                    .together([.link(from: "hostPort", to: "containerPort", .request, label: "転送"), .mark(["containerPort"], .request)]),
+                    .together([.link(from: "containerPort", to: "app", .failure, isBlocked: true), .mark(["app"], .failure)]),
+                    .text("result", "127.0.0.1は、コンテナの中からしか届かない\nConnection reset by peer（切断）", .failure),
+                ], startsNewPage: true),
+                .init(caption: "0.0.0.0は、すべてのアドレスで待つ指定です。", events: [
+                    .text("title", "アプリが0.0.0.0で待っている場合"),
+                    .text("app", "アプリ\n0.0.0.0で待つ"), .text("hostPort", "localhost\n8080番"), .text("containerPort", "コンテナのIP\n172.17.0.2:3000"),
+                    .link(from: "browser", to: "hostPort", .request, label: "開く"),
+                    .link(from: "hostPort", to: "containerPort", .request, label: "転送"),
+                    .together([.link(from: "containerPort", to: "app", .response), .mark(["app"], .response)]),
+                    .text("result", "どのアドレスに届いた通信も受け取り\n接続できる", .response),
                 ], startsNewPage: true),
             ]
         )
@@ -229,36 +261,36 @@ enum DockerScenes {
 
     private static let localhost = RegionDiagram(
         regions: [
-            .init(title: "appコンテナ", x: 0, width: 0.45, y: 0, height: 112),
-            .init(title: "dbコンテナ", x: 0.55, width: 0.45, y: 0, height: 112),
+            .init(title: "appコンテナ", x: 0, width: 0.43, y: 30, height: 144),
+            .init(title: "dbコンテナ", x: 0.57, width: 0.43, y: 30, height: 144),
         ],
         blocks: BlockDiagram(
             blocks: [
-                .init(id: "app", text: "アプリ", x: 0.03, width: 0.39, y: 24),
-                .init(id: "self", text: "localhost:5432", x: 0.03, width: 0.39, y: 78),
-                .init(id: "db", text: "PostgreSQL", x: 0.58, width: 0.39, y: 24),
-                .init(id: "port", text: "5432番", x: 0.58, width: 0.39, y: 78),
-                .init(id: "result", text: "", x: 0, width: 1, y: 118, style: .label),
+                .init(id: "title", text: "", x: 0, width: 1, y: 0, style: .label),
+                .init(id: "app", text: "アプリ", x: 0.02, width: 0.39, y: 54, lines: 2),
+                .init(id: "self", text: "", x: 0.02, width: 0.39, y: 128, lines: 2),
+                .init(id: "db", text: "PostgreSQL\n5432番で待つ", x: 0.59, width: 0.39, y: 54, lines: 2),
+                .init(id: "docker", text: "", x: 0, width: 0.43, y: 206, lines: 2),
+                .init(id: "dockerNote", text: "", x: 0.47, width: 0.53, y: 206, style: .note, lines: 2),
+                .init(id: "resultA", text: "", x: 0, width: 1, y: 182, style: .note, lines: 2),
+                .init(id: "resultB", text: "", x: 0, width: 1, y: 254, style: .note, lines: 2),
             ],
             steps: [
-                .init(caption: "コンテナの中のlocalhostは、そのコンテナ自身です。アプリがlocalhostの5432番につなぐと、自分の中を探し、接続を拒否されます。", events: [
-                    .mark(["db", "port"], .response),
-                    .link(from: "app", to: "self", .request),
-                    .mark(["self"], .failure),
-                    .text("result", "ECONNREFUSED"),
-                    .mark(["result"], .failure),
-                ]),
-                .init(caption: "同じネットワークに置いたコンテナには、名前で接続できます。Dockerが、dbという名前を、そのコンテナのIPアドレスに変えます。", events: [
-                    .text("self", "db:5432"),
-                    .mark(["db", "port"], .response),
-                    .link(from: "app", to: "self", .request),
-                    .link(from: "self", to: "port", .request),
-                    .text("result", "db → 172.23.0.2 に接続できる"),
-                    .mark(["result"], .response),
+                .init(caption: "localhostは、アプリがいるコンテナを指します。", events: [
+                    .text("title", "localhostにつなぐ場合"), .text("app", "アプリ\n接続先はlocalhost"), .text("self", "自分の\n5432番"),
+                    .mark(["db"], .response),
+                    .link(from: "app", to: "self", .request, label: "自分につなぐ"),
+                    .text("self", "5432番で\n待つものがない", .failure),
+                    .text("resultA", "自分の中を探すので、dbコンテナに届かない\nECONNREFUSED（接続を拒否）", .failure),
                 ], startsNewPage: true),
-                .init(caption: "コンテナどうしの接続に、-p は要りません。-p は、ホストから接続するポートにだけ付けます。", events: [
-                    .mark(["self"], .response),
-                    .text("result", "db は公開しなくてよい"),
+                .init(caption: "コンテナの名前を、接続先に書きます。", events: [
+                    .text("title", "名前 db でつなぐ場合"), .text("app", "アプリ\n接続先はdb"),
+                    .together([.link(from: "app", to: "docker", .request, label: "dbはどこ？"), .text("docker", "Docker", .request)]),
+                    .together([.text("docker", "Docker\ndb → 172.23.0.2", .response), .text("dockerNote", "同じネットワークなら\n名前をIPアドレスに変える", .response)]),
+                    .together([.link(from: "app", to: "db", .response, label: "接続"), .mark(["db"], .response)]),
+                ], startsNewPage: true),
+                .init(caption: "ポートの公開は、ホストから使うときだけです。", events: [
+                    .text("resultB", "同じネットワークのコンテナどうしなら\n-p（ポートの公開）は要らない", .response),
                 ]),
             ]
         )
@@ -266,107 +298,119 @@ enum DockerScenes {
 
     private static let volume = RegionDiagram(
         regions: [
-            .init(title: "コンテナ", x: 0, width: 0.45, y: 0, height: 102, steps: 0 ... 0),
-            .init(title: "新しいコンテナ", x: 0.55, width: 0.45, y: 0, height: 102, steps: 1 ... 1, tones: [1: .failure]),
-            .init(title: "コンテナ", x: 0, width: 0.45, y: 0, height: 102, steps: 2 ... 2),
-            .init(title: "新しいコンテナ", x: 0.55, width: 0.45, y: 0, height: 102, steps: 3 ... 3, tones: [3: .response]),
-            .init(title: "ボリューム db-data", x: 0, width: 1, y: 134, height: 58, steps: 2 ... 3),
+            .init(title: "コンテナ", x: 0, width: 0.45, y: 30, height: 126, steps: 0 ... 0),
+            .init(title: "古いコンテナ", x: 0, width: 0.45, y: 30, height: 126, steps: 1 ... 1, tones: [1: .failure]),
+            .init(title: "新しいコンテナ", x: 0.55, width: 0.45, y: 30, height: 126, steps: 1 ... 1),
+            .init(title: "コンテナ", x: 0, width: 0.45, y: 30, height: 56, steps: 2 ... 2),
+            .init(title: "古いコンテナ", x: 0, width: 0.45, y: 30, height: 56, steps: 3 ... 3, tones: [3: .failure]),
+            .init(title: "新しいコンテナ", x: 0.55, width: 0.45, y: 30, height: 56, steps: 3 ... 3, tones: [3: .response]),
+            .init(title: "ボリューム（コンテナの外の保存場所）", x: 0, width: 1, y: 126, height: 60, steps: 2 ... 3, isTitleAtBottom: true),
         ],
         blocks: BlockDiagram(
             blocks: [
-                .init(id: "db1", text: "PostgreSQL", x: 0.03, width: 0.39, y: 24),
-                .init(id: "layer1", text: "書き込み層：空", x: 0.03, width: 0.39, y: 70),
-                .init(id: "db2", text: "", x: 0.58, width: 0.39, y: 24),
-                .init(id: "layer2", text: "", x: 0.58, width: 0.39, y: 70),
-                .init(id: "data", text: "", x: 0.03, width: 0.94, y: 159),
-                .init(id: "bottom1", text: "", x: 0.195, width: 0.06, y: 76),
-                .init(id: "bottom2", text: "", x: 0.745, width: 0.06, y: 76),
-                .init(id: "top1", text: "", x: 0.195, width: 0.06, y: 134),
-                .init(id: "top2", text: "", x: 0.745, width: 0.06, y: 134),
-                .init(id: "result", text: "", x: 0, width: 1, y: 134, style: .label),
+                .init(id: "title", text: "", x: 0, width: 1, y: 0, style: .label),
+                .init(id: "db1", text: "", x: 0.03, width: 0.39, y: 54),
+                .init(id: "layer1", text: "", x: 0.03, width: 0.39, y: 110, lines: 2),
+                .init(id: "db2", text: "", x: 0.58, width: 0.39, y: 54),
+                .init(id: "layer2", text: "", x: 0.58, width: 0.39, y: 110, lines: 2),
+                .init(id: "data", text: "", x: 0.03, width: 0.94, y: 134),
+                .init(id: "slot1", text: "", x: 0.03, width: 0.39, y: 134),
+                .init(id: "slot2", text: "", x: 0.58, width: 0.39, y: 134),
+                .init(id: "result", text: "", x: 0, width: 1, y: 194, style: .note, lines: 2),
             ],
             steps: [
-                .init(caption: "コンテナの中に保存したデータは、書き込み層に入ります。コンテナを止めて、もう一度起動しても、データは残ります。", events: [
-                    .link(from: "db1", to: "layer1", .request),
-                    .text("layer1", "注文100件"),
-                    .mark(["layer1"], .note),
-                    .text("result", "止めて、再起動しても残る"),
-                ]),
-                .init(caption: "バージョンを上げるときは、新しいイメージでコンテナを作り直します。古いコンテナと一緒に書き込み層も消え、データは空になります。", events: [
-                    .text("db1", ""), .text("layer1", ""), .text("db2", "PostgreSQL"), .text("layer2", "書き込み層：空"),
-                    .mark(["layer2"], .failure),
-                    .text("result", "注文100件が消えた"),
-                    .mark(["result"], .failure),
+                .init(caption: "データは、コンテナの書き込み層に入ります。", events: [
+                    .text("title", "コンテナの中に保存する場合"), .text("db1", "アプリ"), .text("layer1", "書き込み層\n空"),
+                    .together([.link(from: "db1", to: "layer1", .request, label: "保存する"), .text("layer1", "書き込み層\n注文100件", .note)]),
+                    .text("result", "止めて、もう一度起動しても残る", .response),
                 ], startsNewPage: true),
-                .init(caption: "ボリュームは、コンテナの外に置く保存場所です。データベースの保存先に割り当てると、書いたデータはボリュームに入ります。", events: [
-                    .link(from: "bottom1", to: "top1", .request),
-                    .text("data", "注文100件"),
-                    .mark(["data"], .note),
+                .init(caption: "コンテナを作り直すと、データは消えます。", events: [
+                    .text("title", "新しいバージョンのコンテナに作り直すと"), .text("db1", "アプリ"), .text("layer1", "書き込み層\n注文100件"),
+                    .together([.text("db1", "削除", .failure), .text("layer1", "書き込み層\n一緒に消える", .failure)]),
+                    .together([.text("db2", "アプリ", .request), .text("layer2", "書き込み層\n空", .failure)]),
+                    .text("result", "注文100件がなくなる", .failure),
                 ], startsNewPage: true),
-                .init(caption: "コンテナを消しても、ボリュームは残ります。新しいコンテナに同じボリュームを割り当てると、続きから使えます。", events: [
-                    .text("db1", ""), .text("layer1", ""), .text("db2", "PostgreSQL"), .text("layer2", "書き込み層：空"),
-                    .text("data", "注文100件"),
-                    .link(from: "bottom2", to: "top2", .response),
-                    .mark(["data"], .response),
+                .init(caption: "データの保存先を、コンテナの外にします。", events: [
+                    .text("title", "ボリュームに保存する場合"), .text("db1", "アプリ"), .text("data", " "),
+                    .together([.link(from: "db1", to: "slot1", .request, label: "保存する"), .text("data", "注文100件", .note)]),
+                ], startsNewPage: true),
+                .init(caption: "作り直しても、続きから使えます。", events: [
+                    .text("title", "新しいバージョンのコンテナに作り直しても"), .text("db1", "アプリ"), .text("data", "注文100件"),
+                    .text("db1", "削除", .failure),
+                    .text("data", "注文100件（残る）", .response),
+                    .together([.link(from: "slot2", to: "db2", .response, label: "同じものを割り当てる"), .text("db2", "アプリ", .response)]),
+                    .text("result", "注文100件を、そのまま使える", .response),
                 ], startsNewPage: true),
             ]
         )
     )
 
-    private static let stop = SequenceDiagram(
-        participants: ["docker stop", "PID 1のプロセス"],
-        steps: [
-            .init(caption: "CMD node server.js と書くと、シェル（コマンドを受け付けるプログラム）がPID 1になり、SIGTERMをアプリに伝えません。", events: [
-                .note(at: 1, "シェル（下でアプリが動く）"),
-                .message(from: 0, to: 1, "SIGTERM", tone: .request),
-                .note(at: 1, "アプリに伝えない", tone: .failure),
-            ]),
-            .init(caption: "アプリは動き続け、10秒後にSIGKILLで強制終了されます。処理中のリクエストは切れ、終わり方を示す終了コードは137です。", events: [
-                .marker("10秒"),
-                .message(from: 0, to: 1, "SIGKILL", tone: .failure),
-                .note(at: 1, "強制終了（終了コード 137）", tone: .failure),
-            ]),
-            .init(caption: "CMD [\"node\", \"server.js\"] と書くと、アプリがPID 1になり、SIGTERMが直接届きます。処理中のリクエストを終えてから、自分で終了できます。", events: [
-                .note(at: 1, "アプリ"),
-                .message(from: 0, to: 1, "SIGTERM", tone: .request),
-                .note(at: 1, "新しい接続を断り、残りを処理", tone: .response),
-                .note(at: 1, "終了（終了コード 0）", tone: .response),
-            ], startsNewPage: true),
-        ]
-    )
+    /// 書き方によって、`SIGTERM` を受け取るプロセスが変わるため、参加者の違う2つの図を続けて見せる
+    private static let stop = KnowledgeScene.joined(id: "docker-stop", [
+        SequenceDiagram(
+            participants: ["docker stop\n止めるコマンド", "シェル（PID 1）\nコマンドを動かす", "アプリ\nリクエストを処理中"],
+            steps: [
+                .init(caption: "シェルは、終了の通知をアプリに伝えません。", events: [
+                    .marker("CMD node server.js と書いた場合"),
+                    .note(at: 1, "シェルが先に動き\nアプリを起動する"),
+                    .message(from: 0, to: 1, "SIGTERM", detail: "終了してほしい", tone: .request),
+                    .note(at: 1, "アプリに伝えない", tone: .failure),
+                    .note(at: 2, "知らずに動き続ける", tone: .waiting),
+                ]),
+                .init(caption: "待っても終わらないので、強制的に止められます。", events: [
+                    .marker("10秒（初期値）待っても終わらない"),
+                    .message(from: 0, to: 1, "SIGKILL", detail: "強制終了", tone: .failure),
+                    .note(at: 2, "一緒に強制終了\n処理中のリクエストが切れる", tone: .failure),
+                    .note(at: 1, "終了コード 137", tone: .failure),
+                ]),
+            ]
+        ),
+        SequenceDiagram(
+            participants: ["docker stop\n止めるコマンド", "アプリ（PID 1）\nリクエストを処理中"],
+            steps: [
+                .init(caption: "通知が届くので、アプリが自分で終われます。", events: [
+                    .marker(#"CMD ["node", "server.js"] と書いた場合"#),
+                    .note(at: 1, "シェルを通さず、直接動く\nSIGTERMの処理を書いてある"),
+                    .message(from: 0, to: 1, "SIGTERM", detail: "終了してほしい", tone: .request),
+                    .note(at: 1, "新しい接続を断り\n処理中のリクエストを終える", tone: .response),
+                    .note(at: 1, "自分で終了\n終了コード 0", tone: .response),
+                ]),
+            ]
+        ),
+    ].map { $0.scene(id: "docker-stop") })
 
     private static let memory: BlockDiagram = {
         // 1秒に20MBずつ確保するプログラムを、上限200MB・スワップなしで動かしたときの、コンテナのメモリ使用量
         let samples = [("1秒", 32), ("4秒", 93), ("7秒", 153), ("9秒", 193)]
         let left = 0.32, limit = 0.5
-        func row(_ index: Int) -> CGFloat { 30 + CGFloat(index) * 32 }
-        func show(_ index: Int) -> [BlockDiagram.Event] {
-            [.text("name\(index)", "\(samples[index].0)  \(samples[index].1)MB"), .text("bar\(index)", " "), .mark(["bar\(index)"], .request)]
+        func row(_ index: Int) -> CGFloat { 74 + CGFloat(index) * 32 }
+        func show(_ index: Int) -> BlockDiagram.Event {
+            .together([.text("name\(index)", "\(samples[index].0)後 \(samples[index].1)MB"), .text("bar\(index)", " ", .request)])
         }
         return BlockDiagram(
             blocks: [
-                .init(id: "head", text: "経過時間と使用量", x: 0, width: 0.36, y: 0, style: .label),
-                .init(id: "limit", text: "上限 200MB", x: left + limit - 0.15, width: 0.3, y: 0, style: .label),
-                .init(id: "limitEnd", text: "", x: left + limit - 0.15, width: 0.3, y: row(5) - 6),
-                .init(id: "result", text: "", x: 0, width: 1, y: row(5) - 4, style: .label),
-                .init(id: "name4", text: "", x: 0, width: 0.3, y: row(4), style: .label),
+                .init(id: "title", text: "上限200MB、ディスクでの代用（スワップ）なしで起動\n1秒に20MBずつ、使用量が増えるアプリ", x: 0, width: 1, y: 0, style: .label, lines: 2),
+                .init(id: "head", text: "メモリの使用量", x: 0, width: 0.36, y: 46, style: .label),
+                .init(id: "limit", text: "上限 200MB", x: left + limit - 0.15, width: 0.3, y: 46, style: .label),
+                .init(id: "limitEnd", text: "", x: left + limit - 0.15, width: 0.3, y: row(5) - 4),
+                .init(id: "result", text: "", x: 0, width: 1, y: row(5) - 2, style: .note, lines: 2),
+                .init(id: "name4", text: "", x: 0, width: 0.31, y: row(4), style: .label),
                 .init(id: "bar4", text: "", x: left, width: limit, y: row(4)),
             ] + samples.indices.flatMap { index -> [BlockDiagram.Block] in
                 [
-                    .init(id: "name\(index)", text: "", x: 0, width: 0.3, y: row(index), style: .label),
+                    .init(id: "name\(index)", text: "", x: 0, width: 0.31, y: row(index), style: .label),
                     .init(id: "bar\(index)", text: "", x: left, width: limit * Double(samples[index].1) / 200, y: row(index)),
                 ]
             },
             lines: [("limit", "limitEnd")],
             steps: [
-                .init(caption: "docker run -m 200m で、メモリの上限を200MBにしました。動かすのは、1秒に20MBずつ使用量が増えるプログラムです。", events: show(0) + show(1)),
-                .init(caption: "使用量は増え続け、9秒で193MBになりました。アプリのログには、まだ何の異常も出ていません。", events: show(2) + show(3)),
-                .init(caption: "上限を超えようとすると、カーネルが強制終了します（OOMKilled：メモリ不足）。アプリは、エラーの記録も後始末もできません。", events: [
-                    .text("name4", "10秒"),
-                    .text("bar4", "SIGKILL"),
-                    .mark(["name4", "bar4", "limit"], .failure),
-                    .text("result", "終了コード 137、OOMKilled = true"),
-                    .mark(["result"], .failure),
+                .init(caption: "コンテナが使えるメモリに、上限を付けました。", events: [.mark(["limit"], .note), show(0), show(1)]),
+                .init(caption: "上限に近づいても、アプリは気付きません。", events: [
+                    show(2), show(3), .text("result", "アプリのログには、まだ異常が出ない"),
+                ]),
+                .init(caption: "上限を超えようとすると、カーネルが止めます。", events: [
+                    .together([.text("name4", "10秒後", .failure), .text("bar4", "カーネルがSIGKILLで止める", .failure), .mark(["limit"], .failure)]),
+                    .text("result", "エラーの記録も、後始末もできない\n終了コード 137、OOMKilled = true（メモリ不足）", .failure),
                 ]),
             ]
         )

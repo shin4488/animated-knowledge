@@ -16,64 +16,87 @@ struct OriginLoadChart {
         var series: Int
         var until: Int
         var motion: TimeInterval
+        /// 棒を描いた後に、棒の上の空いたところに書く意味
+        var note: String
     }
 
+    /// 棒の高さが何の件数かと、その前提
+    var heading: String
     var series: [Series]
     /// 削除する前の棒の数
     var secondsBefore: Int
     var steps: [Step]
 
+    static let headingHeight: CGFloat = 40
     static let titleHeight: CGFloat = 22
-    static let plotHeight: CGFloat = 84
+    static let plotHeight: CGFloat = 96
     static let axisHeight: CGFloat = 20
     static let spacing: CGFloat = 12
 
     func scene(id: String) -> KnowledgeScene {
-        KnowledgeScene(
+        let sceneSteps = steps.indices.map { index in
+            let step = steps[index], series = series[step.series]
+            let peak = step.until == series.counts.count ? peakLabel(of: series) : ""
+            return SceneStep(
+                step.caption, opening: index == 0 ? [heading] + self.series.map(\.title) : [],
+                beats: [SceneBeat(motion: step.motion, text: peak), SceneBeat(motion: 0.5, text: step.note)]
+            )
+        }
+        return KnowledgeScene(
             id: id,
             height: bottom(ofSeries: series.count - 1),
-            steps: steps.map { SceneStep($0.caption, motion: $0.motion) },
+            steps: sceneSteps,
             captionPositions: steps.map { bottom(ofSeries: $0.series) }
         ) { moment in
-            OriginLoadChartView(chart: self, moment: moment)
+            OriginLoadChartView(chart: self, progress: steps.indices.map { step in
+                sceneSteps[step].beatRanges.map { moment.progress(of: step).part($0) }
+            }, currentStep: moment.step)
         }
     }
+
+    func peakLabel(of series: Series) -> String { "削除後の最大 \(series.counts[secondsBefore...].max() ?? 0)件/秒" }
 
     private func bottom(ofSeries index: Int) -> CGFloat {
-        CGFloat(index + 1) * (Self.titleHeight + Self.plotHeight + Self.axisHeight + Self.spacing) - Self.spacing
-    }
-
-    /// 現時点で、その系列に描く棒の数
-    func playhead(series index: Int, moment: SceneMoment) -> Double {
-        var count = 0.0
-        for step in 0 ... moment.step where steps[step].series == index {
-            count += (Double(steps[step].until) - count) * moment.progress(of: step)
-        }
-        return count
+        Self.headingHeight + CGFloat(index + 1) * (Self.titleHeight + Self.plotHeight + Self.axisHeight + Self.spacing) - Self.spacing
     }
 }
 
 private struct OriginLoadChartView: View {
     let chart: OriginLoadChart
-    let moment: SceneMoment
+    /// 段階ごとの、棒と意味の進み具合
+    let progress: [[Double]]
+    let currentStep: Int
 
     var body: some View {
         let top = chart.series.flatMap(\.counts).max() ?? 1
-        VStack(alignment: .leading, spacing: OriginLoadChart.spacing) {
-            ForEach(chart.series.indices, id: \.self) { index in
-                let playhead = chart.playhead(series: index, moment: moment)
-                plot(chart.series[index], top: top, playhead: playhead)
-                    .opacity(chart.steps[...moment.step].contains { $0.series == index } ? 1 : 0.35)
+        VStack(alignment: .leading, spacing: 0) {
+            Text(chart.heading)
+                .font(.system(size: 11.5, weight: .semibold))
+                .foregroundStyle(.secondary)
+                .lineSpacing(1)
+                .frame(height: OriginLoadChart.headingHeight, alignment: .top)
+            VStack(alignment: .leading, spacing: OriginLoadChart.spacing) {
+                ForEach(chart.series.indices, id: \.self) { index in
+                    plot(index, top: top, playhead: playhead(series: index))
+                        .opacity(chart.steps[...currentStep].contains { $0.series == index } ? 1 : 0.35)
+                }
             }
         }
     }
 
-    private func plot(_ series: OriginLoadChart.Series, top: Int, playhead: Double) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
+    /// 現時点で、その系列に描く棒の数
+    private func playhead(series index: Int) -> Double {
+        chart.steps.indices.filter { chart.steps[$0].series == index }
+            .reduce(0) { $0 + (Double(chart.steps[$1].until) - $0) * progress[$1][0] }
+    }
+
+    private func plot(_ index: Int, top: Int, playhead: Double) -> some View {
+        let series = chart.series[index]
+        return VStack(alignment: .leading, spacing: 0) {
             HStack {
                 Text(series.title).font(.system(size: 13, weight: .semibold))
                 Spacer()
-                Text("削除後の最大 \(series.counts[chart.secondsBefore...].max() ?? 0)件/秒")
+                Text(chart.peakLabel(of: series))
                     .font(.system(size: 12, weight: .semibold).monospacedDigit())
                     .foregroundStyle(series.tone.color)
                     .opacity(playhead >= Double(series.counts.count) ? 1 : 0)
@@ -81,6 +104,7 @@ private struct OriginLoadChartView: View {
             .frame(height: OriginLoadChart.titleHeight)
             GeometryReader { geometry in
                 let width = geometry.size.width / CGFloat(series.counts.count)
+                let border = CGFloat(chart.secondsBefore) * width
                 ZStack(alignment: .bottomLeading) {
                     Rectangle().fill(Color.primary.opacity(0.05))
                     ForEach(series.counts.indices, id: \.self) { index in
@@ -98,7 +122,19 @@ private struct OriginLoadChartView: View {
                         path.addLine(to: CGPoint(x: 0, y: geometry.size.height))
                     }
                     .stroke(Color.primary.opacity(0.6), style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
-                    .offset(x: CGFloat(chart.secondsBefore) * width - 0.5)
+                    .offset(x: border - 0.5)
+                    ForEach(chart.steps.indices.filter { chart.steps[$0].series == index }, id: \.self) { step in
+                        let isBefore = chart.steps[step].until <= chart.secondsBefore
+                        Text(chart.steps[step].note)
+                            .font(.system(size: 11, weight: .semibold))
+                            .foregroundStyle(isBefore ? DiagramTone.request.color : series.tone.color)
+                            .multilineTextAlignment(isBefore ? .center : .trailing)
+                            .fixedSize()
+                            .padding(.top, 6)
+                            .padding(.trailing, isBefore ? 0 : 6)
+                            .frame(width: isBefore ? border : geometry.size.width, height: geometry.size.height, alignment: isBefore ? .top : .topTrailing)
+                            .opacity(progress[step][1])
+                    }
                 }
             }
             .frame(height: OriginLoadChart.plotHeight)
