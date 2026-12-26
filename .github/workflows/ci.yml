@@ -14,9 +14,22 @@ concurrency:
   group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: true
 
+# arm64 の macOS ランナーは不足しており、15分間割り当てられないと失敗になるため、別枠の Intel ランナーを使う。
+# 時間のかかるアニメーションの描画と、アプリのビルドを、2つのジョブに分けて同時に進める
 jobs:
-  # arm64 の macOS ランナーは不足しており、15分間割り当てられないと失敗になる。別枠の Intel ランナーを使い、ジョブも1つにまとめる
-  test-and-build:
+  content:
+    name: 記事とアニメーションのテスト
+    runs-on: macos-26-intel
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: SoftwareContent のテスト
+        run: swift test --parallel --package-path Packages/SoftwareContent
+
+  app:
+    name: 共通部分のテストとアプリのビルド
     runs-on: macos-26-intel
     timeout-minutes: 30
     steps:
@@ -33,9 +46,6 @@ jobs:
       - name: KnowledgeKit のテスト
         if: ${{ !cancelled() }}
         run: swift test --package-path Packages/KnowledgeKit
-      - name: SoftwareContent のテスト
-        if: ${{ !cancelled() }}
-        run: swift test --package-path Packages/SoftwareContent
       # 広告などの依存パッケージは大きく、配布元の応答が遅いと取得が時間切れになる。取得したものを保存し、バージョンが変わったときだけダウンロードする
       - name: 依存パッケージのキャッシュ
         if: ${{ !cancelled() }}
@@ -53,6 +63,7 @@ jobs:
             echo "::warning::依存パッケージの取得に失敗しました（${attempt}回目）"
           done
           exit 1
+      # CPU の種類を変えても確かめるコードは同じなので、iPhone と同じ1種類だけをビルドする
       - name: アプリのビルド
         if: ${{ !cancelled() && steps.packages.outcome == 'success' }}
         run: >-
@@ -62,3 +73,15 @@ jobs:
           -clonedSourcePackagesDirPath build/SourcePackages
           -destination 'generic/platform=iOS Simulator'
           CODE_SIGNING_ALLOWED=NO
+          ARCHS=arm64
+
+  # main の保護で必須にしている検査。上のジョブがすべて成功したときだけ成功する
+  test-and-build:
+    needs: [content, app]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          SUCCEEDED: ${{ !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') && !contains(needs.*.result, 'skipped') }}
+        run: test "$SUCCEEDED" = true
