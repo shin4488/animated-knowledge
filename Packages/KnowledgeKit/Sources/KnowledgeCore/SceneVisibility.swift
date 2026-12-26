@@ -3,7 +3,7 @@ import CoreGraphics
 /// アニメーションが画面に見えている程度。説明文と図の両方が見えてから再生を始め、少し動かしただけでは止めないために使う
 public enum SceneVisibility: Sendable, Equatable {
     case shown
-    /// 再生の状態を変えない範囲
+    /// 再生してきたものは続け、まだ再生していないものは始めない範囲
     case partial
     case hidden
 
