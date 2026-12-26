@@ -328,7 +328,7 @@ enum GitScenes {
                 .text("head", "git reset --hard HEAD~2"),
                 .point(["main"], to: "B"),
                 .fade(["C", "D"]),
-            ]),
+            ], captionPosition: 106),
             .init(caption: "コミットは、まだ残っています。git reflogを見ると、HEADが指していたコミットが、新しい順に並んでいます。", events: [
                 .text("head", "git reflog"),
                 .text("log0", "HEAD@{0}　B　reset"),

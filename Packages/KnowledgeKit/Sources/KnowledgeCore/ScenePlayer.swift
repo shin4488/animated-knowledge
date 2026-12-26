@@ -9,6 +9,8 @@ public final class ScenePlayer: Identifiable {
     public let timeline: SceneTimeline
     public private(set) var time: TimeInterval = 0
     public private(set) var isPlaying = false
+    /// 表示中の段階に移る前に表示していた段階。段階を戻したときは、表示中の段階より後になる。止まっているところから再生したときと、同じ段階の中で戻ったときは、表示中の段階と同じになる
+    public private(set) var previousStep = 0
     /// 段階を1つだけ再生するときに止まる時刻
     @ObservationIgnored private var stopTime: TimeInterval?
 
@@ -24,7 +26,7 @@ public final class ScenePlayer: Identifiable {
 
     /// 最後まで再生した後は、最初から再生する
     func play() {
-        if isFinished { time = 0 }
+        move(to: isFinished ? 0 : time)
         stopTime = nil
         isPlaying = true
     }
@@ -36,22 +38,30 @@ public final class ScenePlayer: Identifiable {
 
     /// 指定した段階から再生する。`stopsAfterStep` なら、その段階の動きが終わったところで止まる
     func play(step: Int, stopsAfterStep: Bool) {
-        time = timeline.start(of: step)
+        move(to: timeline.start(of: step))
         stopTime = stopsAfterStep ? timeline.settledTime(of: step) : nil
         isPlaying = true
     }
 
     /// 再生する位置を移す。`plays` なら、そこから最後まで再生する
     func seek(to time: TimeInterval, plays: Bool) {
-        pause()
-        self.time = min(max(time, 0), timeline.duration)
+        move(to: min(max(time, 0), timeline.duration))
+        stopTime = nil
         isPlaying = plays && !isFinished
+    }
+
+    private func move(to time: TimeInterval) {
+        let step = moment.step
+        if !isPlaying || time < self.time || timeline.moment(at: time).step != step { previousStep = step }
+        self.time = time
     }
 
     func advance(by interval: TimeInterval) {
         guard isPlaying else { return }
         let end = stopTime ?? timeline.duration
+        let step = moment.step
         time = min(time + interval, end)
+        if moment.step != step { previousStep = step }
         if time >= end { pause() }
     }
 }
@@ -114,13 +124,19 @@ public final class ArticlePlayback {
 
     public func togglePlay(_ player: ScenePlayer) {
         if player.isPlaying {
-            pausedIDs.insert(player.id)
-            player.pause()
+            pause(player)
         } else {
             pausedIDs.remove(player.id)
             pauseOthers(player)
             player.play()
         }
+    }
+
+    /// 再生ボタンを押すまで再生しない。まだ再生していないアニメーションも、自動では始めない
+    public func pause(_ player: ScenePlayer) {
+        guard !player.isFinished else { return }
+        pausedIDs.insert(player.id)
+        player.pause()
     }
 
     public func stepForward(_ player: ScenePlayer) {
