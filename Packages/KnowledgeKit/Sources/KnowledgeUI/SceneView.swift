@@ -15,7 +15,12 @@ struct SceneView: View {
                 // 文字を選んでいる間に、次の段階の説明文に変わらないようにする
                 playback.pause(player)
             }
-            controls
+            HStack(spacing: 4) {
+                PlaybackControls(player: player, playback: playback)
+                PlaybackSpeedMenu()
+            }
+            // ボタンの幅を固定しているため、記号が隣と重ならない大きさまで拡大する
+            .dynamicTypeSize(...DynamicTypeSize.accessibility2)
         }
         .padding(12)
         .background(StageBackground(), in: .rect(cornerRadius: 14))
@@ -33,7 +38,24 @@ struct SceneView: View {
         }
     }
 
-    private var controls: some View {
+    /// 再生中だけ、画面の更新のたびに時刻を進める
+    private var ticker: some View {
+        TimelineView(.animation(paused: !player.isPlaying)) { context in
+            Color.clear.onChange(of: context.date) { old, new in
+                // 一時停止やアプリの切り替えの間に過ぎた時間は、再生に含めない
+                playback.advance(player, by: min(new.timeIntervalSince(old), 0.1), speed: speed)
+            }
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+/// 段階を送るボタンと、再生の位置。再生中は画面の更新のたびに作り直されるため、開いたままにする速さのメニューは含めない
+private struct PlaybackControls: View {
+    let player: ScenePlayer
+    let playback: ArticlePlayback
+
+    var body: some View {
         HStack(spacing: 4) {
             controlButton("前の段階", systemImage: "backward.frame.fill", isEnabled: player.canStepBackward) {
                 playback.stepBackward(player)
@@ -53,10 +75,7 @@ struct SceneView: View {
                 .textSelection(.disabled)
                 .accessibilityLabel("\(player.timeline.steps.count)段階のうち\(player.moment.step + 1)")
                 .padding(.leading, 6)
-            PlaybackSpeedMenu()
         }
-        // ボタンの幅を固定しているため、記号が隣と重ならない大きさまで拡大する
-        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
     }
 
     private var playTitle: String {
@@ -75,17 +94,6 @@ struct SceneView: View {
             .frame(width: 40, height: 44)
             .contentShape(.rect)
             .disabled(!isEnabled)
-    }
-
-    /// 再生中だけ、画面の更新のたびに時刻を進める
-    private var ticker: some View {
-        TimelineView(.animation(paused: !player.isPlaying)) { context in
-            Color.clear.onChange(of: context.date) { old, new in
-                // 一時停止やアプリの切り替えの間に過ぎた時間は、再生に含めない
-                playback.advance(player, by: min(new.timeIntervalSince(old), 0.1), speed: speed)
-            }
-        }
-        .accessibilityHidden(true)
     }
 }
 

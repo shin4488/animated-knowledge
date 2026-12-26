@@ -7,7 +7,6 @@ enum PlaybackSpeed {
     static let choices = [0.5, 0.75, standard, 1.25, 1.5, 2]
 }
 
-/// 再生中に更新され続ける操作の部品から分け、メニューを開いている間に作り直されないようにする
 struct PlaybackSpeedMenu: View {
     @AppStorage(PlaybackSpeed.key) private var speed = PlaybackSpeed.standard
 
