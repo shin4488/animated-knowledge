@@ -386,10 +386,22 @@ enum FormalMethodsScenes {
                 .together([.link(from: "before\(index)", to: "after\(index)", .response), .text("after\(index)", rows[index].1, .response)]),
             ]
         }
+        // 1つの式にまとめると、型の推論に時間がかかり、コンパイルできないことがある
+        var ranges = [BlockDiagram.Block(id: "rangeHead", text: "処理の数がいくつなら、正しいと言えるか", x: 0, width: 1, y: 0, style: .label)]
+        for index in 0 ..< 4 {
+            ranges.append(.init(id: "count\(index)", text: "\(index + 2)つ", x: Double(index) * 0.165, width: 0.15, y: 24))
+        }
+        let proofRows = rows.indices.flatMap { index -> [BlockDiagram.Block] in
+            let y = 160 + CGFloat(index) * 45
+            return [
+                .init(id: "operation\(index)", text: "", x: 0, width: 0.25, y: y + 7),
+                .init(id: "before\(index)", text: "", x: 0.28, width: 0.15, y: y + 7),
+                .init(id: "after\(index)", text: "", x: 0.53, width: 0.16, y: y + 7),
+                .init(id: "reason\(index)", text: "", x: 0.72, width: 0.28, y: y, style: .note, lines: 2),
+            ]
+        }
         return BlockDiagram(
-            blocks: [
-                .init(id: "rangeHead", text: "処理の数がいくつなら、正しいと言えるか", x: 0, width: 1, y: 0, style: .label),
-            ] + (0 ..< 4).map { .init(id: "count\($0)", text: "\($0 + 2)つ", x: Double($0) * 0.165, width: 0.15, y: 24) } + [
+            blocks: ranges + [
                 .init(id: "many", text: "6つ以上", x: 0.7, width: 0.3, y: 24),
                 .init(id: "checked", text: "", x: 0, width: 0.645, y: 54, style: .note),
                 .init(id: "unchecked", text: "", x: 0.7, width: 0.3, y: 54, style: .note),
@@ -398,15 +410,7 @@ enum FormalMethodsScenes {
                 .init(id: "beforeHead", text: "", x: 0.28, width: 0.41, y: 118, style: .label, lines: 2),
                 .init(id: "reasonHead", text: "", x: 0.72, width: 0.28, y: 125, style: .label),
                 .init(id: "result", text: "", x: 0, width: 1, y: 300, style: .note, lines: 2),
-            ] + rows.indices.flatMap { index -> [BlockDiagram.Block] in
-                let y = 160 + CGFloat(index) * 45
-                return [
-                    .init(id: "operation\(index)", text: "", x: 0, width: 0.25, y: y + 7),
-                    .init(id: "before\(index)", text: "", x: 0.28, width: 0.15, y: y + 7),
-                    .init(id: "after\(index)", text: "", x: 0.53, width: 0.16, y: y + 7),
-                    .init(id: "reason\(index)", text: "", x: 0.72, width: 0.28, y: y, style: .note, lines: 2),
-                ]
-            },
+            ] + proofRows,
             steps: [
                 .init(caption: "ツールが調べられるのは、決めた範囲だけです。", events: [
                     .together([.mark((0 ..< 4).map { "count\($0)" }, .response), .text("checked", "取得の回数を限って調べ、違反なし", .response)]),
