@@ -51,7 +51,12 @@ struct RenderProfileDiagram {
         KnowledgeScene(
             id: id,
             height: Self.titleHeight + CGFloat(levels) * Self.barHeight + Self.reasonHeight + Self.latencyHeight,
-            steps: steps.map { SceneStep($0.caption, motion: 2) }
+            steps: steps.map { SceneStep($0.caption, motion: 2) },
+            captionPositions: steps.indices.map { index in
+                // 同じ記録を続けて見せる段階では、理由の欄だけが動く
+                index == 0 || steps[index].startsNewPage
+                    ? .infinity : Self.titleHeight + CGFloat(levels) * Self.barHeight + Self.reasonHeight
+            }
         ) { moment in
             RenderProfileDiagramView(diagram: self, moment: moment)
         }

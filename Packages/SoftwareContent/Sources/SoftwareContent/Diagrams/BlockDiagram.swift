@@ -15,6 +15,11 @@ struct BlockDiagram {
         /// 上端の位置
         var y: CGFloat
         var style = Style.box
+
+        /// すぐ上かすぐ下に置かれている。見出しと、それが指す四角の組を見分けるために使う
+        func isAdjacent(to other: Block) -> Bool {
+            abs(y - other.y) <= BlockDiagram.blockHeight + 6 && x < other.x + other.width && other.x < x + width
+        }
     }
 
     enum Event {
@@ -22,6 +27,15 @@ struct BlockDiagram {
         /// `isBlocked` は、途中で止まって届かないことを示す
         case link(from: String, to: String, DiagramTone, isBlocked: Bool = false)
         case text(String, String)
+
+        /// 動く四角と、矢印の両端の四角
+        var blockIDs: [String] {
+            switch self {
+            case .mark(let ids, _): ids
+            case .link(let from, let to, _, _): [from, to]
+            case .text(let id, _): [id]
+            }
+        }
     }
 
     struct Step {
@@ -45,11 +59,47 @@ struct BlockDiagram {
 
     static let blockHeight: CGFloat = 26
 
+    var height: CGFloat { (blocks.map(\.y).max() ?? 0) + Self.blockHeight }
+
+    /// 段階ごとの、説明文を差し込む位置。動く四角と矢印の下端とし、表示中の四角、見出しと四角の組、矢印、`frames` の途中に当たるときは、その下まで下げる
+    func captionPositions(avoiding frames: (_ step: Int) -> [ClosedRange<CGFloat>] = { _ in [] }) -> [CGFloat] {
+        let spans = Dictionary(uniqueKeysWithValues: blocks.map { ($0.id, $0.y ... $0.y + Self.blockHeight) })
+        func span(_ first: String, _ second: String) -> ClosedRange<CGFloat> {
+            min(spans[first]!.lowerBound, spans[second]!.lowerBound) ... max(spans[first]!.upperBound, spans[second]!.upperBound)
+        }
+        // 縦にまっすぐな線は、途中に説明文が入っても、続いていることが分かる
+        let centers = Dictionary(uniqueKeysWithValues: blocks.map { ($0.id, $0.x + $0.width / 2) })
+        let slantedLines = lines.filter { abs(centers[$0.from]! - centers[$0.to]!) > 0.01 }.map { span($0.from, $0.to) }
+        return steps.indices.map { step in
+            let events = startedEvents(at: SceneMoment(step: step, progress: 1)).map(\.event)
+            let shown = blocks.filter { !text(of: $0, after: events).isEmpty }
+            let labeled = shown.filter { $0.style == .label }.flatMap { label in
+                shown.filter { $0.style == .box && $0.isAdjacent(to: label) }.map { span(label.id, $0.id) }
+            }
+            let links = events.compactMap { event in
+                if case .link(let from, let to, _, _) = event { span(from, to) } else { nil }
+            }
+            let avoided = shown.map { spans[$0.id]! } + labeled + slantedLines + links + frames(step)
+            var position = steps[step].timedEvents.flatMap(\.blockIDs).map { spans[$0]!.upperBound }.max() ?? height
+            while let span = avoided.first(where: { $0.lowerBound < position && position < $0.upperBound }) {
+                position = span.upperBound
+            }
+            return position
+        }
+    }
+
+    func text(of block: Block, after events: [Event]) -> String {
+        events.reduce(block.text) { current, event in
+            if case .text(block.id, let text) = event { text } else { current }
+        }
+    }
+
     func scene(id: String) -> KnowledgeScene {
         KnowledgeScene(
             id: id,
-            height: (blocks.map(\.y).max() ?? 0) + Self.blockHeight,
-            steps: steps.map { SceneStep($0.caption, motion: max(Double($0.timedEvents.count) * $0.secondsPerEvent, 0.8)) }
+            height: height,
+            steps: steps.map { SceneStep($0.caption, motion: max(Double($0.timedEvents.count) * $0.secondsPerEvent, 0.8)) },
+            captionPositions: captionPositions()
         ) { moment in
             BlockDiagramView(diagram: self, moment: moment)
         }
@@ -110,9 +160,7 @@ private struct BlockDiagramView: View {
 
     @ViewBuilder
     private func blockView(_ block: BlockDiagram.Block, events: [(event: BlockDiagram.Event, progress: Double)]) -> some View {
-        let text = events.reduce(block.text) { current, item in
-            if case .text(block.id, let text) = item.event { text } else { current }
-        }
+        let text = diagram.text(of: block, after: events.map(\.event))
         let mark = events.reduce((color: Color.clear, progress: 0.0)) { current, item in
             if case .mark(let ids, let tone) = item.event, ids.contains(block.id) {
                 (tone.color, item.progress.part(0, 0.4))

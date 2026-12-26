@@ -31,11 +31,16 @@ struct OriginLoadChart {
     func scene(id: String) -> KnowledgeScene {
         KnowledgeScene(
             id: id,
-            height: CGFloat(series.count) * (Self.titleHeight + Self.plotHeight + Self.axisHeight + Self.spacing) - Self.spacing,
-            steps: steps.map { SceneStep($0.caption, motion: $0.motion) }
+            height: bottom(ofSeries: series.count - 1),
+            steps: steps.map { SceneStep($0.caption, motion: $0.motion) },
+            captionPositions: steps.map { bottom(ofSeries: $0.series) }
         ) { moment in
             OriginLoadChartView(chart: self, moment: moment)
         }
+    }
+
+    private func bottom(ofSeries index: Int) -> CGFloat {
+        CGFloat(index + 1) * (Self.titleHeight + Self.plotHeight + Self.axisHeight + Self.spacing) - Self.spacing
     }
 
     /// 現時点で、その系列に描く棒の数

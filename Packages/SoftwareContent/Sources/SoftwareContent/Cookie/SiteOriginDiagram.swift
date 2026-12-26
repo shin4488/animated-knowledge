@@ -31,7 +31,11 @@ struct SiteOriginDiagram {
         KnowledgeScene(
             id: id,
             height: Self.baseHeight + Self.headerHeight + CGFloat(steps.flatMap(\.rows).count) * Self.rowHeight,
-            steps: steps.map { SceneStep($0.caption, motion: max(Double($0.rows.count), 2) * Self.secondsPerRow) }
+            steps: steps.map { SceneStep($0.caption, motion: max(Double($0.rows.count), 2) * Self.secondsPerRow) },
+            captionPositions: steps.indices.map { step in
+                let rows = steps[...step].flatMap(\.rows).count
+                return Self.baseHeight + (rows == 0 ? 0 : Self.headerHeight + CGFloat(rows) * Self.rowHeight)
+            }
         ) { moment in
             SiteOriginDiagramView(diagram: self, moment: moment)
         }

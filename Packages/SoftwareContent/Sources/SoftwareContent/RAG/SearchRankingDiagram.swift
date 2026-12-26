@@ -36,11 +36,16 @@ struct SearchRankingDiagram {
     func scene(id: String) -> KnowledgeScene {
         KnowledgeScene(
             id: id,
-            height: groups.reduce(0) { $0 + $1.height } + CGFloat(groups.count - 1) * Self.spacing,
-            steps: captions.map { SceneStep($0, motion: 2) }
+            height: bottom(ofGroup: groups.count - 1),
+            steps: captions.map { SceneStep($0, motion: 2) },
+            captionPositions: captions.indices.map(bottom)
         ) { moment in
             SearchRankingView(diagram: self, moment: moment)
         }
+    }
+
+    private func bottom(ofGroup index: Int) -> CGFloat {
+        groups[...index].reduce(0) { $0 + $1.height } + CGFloat(index) * Self.spacing
     }
 }
 

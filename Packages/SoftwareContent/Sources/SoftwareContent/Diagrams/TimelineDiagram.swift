@@ -50,7 +50,12 @@ struct TimelineDiagram {
             id: id,
             height: CGFloat(groups.count) * (Self.titleHeight + Self.groupSpacing)
                 + CGFloat(lanes) * Self.laneHeight + Self.axisHeight,
-            steps: steps.map { SceneStep($0.caption, motion: $0.motion) }
+            steps: steps.map { SceneStep($0.caption, motion: $0.motion) },
+            captionPositions: steps.map { step in
+                step.group == groups.count - 1 ? .infinity : groups[...step.group].reduce(-Self.groupSpacing) {
+                    $0 + Self.titleHeight + CGFloat($1.lanes.count) * Self.laneHeight + Self.groupSpacing
+                }
+            }
         ) { moment in
             TimelineDiagramView(diagram: self, moment: moment)
         }
