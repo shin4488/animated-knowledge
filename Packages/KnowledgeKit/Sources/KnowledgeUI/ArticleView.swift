@@ -104,10 +104,11 @@ struct ArticleView: View {
         #endif
         .onAppear {
             onEvent(.topicShown(topicID: topic.id))
-            playback.onEvent = { event in
+            // 画面全体をつかむと playback と互いに参照し合い、ページを閉じても解放されないため、使う値だけを渡す
+            playback.onEvent = { [onEvent, topicID = topic.id] event in
                 switch event {
-                case .started(let id): onEvent(.sceneStarted(topicID: topic.id, sceneID: id))
-                case .finished(let id): onEvent(.sceneFinished(topicID: topic.id, sceneID: id))
+                case .started(let id): onEvent(.sceneStarted(topicID: topicID, sceneID: id))
+                case .finished(let id): onEvent(.sceneFinished(topicID: topicID, sceneID: id))
                 }
             }
         }
