@@ -19,40 +19,50 @@ public struct SceneBeat: Sendable, Equatable {
     var readingTime: TimeInterval { text.isEmpty ? 0.6 : max(Double(text.count) / 4, 1.2) }
 }
 
-/// アニメーションの1段階。説明文が出た後に図が動き始め、動き終わった図を見せてから次の段階へ進む
+/// アニメーションの1段階。始まるとすぐに図が動き、最後に現れた文字を読む時間を取ってから次の段階へ進む
 public struct SceneStep: Sendable, Equatable {
     public let caption: String
-    /// 図が動き始めるまで待つ時間。説明文と、段階の始めにまとめて現れる文字に目を通せるようにする
-    public let lead: TimeInterval
-    /// 図が動き始めてから終わるまでの時間。途中で文字を読む時間を含む
+    /// 図が動き始めてから、最後の動きが終わるまでの時間。途中で文字を読む時間を含む
     public let motion: TimeInterval
-    public let duration: TimeInterval
+    /// 動き終わった図を見せておく時間。最後に現れた文字を読む時間とし、説明文が動きの間に読み終わらない長さなら、残りを読む時間まで延ばす
+    let rest: TimeInterval
     /// `motion` を 1 としたとき、それぞれの動きが始まる位置と終わる位置
     public let beatRanges: [ClosedRange<Double>]
     /// 説明文と、段階の中で現れる文字。1つの動きを1行にする
     public let narration: String
 
-    /// `opening` は、段階の始めにまとめて現れる文字。動き始めた後も見返せるため、読む時間は1秒に8文字とし、図が止まって見えないよう3秒までにする
+    /// `opening` は、段階の始めにまとめて現れる文字
     public init(_ caption: String, opening: [String] = [], beats: [SceneBeat]) {
+        self.init(caption, opening: opening, beats: beats, lastReadingTime: beats.last?.readingTime ?? 0)
+    }
+
+    private init(_ caption: String, opening: [String], beats: [SceneBeat], lastReadingTime: TimeInterval) {
         precondition(!beats.isEmpty, "段階には1つ以上の動きが必要")
-        let motion = beats.reduce(0) { $0 + $1.motion + $1.readingTime }
         var start: TimeInterval = 0
-        beatRanges = beats.map { beat in
+        let spans = beats.map { beat in
             defer { start += beat.motion + beat.readingTime }
-            return start / motion ... (start + beat.motion) / motion
+            return start ... start + beat.motion
         }
+        // 別に足し合わせると、計算の誤差で最後の動きが終わりきらないことがある
+        let motion = spans.last!.upperBound
+        beatRanges = spans.map { $0.lowerBound / motion ... $0.upperBound / motion }
         self.caption = caption
         self.motion = motion
-        lead = min(Double(caption.count) / 10, 2) + min(Double(opening.reduce(0) { $0 + $1.count }) / 8, 3)
-        // 動き終わった図を見直す時間。説明文が長いときは、読み終わるまで待つ
-        duration = lead + motion + max(3, Double(caption.count) / 5 - lead)
+        rest = max(lastReadingTime, Double(caption.count) / 5 - motion)
         narration = ([caption, opening.filter { !$0.isEmpty }.joined(separator: "、")] + beats.map(\.spokenText)).filter { !$0.isEmpty }
             .map { $0.replacing("\n", with: " ") }.joined(separator: "\n")
     }
 
-    /// 図の全体が、続けて動く段階。`text` は段階の中で現れる文字で、読む時間が `motion` より長いときは、その分ゆっくり動かす
-    public init(_ caption: String, opening: [String] = [], motion: TimeInterval, text: String = "", spokenText: String? = nil) {
-        self.init(caption, opening: opening, beats: [SceneBeat(motion: max(motion, Double(text.count) / 4), text: "", spokenText: spokenText ?? text)])
+    /// 図の全体が、続けて動く段階。`text` は動きの途中で現れる文字で、読む時間が `motion` より長いときは、その分ゆっくり動かす。`lastText` は、動きの終わりに現れる文字
+    public init(
+        _ caption: String, opening: [String] = [], motion: TimeInterval, text: String = "", lastText: String = "", spokenText: String? = nil
+    ) {
+        let spokenText = spokenText ?? [text, lastText].filter { !$0.isEmpty }.joined(separator: "、")
+        self.init(
+            caption, opening: opening, beats: [SceneBeat(motion: max(motion, Double(text.count) / 4), text: "", spokenText: spokenText)],
+            // 途中で現れる文字にも、終わり際に現れるものがある
+            lastReadingTime: max(Double(lastText.count) / 4, 2)
+        )
     }
 }
 
@@ -74,6 +84,8 @@ public struct SceneMoment: Sendable, Equatable {
 }
 
 public struct SceneTimeline: Sendable, Equatable {
+    /// 段階が変わってから図が動き始めるまでの時間。この間に、説明文が次の位置へ移る
+    private static let lead: TimeInterval = 0.35
     public let steps: [SceneStep]
     public let duration: TimeInterval
     private let starts: [TimeInterval]
@@ -85,20 +97,23 @@ public struct SceneTimeline: Sendable, Equatable {
         var elapsed: TimeInterval = 0
         for step in steps {
             starts.append(elapsed)
-            elapsed += step.duration
+            elapsed += Self.lead + step.motion + step.rest
         }
         self.starts = starts
-        duration = elapsed
+        // 終わった後も図は表示し続けるため、最後の動きが終わったら待たずに終える
+        duration = starts.last! + Self.lead + steps.last!.motion
     }
 
     public func start(of step: Int) -> TimeInterval { starts[step] }
 
+    public func duration(of step: Int) -> TimeInterval { (step + 1 < starts.count ? starts[step + 1] : duration) - starts[step] }
+
     /// 段階の動きが終わる時刻
-    public func settledTime(of step: Int) -> TimeInterval { starts[step] + steps[step].lead + steps[step].motion }
+    public func settledTime(of step: Int) -> TimeInterval { starts[step] + Self.lead + steps[step].motion }
 
     public func moment(at time: TimeInterval) -> SceneMoment {
         let step = starts.lastIndex { $0 <= time } ?? 0
-        let progress = (time - starts[step] - steps[step].lead) / steps[step].motion
+        let progress = (time - starts[step] - Self.lead) / steps[step].motion
         // 動きが終わる時刻でも、計算の誤差で 1 にわずかに届かないことがある
         return SceneMoment(step: step, progress: progress > 0.9999 ? 1 : max(progress, 0))
     }
@@ -106,7 +121,7 @@ public struct SceneTimeline: Sendable, Equatable {
     /// 段階ごとの位置 `positions` を、段階が変わった直後だけ、直前に表示していた段階の位置から滑らかに動かした値
     public func position(at time: TimeInterval, from previousStep: Int, in positions: [CGFloat]) -> CGFloat {
         let step = moment(at: time).step
-        let travel = min((time - starts[step]) / 0.35, 1)
+        let travel = min((time - starts[step]) / Self.lead, 1)
         let start = positions[previousStep], end = positions[step]
         let position = start + (end - start) * travel * travel * (3 - 2 * travel)
         // 計算の誤差で、わずかに行き過ぎることがある

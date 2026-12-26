@@ -31,7 +31,7 @@ struct SoftwareCatalogTests {
 
     @Test func すべてのアニメーションを最初から最後まで描画できる() throws {
         for scene in try SoftwareCatalog.topics().flatMap(\.scenes) {
-            for time in stride(from: 0, to: scene.timeline.duration, by: 1) {
+            for time in Array(stride(from: 0, to: scene.timeline.duration, by: 1)) + [scene.timeline.duration] {
                 let renderer = ImageRenderer(content: scene.stage(at: scene.timeline.moment(at: time)).frame(width: 319))
                 #expect(renderer.cgImage != nil, "\(scene.id): \(time)秒")
             }
@@ -41,7 +41,7 @@ struct SoftwareCatalogTests {
     @Test func アニメーションの長さが仕様の範囲に収まる() throws {
         for topic in try SoftwareCatalog.topics() {
             for scene in topic.scenes {
-                #expect((20 ... 135).contains(scene.timeline.duration), "\(topic.id)/\(scene.id): \(scene.timeline.duration)秒")
+                #expect((15 ... 110).contains(scene.timeline.duration), "\(topic.id)/\(scene.id): \(scene.timeline.duration)秒")
             }
         }
     }

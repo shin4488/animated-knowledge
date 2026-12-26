@@ -3,45 +3,66 @@ import Testing
 @testable import KnowledgeCore
 
 struct SceneTimelineTests {
-    // 説明文が1文字のため、図が動き始めるまで 0.1 秒、動き終わった後は 3 秒になる
+    // 図が動き始めるまで0.35秒、動き終わった後は0.6秒
     private let timeline = SceneTimeline(steps: [
         SceneStep("一", beats: [SceneBeat(motion: 1, text: "")]), SceneStep("二", beats: [SceneBeat(motion: 1.4, text: "")]),
     ])
 
-    @Test func 説明文が出てから図を動かし動いた後に止まる時間を含めて段階を切り替える() {
+    @Test func 段階が変わるとすぐに図を動かし動き終わった図を見せてから次の段階へ進む() {
         #expect(timeline.moment(at: 0) == SceneMoment(step: 0, progress: 0))
-        #expect(timeline.moment(at: 0.1) == SceneMoment(step: 0, progress: 0))
-        #expect(timeline.moment(at: 0.9) == SceneMoment(step: 0, progress: 0.5))
-        #expect(timeline.moment(at: 1.7) == SceneMoment(step: 0, progress: 1))
-        #expect(timeline.moment(at: 4.71) == SceneMoment(step: 1, progress: 0))
-        #expect(timeline.moment(at: 100) == SceneMoment(step: 1, progress: 1))
+        #expect(timeline.moment(at: 0.35) == SceneMoment(step: 0, progress: 0))
+        #expect(timeline.moment(at: 0.85) == SceneMoment(step: 0, progress: 0.5))
+        #expect(timeline.moment(at: 1.35) == SceneMoment(step: 0, progress: 1))
+        #expect(timeline.moment(at: 1.94) == SceneMoment(step: 0, progress: 1))
+        #expect(timeline.moment(at: 1.96) == SceneMoment(step: 1, progress: 0))
+    }
+
+    @Test func 最後の段階の動きが終わったら待たずに終わる() {
+        #expect(timeline.duration == timeline.settledTime(of: 1))
+        #expect(timeline.moment(at: timeline.duration) == SceneMoment(step: 1, progress: 1))
+        #expect(abs(timeline.duration(of: 0) + timeline.duration(of: 1) - timeline.duration) < 1e-9)
     }
 
     @Test func 動きは1つずつ起こり現れた文字を読む時間を取ってから次へ進む() {
         let step = SceneStep("", beats: [SceneBeat(motion: 1, text: "12345678"), SceneBeat(motion: 1, text: "")])
-        // 1つ目は動きに1秒、読む時間に2秒。2つ目は動きに1秒、止まる時間に0.6秒
-        #expect(abs(step.motion - 4.6) < 1e-9)
+        // 1つ目は動きに1秒、読む時間に2秒。2つ目は動きに1秒
+        #expect(abs(step.motion - 4) < 1e-9)
         #expect(step.beatRanges[0].lowerBound == 0)
-        #expect(abs(step.beatRanges[0].upperBound - 1 / 4.6) < 1e-9)
-        #expect(abs(step.beatRanges[1].lowerBound - 3 / 4.6) < 1e-9)
-        #expect(abs(step.beatRanges[1].upperBound - 4 / 4.6) < 1e-9)
+        #expect(abs(step.beatRanges[0].upperBound - 1 / 4.0) < 1e-9)
+        #expect(abs(step.beatRanges[1].lowerBound - 3 / 4.0) < 1e-9)
+        #expect(step.beatRanges[1].upperBound == 1)
     }
 
-    @Test func 段階の始めにまとめて現れる文字に目を通せるまで図を動かさない() {
-        let beats = [SceneBeat(motion: 1, text: "")]
-        // 説明文に0.5秒、始めの16文字に2秒
-        #expect(SceneStep("あいうえお", opening: ["12345678", "12345678"], beats: beats).lead == 2.5)
-        #expect(SceneStep("", opening: [String(repeating: "あ", count: 200)], beats: beats).lead == 3)
+    @Test func 説明文や始めに現れる文字が長くても待たずに図を動かし始める() {
+        let long = String(repeating: "あ", count: 60)
+        let timeline = SceneTimeline(steps: [SceneStep(long, opening: [long, long], beats: [SceneBeat(motion: 1, text: "")])])
+        #expect(abs(timeline.moment(at: 0.85).progress - 0.5) < 1e-9)
     }
 
-    @Test func 長い説明文は読み終わるまで次の段階へ進まない() {
-        let step = SceneStep(String(repeating: "あ", count: 60), motion: 1)
-        #expect(step.lead == 2 && abs(step.duration - step.motion - 12) < 1e-9)
+    @Test func 次の段階へ進むのは最後に現れた文字と説明文を読み終えてからにする() {
+        func pause(_ caption: String, _ text: String) -> TimeInterval {
+            let timeline = SceneTimeline(steps: Array(repeating: SceneStep(caption, beats: [SceneBeat(motion: 1, text: text)]), count: 2))
+            return timeline.start(of: 1) - timeline.settledTime(of: 0)
+        }
+        #expect(abs(pause("一", "12345678") - 2) < 1e-9)
+        // 60文字の説明文を読むのに12秒。図が動いている1秒の間も読める
+        #expect(abs(pause(String(repeating: "あ", count: 60), "12345678") - 11) < 1e-9)
     }
 
-    @Test func 続けて動く段階は現れる文字を読める速さまでゆっくりにする() {
-        #expect(SceneStep("", motion: 2, text: String(repeating: "あ", count: 40)).motion > 10)
-        #expect(SceneStep("", motion: 2, text: "あ").motion < 3)
+    @Test func 続けて動く段階は現れる文字を読める速さまでゆっくりにし終わりに現れる文字を読む時間を取る() {
+        let long = String(repeating: "あ", count: 40)
+        #expect(SceneStep("", motion: 2, text: long).motion == 10)
+        #expect(SceneStep("", motion: 2, text: "あ", lastText: long).motion == 2)
+        #expect(SceneStep("", motion: 2, text: long).rest == 2)
+        #expect(SceneStep("", motion: 2, lastText: long).rest == 10)
+        #expect(SceneStep("一", motion: 2, text: "途中", lastText: "終わり").narration == "一\n途中、終わり")
+    }
+
+    @Test func 動きの長さによらず最後の動きは段階の終わりにちょうど終わる() {
+        for count in 0 ..< 1000 {
+            let beats = (0 ... count % 7).map { SceneBeat(motion: 0.3 + Double($0 * count) * 0.1, text: String(repeating: "あ", count: count % 23)) }
+            #expect(SceneStep("", beats: beats).beatRanges.last!.upperBound == 1)
+        }
     }
 
     @Test func 読み上げる文は説明文の後に図の中で現れる文字を続け1つの動きを1行にする() {
@@ -215,6 +236,31 @@ struct ArticlePlaybackTests {
         #expect(!a.isPlaying && a.isFinished && b.isPlaying)
     }
 
+    @Test func 次のアニメーションは前の最後の文字を読む時間を取ってから動かす() {
+        var events: [ScenePlaybackEvent] = []
+        playback.setVisible(true, id: "a")
+        playback.setVisible(true, id: "b")
+        playback.advance(a, by: 100)
+        playback.onEvent = { events.append($0) }
+        // 読む時間は2秒。速さを2倍にすると1秒になる
+        playback.advance(b, by: 0.9, speed: 2)
+        playback.advance(b, by: 0.2, speed: 2)
+        #expect(b.time == 0)
+        playback.advance(b, by: 1.5)
+        #expect(b.time == 1.5 && events.isEmpty)
+    }
+
+    @Test func 次のアニメーションを待っている間に操作すると待たずに動かす() {
+        playback.setVisible(true, id: "a")
+        playback.setVisible(true, id: "b")
+        playback.advance(a, by: 100)
+        playback.togglePlay(b)
+        #expect(!b.isPlaying)
+        playback.togglePlay(b)
+        playback.advance(b, by: 0.5)
+        #expect(b.time == 0.5)
+    }
+
     @Test func 手で再生すると他のアニメーションは止まる() {
         playback.setVisible(true, id: "a")
         playback.togglePlay(b)
@@ -249,6 +295,16 @@ struct ArticlePlaybackTests {
         playback.togglePlay(a)
         playback.advance(a, by: 100)
         #expect(events.count == 2)
+    }
+
+    @Test func 速さを変えると進み方だけが変わり開始の判定は実際に再生した時間で行う() {
+        var events: [ScenePlaybackEvent] = []
+        playback.onEvent = { events.append($0) }
+        playback.setVisible(true, id: "a")
+        playback.advance(a, by: 1, speed: 2)
+        #expect(a.time == 2 && events.isEmpty)
+        playback.advance(a, by: 1, speed: 0.5)
+        #expect(a.time == 2.5 && events == [.started(id: "a")])
     }
 
     @Test func 通り過ぎただけのアニメーションは再生の開始を知らせない() {
@@ -294,6 +350,16 @@ struct ArticlePlaybackTests {
         playback.stepBackward(a)
         playback.advance(a, by: 100)
         #expect(a.moment == SceneMoment(step: 0, progress: 1))
+    }
+
+    @Test func 一時停止して最後の段階まで送っても見えている次の図は再生しない() {
+        playback.setVisible(true, id: "a")
+        playback.setVisible(true, id: "b")
+        playback.togglePlay(a)
+        playback.seek(a, to: a.timeline.start(of: 1))
+        playback.stepForward(a)
+        playback.advance(a, by: 100)
+        #expect(a.isFinished && !b.isPlaying)
     }
 
     @Test func 一時停止して段階を送った後に再生すると最後まで進む() {

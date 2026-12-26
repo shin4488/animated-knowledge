@@ -30,4 +30,21 @@ struct BlockDiagramTests {
         #expect(diagram.firstTextProgress(in: ["b"], at: SceneMoment(step: 0, progress: 1)) == 1)
         #expect(diagram.firstTextProgress(in: ["a"], at: SceneMoment(step: 0, progress: 0)) == 1)
     }
+
+    @Test func 始めに現れた文字を最初の動きで書き換えるときだけ先に読む時間を取る() {
+        func firstChange(to text: String) -> Double {
+            let diagram = BlockDiagram(
+                blocks: [.init(id: "a", text: "count = 0", x: 0, width: 0.5, y: 0)],
+                steps: [.init(caption: "", events: [.text("a", text)])]
+            )
+            let timeline = diagram.scene(id: "").timeline
+            return stride(from: 0, through: timeline.duration, by: 0.01).first {
+                diagram.firstTextProgress(in: ["a"], at: timeline.moment(at: $0)) > 0
+            }!
+        }
+        // 囲む動きに0.5秒、9文字を読むのに2.25秒
+        #expect(abs(firstChange(to: "count = 1") - (0.35 + 0.5 + 2.25)) < 0.02)
+        // 元の文字が残るときは、すぐに書き足す
+        #expect(firstChange(to: "count = 0\n書き足す") < 0.4)
+    }
 }

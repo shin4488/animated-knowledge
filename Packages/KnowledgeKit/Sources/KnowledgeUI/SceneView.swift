@@ -7,6 +7,8 @@ struct SceneView: View {
     let description: String
     let player: ScenePlayer
     let playback: ArticlePlayback
+    @AppStorage(PlaybackSpeed.key) private var speed = PlaybackSpeed.standard
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -33,6 +35,35 @@ struct SceneView: View {
     }
 
     private var controls: some View {
+        // 文字が大きいときは、シークバーが短くならないよう、速さのメニューを下の行に置く
+        let layout = dynamicTypeSize < .xxxLarge
+            ? AnyLayout(HStackLayout(spacing: 4)) : AnyLayout(VStackLayout(alignment: .trailing, spacing: 0))
+        return layout {
+            PlaybackControls(player: player, playback: playback)
+            PlaybackSpeedMenu()
+        }
+        // ボタンの幅を固定しているため、記号が隣と重ならない大きさまで拡大する
+        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+    }
+
+    /// 再生中だけ、画面の更新のたびに時刻を進める
+    private var ticker: some View {
+        TimelineView(.animation(paused: !player.isPlaying)) { context in
+            Color.clear.onChange(of: context.date) { old, new in
+                // 一時停止やアプリの切り替えの間に過ぎた時間は、再生に含めない
+                playback.advance(player, by: min(new.timeIntervalSince(old), 0.1), speed: speed)
+            }
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+/// 段階を送るボタンと、再生の位置。再生中は画面の更新のたびに作り直されるため、開いたままにする速さのメニューは含めない
+private struct PlaybackControls: View {
+    let player: ScenePlayer
+    let playback: ArticlePlayback
+
+    var body: some View {
         HStack(spacing: 4) {
             controlButton("前の段階", systemImage: "backward.frame.fill", isEnabled: player.canStepBackward) {
                 playback.stepBackward(player)
@@ -47,14 +78,13 @@ struct SceneView: View {
                 .padding(.leading, 6)
             Text("\(player.moment.step + 1)/\(player.timeline.steps.count)")
                 .font(.caption.monospacedDigit())
+                .fixedSize()
                 .foregroundStyle(.secondary)
                 // 選べる文字にすると、読み上げ用の文が使われなくなる
                 .textSelection(.disabled)
                 .accessibilityLabel("\(player.timeline.steps.count)段階のうち\(player.moment.step + 1)")
                 .padding(.leading, 6)
         }
-        // ボタンの幅を固定しているため、記号が隣と重ならない大きさまで拡大する
-        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
     }
 
     private var playTitle: String {
@@ -74,17 +104,6 @@ struct SceneView: View {
             .contentShape(.rect)
             .disabled(!isEnabled)
     }
-
-    /// 再生中だけ、画面の更新のたびに時刻を進める
-    private var ticker: some View {
-        TimelineView(.animation(paused: !player.isPlaying)) { context in
-            Color.clear.onChange(of: context.date) { old, new in
-                // 一時停止やアプリの切り替えの間に過ぎた時間は、再生に含めない
-                playback.advance(player, by: min(new.timeIntervalSince(old), 0.1))
-            }
-        }
-        .accessibilityHidden(true)
-    }
 }
 
 /// 段階ごとに区切ったシークバー。タップやドラッグした位置へ移動する
@@ -97,10 +116,11 @@ private struct StepScrubber: View {
     var body: some View {
         GeometryReader { geometry in
             HStack(spacing: spacing) {
-                ForEach(Array(timeline.steps.enumerated()), id: \.offset) { index, step in
+                ForEach(timeline.steps.indices, id: \.self) { index in
+                    let duration = timeline.duration(of: index)
                     let width = max(0, geometry.size.width - spacing * CGFloat(timeline.steps.count - 1))
-                        * step.duration / timeline.duration
-                    let progress = min(max((time - timeline.start(of: index)) / step.duration, 0), 1)
+                        * duration / timeline.duration
+                    let progress = min(max((time - timeline.start(of: index)) / duration, 0), 1)
                     Capsule()
                         .fill(Color.primary.opacity(0.15))
                         .overlay(alignment: .leading) {

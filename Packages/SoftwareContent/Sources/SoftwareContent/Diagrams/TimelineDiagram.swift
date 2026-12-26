@@ -58,7 +58,8 @@ struct TimelineDiagram {
                 let isFirst = !steps[..<index].contains { $0.group == steps[index].group }
                 return SceneStep(
                     steps[index].caption, opening: isFirst ? [group.title] + group.lanes.map(\.name) : [],
-                    motion: motion ?? max(Double(ends.count) * 1.5, 3), text: texts(at: index, ends: ends).joined(separator: "、")
+                    motion: motion ?? max(Double(ends.count) * 1.5, 3), text: labels(at: index).joined(separator: "、"),
+                    lastText: group.lanes.flatMap(\.segments).map(\.end).max().flatMap { ends.contains($0) ? group.result : nil } ?? ""
                 )
             },
             captionPositions: steps.map { step in
@@ -77,11 +78,9 @@ struct TimelineDiagram {
         return groups[steps[step].group].lanes.flatMap(\.segments).filter { start < time($0) && time($0) <= steps[step].until }
     }
 
-    /// 段階の中で読めるようになる文字。帯の文字は、半分まで描いた段階で読めるものとする
-    private func texts(at step: Int, ends: Set<Double>) -> [String] {
-        let group = groups[steps[step].group]
-        let result = group.lanes.flatMap(\.segments).map(\.end).max().flatMap { ends.contains($0) ? group.result : nil }
-        return (segments(at: step, reaching: { ($0.start + $0.end) / 2 }).map(\.label) + [result ?? ""]).filter { !$0.isEmpty }
+    /// 段階の中で読めるようになる帯の文字。半分まで描いた段階で読めるものとする
+    private func labels(at step: Int) -> [String] {
+        segments(at: step, reaching: { ($0.start + $0.end) / 2 }).map(\.label).filter { !$0.isEmpty }
     }
 
     /// 現時点でそのグループをどこまで描くかを表す時刻
