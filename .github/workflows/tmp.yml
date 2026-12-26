@@ -10,14 +10,14 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {name: implicit-modules, prebuild: false, extra: SWIFT_ENABLE_EXPLICIT_MODULES=NO CLANG_ENABLE_EXPLICIT_MODULES=NO}
-          - {name: prebuild, prebuild: true, extra: ''}
-          - {name: prebuild-implicit, prebuild: true, extra: SWIFT_ENABLE_EXPLICIT_MODULES=NO CLANG_ENABLE_EXPLICIT_MODULES=NO}
+          - {name: log, extra: ''}
+          - {name: wmo, extra: SWIFT_COMPILATION_MODE=wholemodule}
+          - {name: resolved, extra: -disableAutomaticPackageResolution -skipPackageUpdates}
     name: ${{ matrix.name }}
     runs-on: macos-26-intel
     timeout-minutes: 60
     env:
-      BUILD: xcodebuild build -project AnimatedKnowledge.xcodeproj -scheme Software -clonedSourcePackagesDirPath build/SourcePackages -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO ARCHS=x86_64 ${{ matrix.extra }}
+      BUILD: xcodebuild build -project AnimatedKnowledge.xcodeproj -scheme Software -clonedSourcePackagesDirPath build/SourcePackages -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO ARCHS=x86_64 SWIFT_ENABLE_EXPLICIT_MODULES=NO CLANG_ENABLE_EXPLICIT_MODULES=NO ${{ matrix.extra }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: {persist-credentials: false}
@@ -27,13 +27,17 @@ jobs:
           key: source-packages-${{ runner.os }}-${{ hashFiles('AnimatedKnowledge.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
       - run: xcodebuild -resolvePackageDependencies -project AnimatedKnowledge.xcodeproj -scheme Software -clonedSourcePackagesDirPath build/SourcePackages
       - name: 解析の前のビルド
-        if: matrix.prebuild
         run: |
           eval "$BUILD" | tail -3
           find Packages Apps -name '*.swift' -exec sh -c 'printf "\n" >> "$1"' _ {} \;
       - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with: {languages: swift, build-mode: manual}
       - name: 解析しながらのビルド
-        run: eval "$BUILD"
+        run: |
+          date +%T; eval "$BUILD" | while IFS= read -r l; do echo "$(date +%T) $(echo "$l" | cut -c1-160)"; done | grep -E 'SwiftCompile|SwiftEmit|Resolve|SUCCEEDED|Ld ' ; date +%T
+      - name: 解析の記録
+        run: |
+          cd "$RUNNER_TEMP/codeql_databases"; find . -name '*.log' | head -50 | xargs ls -lT | awk '{print $8,$5,$NF}' | sort | cut -c1-200
+          L=$(find . -name 'build-tracer.log' | head -1); grep -cE 'swift' "$L"; grep -E 'Executing|Initializing|swift-frontend|swiftc' "$L" | cut -c1-260 | awk 'NR%25==1' | head -80
       - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with: {upload: never}
