@@ -12,6 +12,9 @@ struct EventLoopDiagram {
         var lanes: [[String]]
         /// この状態で新しく出力した文字
         var output: String?
+        /// 今していることと、その理由。`\n` で2行にできる
+        var note: String
+        var tone = DiagramTone.request
     }
 
     struct Step {
@@ -20,18 +23,18 @@ struct EventLoopDiagram {
     }
 
     var code: [String]
-    /// 欄の名前。最初の欄を「実行中」として扱う
+    /// 欄の名前。2行目に役割を書く。最初の欄を「実行中」として扱う
     var laneNames: [String]
     var steps: [Step]
 
     static let lineHeight: CGFloat = 19
     static let codePadding: CGFloat = 6
-    static let laneTitleHeight: CGFloat = 22
+    static let noteHeight: CGFloat = 38
+    static let laneTitleHeight: CGFloat = 34
     static let chipHeight: CGFloat = 24
     static let chipSpacing: CGFloat = 4
     static let outputHeight: CGFloat = 26
-    static let spacing: CGFloat = 12
-    static let secondsPerFrame = 1.1
+    static let spacing: CGFloat = 8
 
     var codeHeight: CGFloat { CGFloat(code.count) * Self.lineHeight + Self.codePadding * 2 }
     var laneHeight: CGFloat {
@@ -40,33 +43,37 @@ struct EventLoopDiagram {
     }
 
     func scene(id: String) -> KnowledgeScene {
-        KnowledgeScene(
+        let sceneSteps = steps.map { step in
+            SceneStep(step.caption, beats: step.frames.map { frame in
+                let output = frame.output.map { "出力：\($0)" } ?? ""
+                return SceneBeat(motion: 1.4, text: frame.note + output, spokenText: [frame.note, output].filter { !$0.isEmpty }.joined(separator: "、"))
+            })
+        }
+        return KnowledgeScene(
             id: id,
-            height: codeHeight + Self.spacing + Self.laneTitleHeight + laneHeight + Self.spacing + Self.outputHeight,
-            steps: steps.map { SceneStep($0.caption, motion: Double($0.frames.count) * Self.secondsPerFrame) }
+            height: codeHeight + Self.noteHeight + Self.laneTitleHeight + laneHeight + Self.outputHeight + Self.spacing * 3,
+            steps: sceneSteps
         ) { moment in
-            EventLoopDiagramView(diagram: self, moment: moment)
+            EventLoopDiagramView(diagram: self, state: transition(at: moment, ranges: sceneSteps[moment.step].beatRanges))
         }
     }
 
     /// 直前の状態から現在の状態へ移る途中の様子
     struct Transition {
-        var previous: Frame
+        var previous: Frame?
         var current: Frame
         var progress: Double
         var pastOutputs: [String]
     }
 
-    func transition(at moment: SceneMoment) -> Transition {
-        let past = steps[..<moment.step].flatMap(\.frames)
+    private func transition(at moment: SceneMoment, ranges: [ClosedRange<Double>]) -> Transition {
         let frames = steps[moment.step].frames
-        let position = moment.progress * Double(frames.count)
-        let index = min(Int(position), frames.count - 1)
-        let earlier = past + frames[..<index]
+        let index = ranges.lastIndex { $0.lowerBound <= moment.progress } ?? 0
+        let earlier = steps[..<moment.step].flatMap(\.frames) + frames[..<index]
         return Transition(
-            previous: earlier.last ?? Frame(lanes: laneNames.map { _ in [] }),
+            previous: earlier.last,
             current: frames[index],
-            progress: position - Double(index),
+            progress: moment.progress.part(ranges[index]),
             pastOutputs: earlier.compactMap(\.output)
         )
     }
@@ -74,7 +81,7 @@ struct EventLoopDiagram {
 
 private struct EventLoopDiagramView: View {
     let diagram: EventLoopDiagram
-    let moment: SceneMoment
+    let state: EventLoopDiagram.Transition
 
     private struct Chip: Identifiable {
         var id: String
@@ -83,20 +90,21 @@ private struct EventLoopDiagramView: View {
         var opacity: Double
     }
 
+    private var previousLanes: [[String]] { state.previous?.lanes ?? diagram.laneNames.map { _ in [] } }
+
     var body: some View {
-        let state = diagram.transition(at: moment)
-        let travel = state.progress.part(0, 0.5)
         VStack(alignment: .leading, spacing: EventLoopDiagram.spacing) {
-            code(state, travel: travel)
-            lanes(state, travel: travel)
-            output(state)
+            code(travel: state.progress.part(0, 0.3))
+            note
+            lanes(travel: state.progress.part(0.25, 0.8))
+            output
         }
     }
 
-    private func code(_ state: EventLoopDiagram.Transition, travel: Double) -> some View {
+    private func code(travel: Double) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             ForEach(diagram.code.indices, id: \.self) { index in
-                let before = state.previous.line == index ? 1 - travel : 0
+                let before = state.previous?.line == index ? 1 - travel : 0
                 let after = state.current.line == index ? travel : 0
                 Text(diagram.code[index])
                     .font(.system(size: 11.5, design: .monospaced))
@@ -111,19 +119,30 @@ private struct EventLoopDiagramView: View {
         .background(Color.primary.opacity(0.05), in: .rect(cornerRadius: 8))
     }
 
-    private func lanes(_ state: EventLoopDiagram.Transition, travel: Double) -> some View {
+    /// 今していること。コードと欄の間に置き、どちらを見ていても目に入るようにする
+    private var note: some View {
+        let isLeaving = state.progress < 0.15
+        let frame = isLeaving ? state.previous : state.current
+        let color = (frame?.tone ?? .request).color
+        return Text(frame?.note ?? "")
+            .font(.system(size: 11.5, weight: .medium))
+            .multilineTextAlignment(.center)
+            .lineLimit(2)
+            .minimumScaleFactor(0.8)
+            .padding(.horizontal, 4)
+            .frame(maxWidth: .infinity, minHeight: EventLoopDiagram.noteHeight)
+            .noteBackground(color)
+            .opacity(frame == nil ? 0 : isLeaving ? 1 - state.progress.part(0, 0.15) : state.progress.part(0.15, 0.3))
+    }
+
+    private func lanes(travel: Double) -> some View {
         GeometryReader { geometry in
             let spacing: CGFloat = 8
             let width = (geometry.size.width - spacing * CGFloat(diagram.laneNames.count - 1)) / CGFloat(diagram.laneNames.count)
-            let chips = chips(from: state.previous, to: state.current, travel: travel, laneWidth: width, spacing: spacing)
             ZStack(alignment: .topLeading) {
                 ForEach(diagram.laneNames.indices, id: \.self) { index in
                     VStack(spacing: 0) {
-                        Text(diagram.laneNames[index])
-                            .font(.system(size: 11.5, weight: .semibold))
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.8)
+                        laneName(diagram.laneNames[index].components(separatedBy: "\n"))
                             .frame(height: EventLoopDiagram.laneTitleHeight)
                         RoundedRectangle(cornerRadius: 7)
                             .strokeBorder(Color.primary.opacity(0.25))
@@ -132,7 +151,7 @@ private struct EventLoopDiagramView: View {
                     .frame(width: width)
                     .offset(x: CGFloat(index) * (width + spacing))
                 }
-                ForEach(chips) { chip in
+                ForEach(chips(travel: travel, laneWidth: width, spacing: spacing)) { chip in
                     let color = (chip.isRunning ? DiagramTone.request : .waiting).color
                     Text(chip.id)
                         .font(.system(size: 11, weight: .medium, design: .monospaced))
@@ -151,35 +170,42 @@ private struct EventLoopDiagramView: View {
         .frame(height: EventLoopDiagram.laneTitleHeight + diagram.laneHeight)
     }
 
-    private func chips(
-        from previous: EventLoopDiagram.Frame, to current: EventLoopDiagram.Frame,
-        travel: Double, laneWidth: CGFloat, spacing: CGFloat
-    ) -> [Chip] {
-        func places(_ frame: EventLoopDiagram.Frame) -> [String: (lane: Int, origin: CGPoint)] {
+    private func laneName(_ lines: [String]) -> some View {
+        VStack(spacing: 0) {
+            Text(lines[0]).font(.system(size: 11.5, weight: .semibold))
+            ForEach(lines.dropFirst(), id: \.self) { Text($0).font(.system(size: 10.5)).foregroundStyle(.secondary) }
+        }
+        .lineLimit(1)
+        .minimumScaleFactor(0.8)
+    }
+
+    private func chips(travel: Double, laneWidth: CGFloat, spacing: CGFloat) -> [Chip] {
+        func origin(lane: Int, row: Int) -> CGPoint {
+            CGPoint(
+                x: CGFloat(lane) * (laneWidth + spacing) + EventLoopDiagram.chipSpacing,
+                y: EventLoopDiagram.laneTitleHeight + EventLoopDiagram.chipSpacing
+                    + CGFloat(row) * (EventLoopDiagram.chipHeight + EventLoopDiagram.chipSpacing)
+            )
+        }
+        func places(_ lanes: [[String]]) -> [String: (lane: Int, origin: CGPoint)] {
             var result: [String: (lane: Int, origin: CGPoint)] = [:]
-            for (lane, names) in frame.lanes.enumerated() {
-                for (row, name) in names.enumerated() {
-                    result[name] = (lane, CGPoint(
-                        x: CGFloat(lane) * (laneWidth + spacing) + EventLoopDiagram.chipSpacing,
-                        y: EventLoopDiagram.laneTitleHeight + EventLoopDiagram.chipSpacing
-                            + CGFloat(row) * (EventLoopDiagram.chipHeight + EventLoopDiagram.chipSpacing)
-                    ))
-                }
+            for (lane, names) in lanes.enumerated() {
+                for (row, name) in names.enumerated() { result[name] = (lane, origin(lane: lane, row: row)) }
             }
             return result
         }
-        let before = places(previous), after = places(current)
+        let before = places(previousLanes), after = places(state.current.lanes)
+        let isRunning = previousLanes[0].isEmpty == false
         return Set(before.keys).union(after.keys).sorted().compactMap { name in
             switch (before[name], after[name]) {
             case (let start?, let end?):
-                let origin = CGPoint(
-                    x: start.origin.x + (end.origin.x - start.origin.x) * travel,
-                    y: start.origin.y + (end.origin.y - start.origin.y) * travel
-                )
-                return Chip(id: name, origin: origin, isRunning: (travel < 0.5 ? start : end).lane == 0, opacity: 1)
+                return Chip(id: name, origin: point(from: start.origin, to: end.origin, travel), isRunning: (travel < 0.5 ? start : end).lane == 0, opacity: 1)
             case (let start?, nil):
                 // 入れ替わる処理と重ならないよう、先に消す
                 return Chip(id: name, origin: start.origin, isRunning: start.lane == 0, opacity: 1 - travel.part(0, 0.4))
+            case (nil, let end?) where end.lane != 0 && isRunning:
+                // 待ち行列には、実行中の処理が入れる
+                return Chip(id: name, origin: point(from: origin(lane: 0, row: 0), to: end.origin, travel), isRunning: false, opacity: travel.part(0, 0.2))
             case (nil, let end?):
                 return Chip(id: name, origin: end.origin, isRunning: end.lane == 0, opacity: travel.part(0.4, 1))
             case (nil, nil):
@@ -188,13 +214,17 @@ private struct EventLoopDiagramView: View {
         }
     }
 
-    private func output(_ state: EventLoopDiagram.Transition) -> some View {
+    private func point(from start: CGPoint, to end: CGPoint, _ travel: Double) -> CGPoint {
+        CGPoint(x: start.x + (end.x - start.x) * travel, y: start.y + (end.y - start.y) * travel)
+    }
+
+    private var output: some View {
         HStack(spacing: 6) {
             Text("出力")
                 .font(.system(size: 11.5, weight: .semibold))
                 .foregroundStyle(.secondary)
             ForEach(Array(state.pastOutputs.enumerated()), id: \.offset) { _, text in outputChip(text) }
-            if let text = state.current.output { outputChip(text).opacity(state.progress.part(0.5, 0.8)) }
+            if let text = state.current.output { outputChip(text).opacity(state.progress.part(0.8, 1)) }
         }
         .frame(height: EventLoopDiagram.outputHeight)
     }

@@ -2,24 +2,24 @@ import KnowledgeCore
 import KnowledgeUI
 import SwiftUI
 
-/// コードを1行ずつ動かしながら、変数・予約した更新・画面などの中身がどう変わるかを、種類ごとの欄に並べて描く図
+/// コードを1行ずつ動かしながら、変数・予約した更新・画面などの中身がどう変わるかを、種類ごとの欄に並べて描く図。
+/// 新しい中身は、それを作った行か、もとになった欄から運ぶ
 struct CodeStateDiagram {
     struct Lane {
         var name: String
         var tone: DiagramTone
+        /// 上下の欄の中身を縦にそろえるときの、中身の幅
+        var valueWidth: CGFloat?
     }
 
-    struct Value: Equatable, ExpressibleByStringLiteral {
+    struct Note: Equatable {
         var text: String
-        /// 省くと、欄の色を使う
-        var tone: DiagramTone?
+        var tone: DiagramTone
 
-        init(_ text: String, _ tone: DiagramTone) {
+        init(_ text: String, _ tone: DiagramTone = .note) {
             self.text = text
             self.tone = tone
         }
-
-        init(stringLiteral value: String) { text = value }
     }
 
     /// ある時点の状態
@@ -27,11 +27,21 @@ struct CodeStateDiagram {
         /// 動いている行
         var line: Int?
         /// 欄ごとの中身。`lanes` と同じ順に並べる
-        var values: [[Value]]
+        var values: [[String]]
+        /// 新しい中身のもとになった欄。省くと、動いている行から運ぶ
+        var source: Int?
+        /// 動いている行の右に書く、その行がすること
+        var lineNote: Note?
+        /// 中身の右に書く、その意味や理由。欄の番号ごとに書く
+        var laneNotes: [Int: Note] = [:]
+        /// 図の下に書く結果。省くと、前の結果を残す
+        var result: Note?
     }
 
     struct Step {
         var caption: String
+        /// 図の上に書く、今の場面。省くと、前の場面が続く
+        var title: String?
         /// 指定すると、コードを入れ替え、欄を空にしてから始める
         var code: [String]?
         var frames: [Frame]
@@ -40,81 +50,135 @@ struct CodeStateDiagram {
     var lanes: [Lane]
     var steps: [Step]
 
+    static let titleHeight: CGFloat = 24
     static let lineHeight: CGFloat = 19
     static let codePadding: CGFloat = 6
     static let laneHeight: CGFloat = 32
     static let spacing: CGFloat = 12
-    static let secondsPerFrame = 1.1
+    static let resultHeight: CGFloat = 26
 
     var codeHeight: CGFloat {
         CGFloat(steps.compactMap { $0.code?.count }.max() ?? 0) * Self.lineHeight + Self.codePadding * 2
     }
+    var lanesY: CGFloat { Self.titleHeight + codeHeight + Self.spacing }
+    var resultY: CGFloat { lanesY + CGFloat(lanes.count) * Self.laneHeight + 6 }
+    private var hasResult: Bool { steps.flatMap(\.frames).contains { $0.result != nil } }
 
     func scene(id: String) -> KnowledgeScene {
-        KnowledgeScene(
+        let sceneSteps = steps.indices.map { step in
+            SceneStep(steps[step].caption, beats: steps[step].frames.indices.map { beat(step: step, frame: $0) })
+        }
+        return KnowledgeScene(
             id: id,
-            height: codeHeight + Self.spacing + CGFloat(lanes.count) * Self.laneHeight,
-            steps: steps.map { SceneStep($0.caption, motion: Double($0.frames.count) * Self.secondsPerFrame) }
+            height: hasResult ? resultY + Self.resultHeight : resultY - 6,
+            steps: sceneSteps
         ) { moment in
-            CodeStateDiagramView(diagram: self, moment: moment)
+            CodeStateDiagramView(diagram: self, transition: transition(at: moment, ranges: sceneSteps[moment.step].beatRanges))
         }
     }
 
     /// 直前の状態から現在の状態へ移る途中の様子
     struct Transition {
+        var title: String
         var code: [String]
         var previous: Frame
         var current: Frame
+        var previousResult: Note?
         var progress: Double
     }
 
-    func transition(at moment: SceneMoment) -> Transition {
-        let firstStep = steps[...moment.step].lastIndex { $0.code != nil } ?? 0
-        let frames = steps[moment.step].frames
-        let position = moment.progress * Double(frames.count)
-        let index = min(Int(position), frames.count - 1)
-        let earlier = steps[firstStep ..< moment.step].flatMap(\.frames) + frames[..<index]
+    private func transition(at moment: SceneMoment, ranges: [ClosedRange<Double>]) -> Transition {
+        let frame = ranges.lastIndex { $0.lowerBound <= moment.progress } ?? 0
+        return transition(step: moment.step, frame: frame, progress: moment.progress.part(ranges[frame]))
+    }
+
+    private func transition(step: Int, frame: Int, progress: Double) -> Transition {
+        let firstStep = steps[...step].lastIndex { $0.code != nil } ?? 0
+        let earlier = steps[firstStep ..< step].flatMap(\.frames) + steps[step].frames[..<frame]
         return Transition(
+            title: steps[...step].last { $0.title != nil }?.title ?? "",
             code: steps[firstStep].code ?? [],
             previous: earlier.last ?? Frame(values: lanes.map { _ in [] }),
-            current: frames[index],
-            progress: position - Double(index)
+            current: steps[step].frames[frame],
+            previousResult: earlier.last { $0.result != nil }?.result,
+            progress: progress
         )
+    }
+
+    /// 1つの状態へ移る動きと、そこで新しく読む文字
+    private func beat(step: Int, frame: Int) -> SceneBeat {
+        let change = transition(step: step, frame: frame, progress: 1)
+        let title = frame == 0 ? steps[step].title : nil
+        let lineNote = change.previous.lineNote == change.current.lineNote ? nil : change.current.lineNote?.text
+        let values = lanes.indices.flatMap { lane in
+            let kept = Self.keptCount(from: change.previous.values[lane], to: change.current.values[lane])
+            return change.current.values[lane].dropFirst(kept).map { (lane: lanes[lane].name, value: $0) }
+        }
+        let notes = change.current.laneNotes.sorted { $0.key < $1.key }
+            .filter { change.previous.laneNotes[$0.key] != $0.value }.map(\.value.text)
+        func joined(_ values: [String], separator: String) -> String {
+            ([title, lineNote].compactMap(\.self) + values + notes + [change.current.result?.text].compactMap(\.self)).joined(separator: separator)
+        }
+        return SceneBeat(
+            motion: 1.6, text: joined(values.map(\.value), separator: ""),
+            spokenText: joined(values.map { "\($0.lane)：\($0.value)" }, separator: "、")
+        )
+    }
+
+    /// 前と同じ中身はそのまま残し、変わったところから後ろだけを入れ替える
+    static func keptCount(from previous: [String], to current: [String]) -> Int {
+        zip(previous, current).prefix { $0 == $1 }.count
     }
 }
 
 private struct CodeStateDiagramView: View {
     let diagram: CodeStateDiagram
-    let moment: SceneMoment
+    let transition: CodeStateDiagram.Transition
+
+    private var previous: CodeStateDiagram.Frame { transition.previous }
+    private var current: CodeStateDiagram.Frame { transition.current }
+    /// 行の色、行の意味、中身の移動、中身の意味、結果の順に動かす
+    private var lineProgress: Double { transition.progress.part(0, 0.25) }
+    private var lineNoteProgress: Double { transition.progress.part(0.2, 0.35) }
+    private var travel: Double { transition.progress.part(0.3, 0.75) }
+    private var laneNoteProgress: Double { transition.progress.part(0.75, 0.9) }
+    private var resultProgress: Double { transition.progress.part(0.85, 1) }
 
     var body: some View {
-        let state = diagram.transition(at: moment)
-        let travel = state.progress.part(0, 0.5)
-        VStack(alignment: .leading, spacing: CodeStateDiagram.spacing) {
-            code(state, travel: travel)
-            VStack(spacing: 0) {
-                ForEach(diagram.lanes.indices, id: \.self) { index in
-                    lane(
-                        diagram.lanes[index], from: state.previous.values[index], to: state.current.values[index],
-                        travel: travel
-                    )
-                }
+        ZStack(alignment: .topLeading) {
+            Text(transition.title)
+                .font(.system(size: 12.5, weight: .semibold))
+                .frame(height: CodeStateDiagram.titleHeight, alignment: .top)
+            code.offset(y: CodeStateDiagram.titleHeight)
+            ForEach(diagram.lanes.indices, id: \.self) { index in
+                lane(index).offset(y: diagram.lanesY + CGFloat(index) * CodeStateDiagram.laneHeight)
             }
+            ForEach(diagram.lanes.indices, id: \.self) { index in
+                values(index).offset(y: diagram.lanesY + CGFloat(index) * CodeStateDiagram.laneHeight)
+            }
+            result.offset(y: diagram.resultY)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
-    private func code(_ state: CodeStateDiagram.Transition, travel: Double) -> some View {
+    private var code: some View {
         VStack(alignment: .leading, spacing: 0) {
-            ForEach(state.code.indices, id: \.self) { index in
-                let before = state.previous.line == index ? 1 - travel : 0
-                let after = state.current.line == index ? travel : 0
-                Text(state.code[index])
-                    .font(.system(size: 11.5, design: .monospaced))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-                    .padding(.horizontal, 8)
-                    .frame(maxWidth: .infinity, minHeight: CodeStateDiagram.lineHeight, maxHeight: CodeStateDiagram.lineHeight, alignment: .leading)
-                    .background(DiagramTone.request.color.opacity(0.28 * min(before + after, 1)))
+            ForEach(transition.code.indices, id: \.self) { index in
+                let before = previous.line == index ? 1 - lineProgress : 0
+                let after = current.line == index ? lineProgress : 0
+                HStack(spacing: 6) {
+                    Text(transition.code[index])
+                        .font(.system(size: 11.5, design: .monospaced))
+                        .fixedSize()
+                    Spacer(minLength: 0)
+                    if let note = current.lineNote, current.line == index {
+                        noteBubble(note).opacity(previous.lineNote == note && previous.line == index ? 1 : lineNoteProgress)
+                    }
+                }
+                .padding(.leading, 8)
+                .padding(.trailing, 4)
+                .frame(maxWidth: .infinity, minHeight: CodeStateDiagram.lineHeight, maxHeight: CodeStateDiagram.lineHeight)
+                .background(DiagramTone.request.color.opacity(0.28 * min(before + after, 1)))
             }
         }
         .padding(.vertical, CodeStateDiagram.codePadding)
@@ -122,40 +186,81 @@ private struct CodeStateDiagramView: View {
         .background(Color.primary.opacity(0.05), in: .rect(cornerRadius: 8))
     }
 
-    private func lane(
-        _ lane: CodeStateDiagram.Lane, from previous: [CodeStateDiagram.Value], to current: [CodeStateDiagram.Value],
-        travel: Double
-    ) -> some View {
-        // 前と同じ中身はそのまま残し、変わったところだけを、消してから出す
-        let kept = zip(previous, current).prefix { $0 == $1 }.count
-        let isChanging = travel < 0.4
-        let values = isChanging ? previous : current
-        let opacity = isChanging ? 1 - travel.part(0, 0.4) : travel.part(0.4, 1)
-        return HStack(spacing: 6) {
-            Text(lane.name)
+    private static let nameWidth: CGFloat = 84
+
+    private func lane(_ index: Int) -> some View {
+        HStack(spacing: 6) {
+            Text(diagram.lanes[index].name)
                 .font(.system(size: 11.5, weight: .semibold))
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
-                .frame(width: 92, alignment: .leading)
-            HStack(spacing: 4) {
-                ForEach(values.indices, id: \.self) { index in
-                    let color = (values[index].tone ?? lane.tone).color
-                    Text(values[index].text)
-                        .font(.system(size: 11.5, weight: .medium, design: .monospaced))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                        .padding(.horizontal, 7)
-                        .frame(height: 22)
-                        .background(color.opacity(0.25), in: .rect(cornerRadius: 5))
-                        .overlay { RoundedRectangle(cornerRadius: 5).strokeBorder(color) }
-                        .opacity(index < kept ? 1 : opacity)
-                }
-            }
-            .padding(.horizontal, 4)
-            .frame(maxWidth: .infinity, minHeight: 28, alignment: .leading)
-            .background(Color.primary.opacity(0.05), in: .rect(cornerRadius: 6))
+                .frame(width: Self.nameWidth, alignment: .leading)
+            RoundedRectangle(cornerRadius: 6).fill(Color.primary.opacity(0.05)).frame(height: 28)
         }
         .frame(height: CodeStateDiagram.laneHeight)
+    }
+
+    private func values(_ index: Int) -> some View {
+        let kept = CodeStateDiagram.keptCount(from: previous.values[index], to: current.values[index])
+        let removed = previous.values[index].dropFirst(kept)
+        // 消える中身がまだ見えている間は、前の並びのまま描く
+        let isRemoving = !removed.isEmpty && travel < 0.3
+        let shown = isRemoving ? previous.values[index] : current.values[index]
+        let color = diagram.lanes[index].tone.color, width = diagram.lanes[index].valueWidth
+        let note = current.laneNotes[index]
+        return HStack(spacing: 4) {
+            ForEach(shown.indices, id: \.self) { position in
+                let isNew = !isRemoving && position >= kept
+                let progress = travel.part(removed.isEmpty ? 0 : 0.3, 1)
+                Text(shown[position])
+                    .font(.system(size: 11.5, weight: .medium, design: .monospaced))
+                    .fixedSize()
+                    .padding(.horizontal, width == nil ? 7 : 0)
+                    .frame(width: width, height: 22)
+                    .background(color.opacity(0.25), in: .rect(cornerRadius: 5))
+                    .background(StageBackground(), in: .rect(cornerRadius: 5))
+                    .overlay { RoundedRectangle(cornerRadius: 5).strokeBorder(color) }
+                    .opacity(position < kept ? 1 : isRemoving ? 1 - travel.part(0, 0.3) : progress.part(0, 0.2))
+                    .offset(y: isNew ? sourceDistance(to: index) * (1 - progress) : 0)
+            }
+            if let note {
+                noteBubble(note).opacity(previous.laneNotes[index] == note && !isRemoving ? 1 : laneNoteProgress)
+            }
+        }
+        .padding(.leading, Self.nameWidth + 10)
+        .frame(height: CodeStateDiagram.laneHeight)
+    }
+
+    /// 欄から、中身を運び始める場所までの距離
+    private func sourceDistance(to lane: Int) -> CGFloat {
+        if let source = current.source { return CGFloat(source - lane) * CodeStateDiagram.laneHeight }
+        guard let line = current.line else { return 0 }
+        let lineY = CodeStateDiagram.titleHeight + CodeStateDiagram.codePadding + (CGFloat(line) + 0.5) * CodeStateDiagram.lineHeight
+        return lineY - diagram.lanesY - (CGFloat(lane) + 0.5) * CodeStateDiagram.laneHeight
+    }
+
+    @ViewBuilder
+    private var result: some View {
+        if let note = current.result ?? transition.previousResult {
+            Text(note.text)
+                .font(.system(size: 11.5, weight: .medium))
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .padding(.horizontal, 4)
+                .frame(maxWidth: .infinity, minHeight: CodeStateDiagram.resultHeight)
+                .noteBackground(note.tone.color)
+                .opacity(note == transition.previousResult ? 1 : resultProgress)
+        }
+    }
+
+    private func noteBubble(_ note: CodeStateDiagram.Note) -> some View {
+        Text(note.text)
+            .font(.system(size: 10.5, weight: .medium))
+            .fixedSize()
+            .padding(.horizontal, 5)
+            .frame(height: 17)
+            .noteBackground(note.tone.color, cornerRadius: 6)
+            .background(StageBackground(), in: .rect(cornerRadius: 6))
     }
 }

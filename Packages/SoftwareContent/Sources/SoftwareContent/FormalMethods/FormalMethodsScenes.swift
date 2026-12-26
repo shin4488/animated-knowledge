@@ -18,357 +18,496 @@ enum FormalMethodsScenes {
     ]
 
     private static let benefit: BlockDiagram = {
-        let phases = ["設計", "実装", "テスト", "本番"]
-        func box(_ row: String, _ index: Int) -> String { "\(row)\(index)" }
-        func row(_ name: String, y: CGFloat) -> [BlockDiagram.Block] {
-            phases.indices.map { .init(id: box(name, $0), text: phases[$0], x: Double($0) * 0.265, width: 0.2, y: y) }
-        }
-        func links(_ row: String, from start: Int) -> [BlockDiagram.Event] {
-            (start ..< 3).map { .link(from: box(row, $0), to: box(row, $0 + 1), .request) }
+        func row(_ name: String, y: CGFloat, texts: [String]) -> [BlockDiagram.Block] {
+            texts.indices.map { .init(id: "\(name)\($0)", text: texts[$0], x: Double($0) * 0.265, width: 0.205, y: y, lines: 2) }
         }
         return BlockDiagram(
-            blocks: [.init(id: "title1", text: "レビューとテストだけ", x: 0, width: 1, y: 0, style: .label)]
-                + row("a", y: 30)
-                + [.init(id: "result1", text: "", x: 0, width: 1, y: 60, style: .label),
-                   .init(id: "title2", text: "設計で、すべての順序を調べる", x: 0, width: 1, y: 106, style: .label)]
-                + row("b", y: 136)
-                + [.init(id: "result2", text: "", x: 0, width: 1, y: 166, style: .label)],
-            steps: [
-                .init(caption: "設計に、まれな順序でだけ起きる誤りがあります。レビューでは、だれも気付きませんでした。", events: [
-                    .mark([box("a", 0)], .note),
-                    .text("result1", "設計に誤りが1つ"),
-                ]),
-                .init(caption: "テストでも、その順序を試さなければ成功します。誤りは本番環境まで残り、障害になって初めて見つかります。", events:
-                    links("a", from: 0) + [
-                        .mark([box("a", 2)], .response),
-                        .mark([box("a", 3)], .failure),
-                        .text("result1", "障害が起きてから見つかる"),
-                        .mark(["result1"], .failure),
-                    ]),
-                .init(caption: "形式手法では、設計の段階で、起こりうる順序をツールがすべて調べます。誤りと、そこに至る手順が分かります。", events: [
-                    .mark([box("b", 0)], .failure),
-                    .text("result2", "コードを書く前に見つかる"),
-                    .mark(["result2"], .failure),
-                ]),
-                .init(caption: "設計を直して、もう一度調べます。違反がなくなってから、実装に進みます。", events: [
-                    .mark([box("b", 0)], .response),
-                    .text("result2", "直した設計で作り始める"),
-                    .mark(["result2"], .response),
-                ] + links("b", from: 0) + [.mark((1 ..< 4).map { box("b", $0) }, .response)]),
-            ]
-        )
-    }()
-
-    private static let levels = BlockDiagram(
-        blocks: [
-            .init(id: "l3", text: "3 証明する", x: 0.72, width: 0.28, y: 0),
-            .init(id: "l3a", text: "", x: 0.72, width: 0.28, y: 26, style: .label),
-            .init(id: "l2", text: "2 調べる", x: 0.36, width: 0.28, y: 62),
-            .init(id: "l2a", text: "", x: 0.36, width: 0.4, y: 88, style: .label),
-            .init(id: "l1", text: "1 書く", x: 0, width: 0.28, y: 124),
-            .init(id: "l1a", text: "", x: 0, width: 0.4, y: 150, style: .label),
-        ],
-        steps: [
-            .init(caption: "段階1では、設計を、状態・操作・性質に分けて書きます。書くだけでも、決めていないことに気付きます。", events: [
-                .mark(["l1"], .request),
-                .text("l1a", "設計の抜けが分かる"),
-            ]),
-            .init(caption: "段階2では、書いた設計をツールに渡します。決めた範囲で、起こりうるすべての場合を自動で調べます。", events: [
-                .link(from: "l1", to: "l2", .request),
-                .mark(["l2"], .request),
-                .text("l2a", "まれな誤りが分かる"),
-            ]),
-            .init(caption: "段階3では、範囲を決めずに、いつでも正しいことを証明します。最も確かですが、手間も最も大きくなります。", events: [
-                .link(from: "l2", to: "l3", .request),
-                .mark(["l3"], .request),
-                .text("l3a", "いつでも正しい"),
-            ]),
-            .init(caption: "すべての段階を行う必要はありません。段階1だけでも役に立ちます。この後は、1つの例で順に進めます。", events: [
-                .mark(["l1", "l1a"], .response),
-                .mark(["l2", "l2a"], .response),
-            ]),
-        ]
-    )
-
-    private static let model: BlockDiagram = {
-        func column(_ index: Int) -> (x: Double, width: Double) { (Double(index) * 0.34, 0.32) }
-        let names = ["持ち主", "最後の番号", "保存済み"]
-        return BlockDiagram(
-            blocks: [.init(id: "head", text: "状態", x: 0, width: 1, y: 0, style: .label)]
-                + names.indices.map { .init(id: "name\($0)", text: names[$0], x: column($0).x, width: column($0).width, y: 24, style: .label) }
+            blocks: [.init(id: "title1", text: "レビューとテストだけの場合", x: 0, width: 1, y: 0, style: .label)]
+                + row("a", y: 26, texts: ["設計", "実装", "テスト", "本番"])
                 + [
-                    .init(id: "holder", text: "なし", x: column(0).x, width: column(0).width, y: 50),
-                    .init(id: "token", text: "0", x: column(1).x, width: column(1).width, y: 50),
-                    .init(id: "stored", text: "0", x: column(2).x, width: column(2).width, y: 50),
-                    .init(id: "operationHead", text: "", x: 0, width: 1, y: 92, style: .label),
-                    .init(id: "operation", text: "", x: 0.2, width: 0.6, y: 118),
-                    .init(id: "propertyHead", text: "", x: 0, width: 1, y: 160, style: .label),
-                    .init(id: "property", text: "", x: 0, width: 1, y: 186),
+                    .init(id: "note0", text: "", x: 0, width: 0.46, y: 72, style: .note, lines: 2),
+                    .init(id: "note2", text: "", x: 0.495, width: 0.24, y: 72, style: .note, lines: 2),
+                    .init(id: "note3", text: "", x: 0.76, width: 0.24, y: 72, style: .note, lines: 2),
+                    .init(id: "title2", text: "", x: 0, width: 1, y: 134, style: .label),
+                ]
+                + row("b", y: 160, texts: ["", "", "", ""])
+                + [
+                    .init(id: "check", text: "", x: 0, width: 0.46, y: 206, style: .note, lines: 2),
+                    .init(id: "result", text: "", x: 0.495, width: 0.505, y: 206, style: .note, lines: 2),
                 ],
             steps: [
-                .init(caption: "状態は、ある時点の値の組です。この例では、ロックの持ち主、最後に発行した番号、保存済みの結果の番号の3つです。", events: [
-                    .mark(["holder"], .request), .mark(["token"], .request), .mark(["stored"], .request),
+                .init(caption: "設計に、見つけにくい誤りがあります。", events: [
+                    .text("a0", "設計\n誤りあり", .note),
+                    .text("note0", "まれな順序で動くと起きる\nレビューで気付かなかった", .note),
                 ]),
-                .init(caption: "操作は、状態を変える出来事です。処理Aがロックを取ると、持ち主と番号が変わります。", events: [
-                    .text("operationHead", "操作"),
-                    .text("operation", "Aが取得"),
-                    .mark(["operation"], .note),
-                    .text("holder", "A"), .mark(["holder"], .note),
-                    .text("token", "1"), .mark(["token"], .note),
+                .init(caption: "テストに通り、誤りは本番まで残ります。", events: [
+                    .together([.link(from: "a0", to: "a1", .note), .text("a1", "実装\n誤りあり", .note)]),
+                    .together([.link(from: "a1", to: "a2", .note), .text("a2", "テスト\n成功", .response)]),
+                    .text("note2", "その順序は\n試していない", .note),
+                    .together([.link(from: "a2", to: "a3", .failure), .text("a3", "本番\n障害", .failure)]),
+                    .text("note3", "障害で初めて\n見つかる", .failure),
                 ]),
-                .init(caption: "期限切れも、操作として書きます。続けて処理Bが取得して保存すると、保存済みの番号が2になります。", events: [
-                    .mark(["holder", "token"], .request),
-                    .text("operation", "期限切れ"), .text("holder", "なし"), .mark(["holder"], .note),
-                    .text("operation", "Bが取得"), .text("holder", "B"), .text("token", "2"), .mark(["token"], .note),
-                    .text("operation", "Bが保存"), .text("stored", "2"), .mark(["stored"], .note),
+                .init(caption: "形式手法を使うと、設計の段階で見つかります。", events: [
+                    .together([
+                        .text("title2", "形式手法：設計の段階で、すべての順序をツールが試す"), .text("b0", "設計\n誤りあり", .note),
+                        .text("b1", "実装"), .text("b2", "テスト"), .text("b3", "本番"),
+                    ]),
+                    .together([.text("b0", "設計\n誤り発見", .failure), .text("check", "誤りと、そこに至る手順が\n分かる", .failure)]),
                 ]),
-                .init(caption: "性質は、どの操作の後でも守りたいことです。新しい結果を古い結果で上書きしないことを、番号の大小で表します。", events: [
-                    .text("propertyHead", "性質"),
-                    .text("property", "保存済みの番号は、小さくならない"),
-                    .mark(["property"], .response),
-                ]),
-            ]
-        )
-    }()
-
-    private static let proof: BlockDiagram = {
-        let rows = [("取得", "変わらない"), ("期限切れ", "変わらない"), ("保存", "記録以上の番号だけ")]
-        return BlockDiagram(
-            blocks: [
-                .init(id: "range", text: "処理の数", x: 0, width: 0.3, y: 0, style: .label),
-                .init(id: "two", text: "2つ", x: 0.32, width: 0.2, y: 0),
-                .init(id: "five", text: "5つ", x: 0.56, width: 0.2, y: 0),
-                .init(id: "many", text: "6つ以上", x: 0.8, width: 0.2, y: 0),
-                .init(id: "operationHead", text: "操作", x: 0, width: 0.3, y: 44, style: .label),
-                .init(id: "valueHead", text: "保存済みの番号は", x: 0.32, width: 0.44, y: 44, style: .label),
-            ] + rows.indices.flatMap { index -> [BlockDiagram.Block] in
-                let y = 72 + CGFloat(index) * 34
-                return [
-                    .init(id: "operation\(index)", text: rows[index].0, x: 0, width: 0.3, y: y),
-                    .init(id: "value\(index)", text: "", x: 0.32, width: 0.44, y: y),
-                    .init(id: "check\(index)", text: "", x: 0.8, width: 0.2, y: y, style: .label),
-                ]
-            } + [.init(id: "result", text: "", x: 0, width: 1, y: 180)],
-            steps: [
-                .init(caption: "段階2で調べたのは、処理が5つまでの範囲です。6つ以上でも正しいとは、まだ言えません。", events: [
-                    .mark(["two"], .response), .mark(["five"], .response), .mark(["many"], .note),
-                ]),
-                .init(caption: "証明では、処理の数ではなく、操作を1つずつ見ます。取得と期限切れは、保存済みの番号を変えません。", events: [
-                    .text("value0", rows[0].1), .text("check0", "減らない"), .mark(["value0", "check0"], .response),
-                    .text("value1", rows[1].1), .text("check1", "減らない"), .mark(["value1", "check1"], .response),
-                ]),
-                .init(caption: "保存は、記録以上の番号だけを受け付けます。そのため、保存でも番号は小さくなりません。", events: [
-                    .text("value2", rows[2].1), .text("check2", "減らない"), .mark(["value2", "check2"], .response),
-                ]),
-                .init(caption: "どの操作でも小さくならないので、何回行っても、処理がいくつあっても、小さくなりません。すべての場合を示せました。", events: [
-                    .text("result", "処理がいくつでも正しい"),
-                    .mark(["result"], .response),
-                    .mark(["many"], .response),
-                ]),
-            ]
-        )
-    }()
-
-    private static let stateCount: BlockDiagram = {
-        // 番号の比較を足した仕様を、TLC で調べたときの状態の数
-        let results = [("2つ・3回", 81), ("3つ・4回", 625), ("4つ・5回", 5_393), ("5つ・6回", 52_271)]
-        let widest = 0.42
-        func events(_ indices: Range<Int>) -> [BlockDiagram.Event] {
-            indices.flatMap { index -> [BlockDiagram.Event] in
-                [.text("bar\(index)", " "), .mark(["bar\(index)"], .request), .text("count\(index)", results[index].1.formatted())]
-            }
-        }
-        return BlockDiagram(
-            blocks: [
-                .init(id: "head", text: "処理の数・取得の上限", x: 0, width: 0.45, y: 0, style: .label),
-                .init(id: "countHead", text: "状態の数", x: 0.62, width: 0.38, y: 0, style: .label),
-            ] + results.indices.flatMap { index -> [BlockDiagram.Block] in
-                let y = 30 + CGFloat(index) * 36
-                let width = max(widest * Double(results[index].1) / Double(results.last!.1), 0.006)
-                return [
-                    .init(id: "name\(index)", text: results[index].0, x: 0, width: 0.29, y: y),
-                    .init(id: "bar\(index)", text: "", x: 0.32, width: width, y: y),
-                    .init(id: "count\(index)", text: "", x: 0.78, width: 0.22, y: y, style: .label),
-                ]
-            },
-            steps: [
-                .init(caption: "処理が2つ、ロックの取得が3回までなら、状態は81です。ツールは一瞬で調べ終わります。", events: events(0 ..< 1)),
-                .init(caption: "処理と回数を1つずつ増やすと、状態は8倍から10倍に増えていきます。", events: events(1 ..< 4)),
-                .init(caption: "そのため、小さい範囲から始めます。2つの処理だけでも、この記事の上書きの誤りは見つかりました。", events: [
-                    .mark(["name0", "bar0", "count0"], .response),
+                .init(caption: "直した設計で、実装を始めます。", events: [
+                    .text("b0", "設計\n直した", .response),
+                    .text("check", "もう一度調べて\n誤りなし", .response),
+                    .together([.link(from: "b0", to: "b1", .response), .mark(["b1"], .response)]),
+                    .together([.link(from: "b1", to: "b2", .response), .mark(["b2"], .response)]),
+                    .together([.link(from: "b2", to: "b3", .response), .mark(["b3"], .response)]),
+                    .text("result", "コードを書く前に\n見つけて直せた", .response),
                 ]),
             ]
         )
     }()
 
     private static let interleavings: BlockDiagram = {
+        // 上2つは、片方が終わってからもう片方が動く順序
         let orders = [
-            (["A読", "A書", "B読", "B書"], "2"), (["B読", "B書", "A読", "A書"], "2"),
-            (["A読", "B読", "A書", "B書"], "1"), (["A読", "B読", "B書", "A書"], "1"),
-            (["B読", "A読", "A書", "B書"], "1"), (["B読", "A読", "B書", "A書"], "1"),
+            ["A読む", "A書く", "B読む", "B書く"], ["B読む", "B書く", "A読む", "A書く"],
+            ["A読む", "B読む", "A書く", "B書く"], ["A読む", "B読む", "B書く", "A書く"],
+            ["B読む", "A読む", "A書く", "B書く"], ["B読む", "A読む", "B書く", "A書く"],
         ]
-        func cell(_ row: Int, _ column: Int) -> String { "cell\(row)-\(column)" }
-        func result(_ row: Int) -> String { "result\(row)" }
-        func run(_ row: Int) -> [BlockDiagram.Event] {
-            let isCorrect = orders[row].1 == "2"
-            return [
-                .mark((0 ..< 4).map { cell(row, $0) }, isCorrect ? .response : .failure),
-                .text(result(row), "結果 \(orders[row].1)"),
-                .mark([result(row)], isCorrect ? .response : .failure),
-            ]
+        let correct = 0 ..< 2, wrong = 2 ..< 6
+        func column(_ index: Int) -> Double { 0.21 + Double(index) * 0.2 }
+        func cells(_ rows: Range<Int>) -> [String] { rows.flatMap { row in (0 ..< 4).map { "cell\(row)-\($0)" } } }
+        func results(_ rows: Range<Int>) -> [String] { rows.map { "result\($0)" } }
+        func result(_ rows: Range<Int>, _ text: String, _ tone: DiagramTone) -> BlockDiagram.Event {
+            .together([.mark(cells(rows), tone)] + results(rows).map { .text($0, text, tone) })
         }
+        let names: [BlockDiagram.Event] = [.text("nameA", "処理A"), .text("nameCounter", "カウンター\nの値"), .text("nameB", "処理B")]
         return BlockDiagram(
             blocks: [
-                .init(id: "head", text: "実行の順序（左から右）", x: 0, width: 0.72, y: 0, style: .label),
-            ] + orders.indices.flatMap { row -> [BlockDiagram.Block] in
-                let y = 28 + CGFloat(row) * 32
-                return (0 ..< 4).map { column in
-                    .init(id: cell(row, column), text: orders[row].0[column], x: Double(column) * 0.185, width: 0.17, y: y)
-                } + [.init(id: result(row), text: "", x: 0.76, width: 0.24, y: y, style: .label)]
+                .init(id: "title", text: "", x: 0, width: 1, y: 0, style: .label),
+                .init(id: "nameA", text: "", x: 0, width: 0.2, y: 28, style: .label),
+                .init(id: "nameCounter", text: "", x: 0, width: 0.2, y: 81, style: .label, lines: 2),
+                .init(id: "nameB", text: "", x: 0, width: 0.2, y: 148, style: .label),
+                .init(id: "sum", text: "", x: 0, width: 1, y: 188, style: .note),
+                .init(id: "tested", text: "", x: 0, width: 1, y: 92, style: .note),
+                .init(id: "missed", text: "", x: 0, width: 1, y: 256, style: .note),
+            ] + (0 ..< 4).flatMap { index -> [BlockDiagram.Block] in
+                [
+                    .init(id: "a\(index)", text: "", x: column(index), width: 0.185, y: 28),
+                    .init(id: "value\(index)", text: "", x: column(index), width: 0.185, y: 88),
+                    .init(id: "b\(index)", text: "", x: column(index), width: 0.185, y: 148),
+                ]
+            } + orders.indices.flatMap { row -> [BlockDiagram.Block] in
+                let y = 26 + CGFloat(row) * 32 + (row < 2 ? 0 : 38)
+                return (0 ..< 4).map { .init(id: "cell\(row)-\($0)", text: "", x: Double($0) * 0.18, width: 0.17, y: y) }
+                    + [.init(id: "result\(row)", text: "", x: 0.73, width: 0.27, y: y, style: .label)]
             },
             steps: [
-                .init(caption: "値0のカウンターに、AとBが1ずつ足します。それぞれ、今の値を読み、1を足して書きます。片方が終わってからもう片方が動けば、2になります。", events: run(0) + run(1)),
-                .init(caption: "読んでから書くまでの間に、もう片方が読むと、どちらも0を読んで1を書きます。4つの操作でも順序は6通りあり、4通りで結果が誤ります。", events: (2 ..< 6).flatMap(run)),
-                .init(caption: "順番に呼び出すだけのテストは、上の2通りしか試しません。操作や処理の数が増えると、順序の数は急に増えます。", events: [
-                    .mark((0 ..< 2).flatMap { row in (0 ..< 4).map { cell(row, $0) } }, .request),
-                    .text("head", "テストで試した順序は、上の2行だけ"),
+                .init(caption: "片方が終わってから動けば、正しく足せます。", events: [
+                    .text("title", "AとBが1ずつ足す：Aが終わってから、Bが動く"),
+                ] + names + [
+                    .text("value0", "0"),
+                    .together([.link(from: "value0", to: "a0", .request), .text("a0", "0を読む", .request)]),
+                    .together([.text("a1", "1を書く", .request), .link(from: "a1", to: "value1", .request), .text("value1", "1", .request)]),
+                    .together([.text("value2", "1"), .link(from: "value2", to: "b2", .response), .text("b2", "1を読む", .response)]),
+                    .together([.text("b3", "2を書く", .response), .link(from: "b3", to: "value3", .response), .text("value3", "2", .response)]),
+                    .text("sum", "2回足して2になる：正しい", .response),
+                ], startsNewPage: true),
+                .init(caption: "書く前に読まれると、1回分が消えます。", events: [
+                    .text("title", "AとBが1ずつ足す：Aが書く前に、Bが読む"),
+                ] + names + [
+                    .text("value0", "0"),
+                    .together([.link(from: "value0", to: "a0", .request), .text("a0", "0を読む", .request)]),
+                    .together([.text("value1", "0"), .link(from: "value1", to: "b1", .failure), .text("b1", "0を読む", .failure)]),
+                    .together([.text("a2", "1を書く", .request), .link(from: "a2", to: "value2", .request), .text("value2", "1", .request)]),
+                    .together([.text("b3", "1を書く", .failure), .link(from: "b3", to: "value3", .failure), .text("value3", "1", .failure)]),
+                    .text("sum", "2回足したのに1のまま：誤り", .failure),
+                ], startsNewPage: true),
+                .init(caption: "4つの操作だけでも、順序は6通りあります。", events: [
+                    .text("title", "起こりうる順序は6通り（左から順に動く）"),
+                ] + orders.indices.flatMap { row in (0 ..< 4).map { .text("cell\(row)-\($0)", orders[row][$0]) } } + [
+                    result(correct, "結果2：正しい", .response),
+                    result(wrong, "結果1：誤り", .failure),
+                ], startsNewPage: true),
+                .init(caption: "形式手法は、6通りすべてを調べます。", events: [
+                    .together([.mark(cells(correct), .request), .text("tested", "順番に呼び出すテストが試すのは、上の2つだけ", .request)]),
+                    .text("missed", "形式手法は残りの4つも調べ、誤りを見つける", .response),
                 ]),
             ]
         )
     }()
 
-    private static let exploration = BlockDiagram(
-        blocks: [
-            .init(id: "s0", text: "最初の状態", x: 0.3, width: 0.4, y: 0),
-            .init(id: "a", text: "Aが取得", x: 0, width: 0.45, y: 54),
-            .init(id: "b", text: "Bが取得", x: 0.55, width: 0.45, y: 54),
-            .init(id: "ae", text: "期限切れ", x: 0, width: 0.45, y: 108),
-            .init(id: "be", text: "期限切れ", x: 0.55, width: 0.45, y: 108),
-            .init(id: "ab", text: "Bが取得", x: 0, width: 0.45, y: 162),
-            .init(id: "ba", text: "Aが取得", x: 0.55, width: 0.45, y: 162),
-            .init(id: "abb", text: "Bが保存", x: 0, width: 0.45, y: 216),
-            .init(id: "baa", text: "Aが保存", x: 0.55, width: 0.45, y: 216),
-            .init(id: "bad", text: "Aが保存", x: 0, width: 0.45, y: 270),
-            .init(id: "note", text: "", x: 0.5, width: 0.5, y: 270, style: .label),
-        ],
-        lines: [("s0", "a"), ("s0", "b"), ("a", "ae"), ("b", "be"), ("ae", "ab"), ("be", "ba"), ("ab", "abb"), ("ba", "baa"), ("abb", "bad")],
-        steps: [
-            .init(caption: "検査ツールは、最初の状態から、次に起こりうる操作をすべて調べます。ここでは、AとBのどちらがロックを取る場合もあります。", events: [
-                .mark(["s0"], .request),
-                .link(from: "s0", to: "a", .request), .mark(["a"], .request),
-                .link(from: "s0", to: "b", .request), .mark(["b"], .request),
-            ]),
-            .init(caption: "たどり着いた状態のそれぞれから、同じことを繰り返します。一度調べた状態は記録し、二度は調べません。図では、一部だけを示します。", events: [
-                .mark(["ae", "be"], .request),
-                .mark(["ab", "ba"], .request),
-                .mark(["abb", "baa"], .request),
-            ]),
-            .init(caption: "守るべき性質を破る操作が見つかると、そこまでの操作の列を示します。浅い順に調べるため、短い手順で見つかります。", events: [
-                .mark(["bad"], .failure),
-                .text("note", "性質に違反"),
-                .mark(["note"], .failure),
-                .mark(["s0", "a", "ae", "ab", "abb", "bad"], .failure),
-            ]),
-        ]
-    )
+    private static let levels: BlockDiagram = {
+        func row(_ index: Int, _ name: String, y: CGFloat) -> [BlockDiagram.Block] {
+            [
+                .init(id: "level\(index)", text: name, x: 0, width: 0.27, y: y, lines: 2),
+                .init(id: "work\(index)", text: "", x: 0.31, width: 0.37, y: y, lines: 2),
+                .init(id: "gain\(index)", text: "", x: 0.71, width: 0.29, y: y, style: .note, lines: 2),
+            ]
+        }
+        return BlockDiagram(
+            blocks: [
+                .init(id: "levelHead", text: "段階", x: 0, width: 0.27, y: 0, style: .label),
+                .init(id: "workHead", text: "すること", x: 0.31, width: 0.37, y: 0, style: .label),
+                .init(id: "gainHead", text: "得られること", x: 0.71, width: 0.29, y: 0, style: .label),
+            ] + row(1, "1 書く", y: 26) + row(2, "2 調べる", y: 104) + row(3, "3 証明する", y: 182)
+                + [.init(id: "result", text: "", x: 0, width: 1, y: 240, style: .note)],
+            steps: [
+                .init(caption: "書くだけでも、決めていないことに気付きます。", events: [
+                    .text("level1", "1 書く\n手間：小", .request),
+                    .text("work1", "設計を状態・操作・\n性質に分けて書く", .request),
+                    .text("gain1", "設計の抜けに\n気付く", .response),
+                ]),
+                .init(caption: "書いた設計を、ツールが自動で調べます。", events: [
+                    .together([.link(from: "level1", to: "level2", .request, label: "設計を渡す"), .text("level2", "2 調べる\n手間：中", .request)]),
+                    .text("work2", "決めた範囲の場合を\nツールがすべて試す", .request),
+                    .text("gain2", "まれな誤りが\n見つかる", .response),
+                ]),
+                .init(caption: "証明は最も確かで、手間も最も大きいです。", events: [
+                    .together([.link(from: "level2", to: "level3", .request, label: "さらに確かに"), .text("level3", "3 証明する\n手間：大", .request)]),
+                    .text("work3", "範囲を決めずに\n正しいことを示す", .request),
+                    .text("gain3", "設計がいつでも\n正しいと言える", .response),
+                ]),
+                .init(caption: "すべての段階を行わなくてもかまいません。", events: [
+                    .mark(["level1", "work1"], .response),
+                    .text("result", "段階1だけで止めても、役に立つ", .response),
+                ]),
+            ]
+        )
+    }()
 
+    private static let model: BlockDiagram = {
+        let values = [("ロックの持ち主", "なし", "今、ロックを持つ処理"), ("最後の番号", "0", "取るたびに1つ増える"), ("保存済みの番号", "0", "保存した結果に付く番号")]
+        let history = [("最初", "なし", "0", "0"), ("Aが取得", "A", "1", "0"), ("期限切れ", "なし", "1", "0"), ("Bが取得", "B", "2", "0"), ("Bが保存", "B", "2", "2")]
+        /// 操作と、変わった値だけに色を付ける
+        func operation(_ row: Int, changes: [Int]) -> [BlockDiagram.Event] {
+            let cells = [history[row].1, history[row].2, history[row].3]
+            return [
+                .text("operation\(row)", history[row].0, .request),
+                .together(cells.indices.map { .text("cell\(row)-\($0)", cells[$0], changes.contains($0) ? .note : nil) }),
+            ]
+        }
+        return BlockDiagram(
+            blocks: [
+                .init(id: "example", text: "", x: 0, width: 1, y: 0, style: .label),
+                .init(id: "lock", text: "", x: 0, width: 1, y: 24, style: .note),
+                .init(id: "expiry", text: "", x: 0, width: 1, y: 56, style: .note),
+                .init(id: "stateHead", text: "", x: 0, width: 1, y: 98, style: .label),
+                .init(id: "tableHead", text: "", x: 0, width: 1, y: 0, style: .label),
+                .init(id: "operationHead", text: "", x: 0, width: 0.27, y: 22, style: .label, lines: 2),
+                .init(id: "propertyHead", text: "", x: 0, width: 1, y: 242, style: .label),
+                .init(id: "property", text: "", x: 0, width: 1, y: 266, style: .note, lines: 2),
+            ] + values.indices.flatMap { index -> [BlockDiagram.Block] in
+                let y = 124 + CGFloat(index) * 34
+                return [
+                    .init(id: "name\(index)", text: "", x: 0, width: 0.32, y: y),
+                    .init(id: "value\(index)", text: "", x: 0.34, width: 0.15, y: y),
+                    .init(id: "meaning\(index)", text: "", x: 0.52, width: 0.48, y: y, style: .note),
+                    .init(id: "head\(index)", text: "", x: 0.3 + Double(index) * 0.24, width: 0.22, y: 22, style: .label, lines: 2),
+                ]
+            } + history.indices.flatMap { row -> [BlockDiagram.Block] in
+                let y = 68 + CGFloat(row) * 34
+                return [.init(id: "operation\(row)", text: "", x: 0, width: 0.27, y: y)]
+                    + (0 ..< 3).map { .init(id: "cell\(row)-\($0)", text: "", x: 0.3 + Double($0) * 0.24, width: 0.22, y: y) }
+            },
+            steps: [
+                .init(caption: "ロックの状態を、3つの値で表します。", events: [
+                    .text("example", "例：期限付きのロック（1つずつ使わせる仕組み）"),
+                    .text("lock", "先に取った処理だけが、集計して保存する"),
+                    .text("expiry", "処理が止まっても残らないよう、期限で切れる"),
+                    .text("stateHead", "状態：ある時点の値の組"),
+                ] + values.indices.map { index in
+                    .together([.text("name\(index)", values[index].0, .request), .text("value\(index)", values[index].1, .request), .text("meaning\(index)", values[index].2)])
+                }, startsNewPage: true),
+                .init(caption: "操作が起きるたびに、値が変わります。", events: [
+                    .text("tableHead", "処理AとBが、同じロックを使う"), .text("operationHead", "操作\n状態を変える"),
+                    .text("head0", "ロックの\n持ち主"), .text("head1", "最後の\n番号"), .text("head2", "保存済みの\n番号"),
+                    .text("operation0", "最初"), .text("cell0-0", "なし"), .text("cell0-1", "0"), .text("cell0-2", "0"),
+                ] + operation(1, changes: [0, 1]), startsNewPage: true),
+                .init(caption: "期限切れも、操作として書きます。", events: operation(2, changes: [0]) + operation(3, changes: [0, 1]) + operation(4, changes: [2])),
+                .init(caption: "最後に、いつも守りたいことを書きます。", events: [
+                    .text("propertyHead", "性質：どの操作の後でも守ること"),
+                    .together([
+                        .mark(history.indices.map { "cell\($0)-2" }, .response),
+                        .text("property", "保存済みの番号は、小さくならない\n（新しい結果を、古い結果で上書きしない）", .response),
+                    ]),
+                ]),
+            ]
+        )
+    }()
+
+    /// `\*` から後ろは、TLA+ のコメント
     private static let specification = MessageDiagram(
         messages: [
-            .init(title: "期限付きロックの仕様（抜粋）", parts: [
-                .init(name: "状態", lines: ["VARIABLES holder, token,", "          mine, stored"], color: .blue),
-                .init(name: "操作の条件", lines: ["Acquire(w) ==", "  /\\ holder = \"none\"", "  /\\ token < MaxToken"], color: .orange),
-                .init(name: "操作の結果", lines: ["  /\\ holder' = w", "  /\\ token' = token + 1"], color: .green),
-                .init(name: "起こりうる操作", lines: ["Next == \\/ Expire", "  \\/ \\E w \\in Workers :", "    Acquire(w) \\/ Write(w)"], color: .purple),
-                .init(name: "性質", lines: ["NoStaleWrite ==", "  [][stored' >= stored]_vars"], color: .red),
+            .init(title: "設計を書く言語TLA+で、ロックを書く（抜粋）", parts: [
+                .init(name: "状態", lines: [
+                    #"VARIABLES holder,  \* ロックの持ち主"#,
+                    #"          token,   \* 最後の番号"#,
+                    #"          mine,    \* 各処理が持つ番号"#,
+                    #"          stored   \* 保存済みの番号"#,
+                ], color: .blue),
+                .init(name: "操作", lines: [
+                    #"Acquire(w) ==  \* 処理wがロックを取る"#,
+                    #"  /\ holder = "none"   \* 持ち主なし"#,
+                    #"  /\ token < MaxToken  \* かつ、番号が上限未満"#,
+                ], color: .orange, note: "取れるのは、この条件がそろったときだけ"),
+                .init(name: "結果", lines: [
+                    #"  /\ holder' = w         \* 持ち主はw"#,
+                    #"  /\ token' = token + 1  \* 1増やす"#,
+                ], color: .green, note: "' を付けた名前は、操作の後の値"),
+                .init(name: "次の操作", lines: [
+                    #"Next == \/ Expire        \* 期限切れ"#,
+                    #"  \/ \E w \in Workers : \* どれかの処理"#,
+                    #"    Acquire(w) \/ Write(w) \* 取得か保存"#,
+                ], color: .purple, note: "順序は書かず、ツールがすべての順序を試す"),
+                .init(name: "性質", lines: [
+                    "NoStaleWrite ==",
+                    "  [][stored' >= stored]_vars",
+                ], color: .red, note: "保存済みの番号は、どの操作でも小さくならない"),
             ]),
         ],
         steps: [
-            .init(caption: "状態を変数で表します。holderはロックの持ち主、tokenは発行した最後の番号、mineは各自の番号、storedは保存済みの番号です。", message: 0, parts: [0]),
-            .init(caption: "操作には、実行できる条件を書きます。ロックを取れるのは、持ち主がいないときに限ります。", message: 0, parts: [1]),
-            .init(caption: "変数名に ' を付けると、操作の後の値を表します。ロックを取るたびに、番号を1つ増やします。", message: 0, parts: [2]),
-            .init(caption: "起こりうる操作を「または」で並べます。順序は書きません。どの操作がいつ起きるかは、検査ツールがすべて試します。", message: 0, parts: [3]),
-            .init(caption: "最後に、守るべき性質を書きます。保存済みの番号は、どの操作でも小さくなりません。つまり、古い持ち主が新しい結果を上書きしません。", message: 0, parts: [4]),
+            .init(caption: "各処理が持つ番号を足し、4つの変数で表します。", message: 0, parts: [0]),
+            .init(caption: "操作には、実行できる条件を書きます。", message: 0, parts: [1]),
+            .init(caption: "続けて、操作の後の値を書きます。", message: 0, parts: [2]),
+            .init(caption: "起こりうる操作を「または」で並べます。", message: 0, parts: [3]),
+            .init(caption: "最後に、守るべき性質を書きます。", message: 0, parts: [4]),
         ]
     )
 
+    private static let exploration: BlockDiagram = {
+        let path = [("a", "1 Aが取得"), ("expired", "2 期限切れ"), ("b2", "3 Bが取得"), ("saved", "4 Bが保存"), ("stale", "5 Aが保存")]
+        return BlockDiagram(
+            blocks: [
+                .init(id: "title", text: "ツールが、起こりうる操作をすべて試す", x: 0, width: 1, y: 0, style: .label),
+                .init(id: "start", text: "最初の状態", x: 0.5, width: 0.335, y: 26),
+                .init(id: "a", text: "", x: 0.34, width: 0.27, y: 78),
+                .init(id: "b", text: "", x: 0.72, width: 0.28, y: 78),
+                .init(id: "written", text: "", x: 0, width: 0.27, y: 130),
+                .init(id: "expired", text: "", x: 0.34, width: 0.27, y: 130),
+                .init(id: "other", text: "", x: 0.66, width: 0.34, y: 130, style: .note, lines: 2),
+                .init(id: "same", text: "", x: 0, width: 0.27, y: 190),
+                .init(id: "b2", text: "", x: 0.34, width: 0.27, y: 190),
+                .init(id: "sameNote", text: "", x: 0, width: 0.31, y: 222, style: .note, lines: 3),
+                .init(id: "saved", text: "", x: 0.34, width: 0.27, y: 242),
+                .init(id: "savedNote", text: "", x: 0.66, width: 0.34, y: 242, style: .note),
+                .init(id: "stale", text: "", x: 0.34, width: 0.27, y: 294),
+                .init(id: "staleNote", text: "", x: 0.66, width: 0.34, y: 287, style: .note, lines: 2),
+                .init(id: "result", text: "", x: 0, width: 1, y: 336, style: .note, lines: 2),
+            ],
+            steps: [
+                .init(caption: "どちらが先にロックを取る場合も調べます。", events: [
+                    .mark(["start"], .request),
+                    .together([
+                        .link(from: "start", to: "a", .request), .text("a", "Aが取得", .request),
+                        .link(from: "start", to: "b", .request), .text("b", "Bが取得", .request),
+                    ]),
+                    .text("other", "Bが先の場合も\n同じように続ける"),
+                ]),
+                .init(caption: "着いた状態から、また全部の操作を試します。", events: [
+                    .together([
+                        .link(from: "a", to: "written", .request), .text("written", "Aが保存", .request),
+                        .link(from: "a", to: "expired", .request), .text("expired", "期限切れ", .request),
+                    ]),
+                    .together([.link(from: "written", to: "same", .request), .text("same", "期限切れ", .request)]),
+                    .together([.link(from: "expired", to: "same", .waiting, label: "Aが保存"), .mark(["same"], .waiting)]),
+                    .text("sameNote", "どちらから来ても\n同じ状態なので\n二度は調べない", .waiting),
+                    .together([.link(from: "expired", to: "b2", .request), .text("b2", "Bが取得", .request)]),
+                ]),
+                .init(caption: "性質を破る操作が、見つかりました。", events: [
+                    .together([.link(from: "b2", to: "saved", .request), .text("saved", "Bが保存", .request)]),
+                    .text("savedNote", "保存済みの番号は2", .request),
+                    .together([.link(from: "saved", to: "stale", .failure), .text("stale", "Aが保存", .failure)]),
+                    .text("staleNote", "2から1に減る\n性質に違反", .failure),
+                ]),
+                .init(caption: "どうすれば違反が起きるのかも分かります。", events: [
+                    .together([.mark(["start"], .failure)] + path.map { .text($0.0, $0.1, .failure) }),
+                    .text("result", "違反に至る1から5の手順を、ツールが示す\n浅い順に調べるので、手順は短い", .failure),
+                ]),
+            ]
+        )
+    }()
+
     private static let counterexample = SequenceDiagram(
-        participants: ["処理A", "ロック", "処理B", "保存先"],
+        participants: ["処理A\n集計する", "ロック\n番号を渡す", "処理B\n集計する", "保存先\n結果を持つ"],
         steps: [
-            .init(caption: "処理Aがロックを取り、番号1を受け取ります。計算の途中で処理が長く止まり、その間にロックの期限が切れます。", events: [
-                .message(from: 0, to: 1, "取得", tone: .request),
-                .message(from: 1, to: 0, "番号 1", tone: .response),
-                .note(at: 0, "停止", tone: .waiting),
-                .note(at: 1, "期限切れ"),
+            .init(caption: "処理Aが止まり、ロックの期限が切れます。", events: [
+                .marker("ツールが見つけた手順"),
+                .message(from: 0, to: 1, "取得", detail: "使いたい", tone: .request),
+                .message(from: 1, to: 0, "番号 1", detail: "使ってよい", tone: .response),
+                .note(at: 0, "集計の途中で\n長く止まる", tone: .waiting),
+                .note(at: 1, "期限切れ\nほかの処理が取れる"),
             ]),
-            .init(caption: "処理Bがロックを取り、番号2を受け取って結果を保存します。ここまでは、想定した動作です。", events: [
-                .message(from: 2, to: 1, "取得", tone: .request),
-                .message(from: 1, to: 2, "番号 2", tone: .response),
-                .message(from: 2, to: 3, "保存", tone: .request),
-            ]),
-            .init(caption: "処理Aが再開します。期限切れに気付かないまま保存し、処理Bの新しい結果を古い結果で上書きします。", events: [
-                .message(from: 0, to: 3, "古い結果を保存", tone: .failure),
-                .note(at: 3, "2 → 1", tone: .failure),
+            .init(caption: "処理Bが、新しい結果を保存します。", events: [
+                .marker("Aが止まっている間に"),
+                .message(from: 2, to: 1, "取得", detail: "使いたい", tone: .request),
+                .message(from: 1, to: 2, "番号 2", detail: "使ってよい", tone: .response),
+                .message(from: 2, to: 3, "保存", detail: "番号2の結果", tone: .request),
+                .note(at: 3, "番号2の\n新しい結果", tone: .response),
+            ], startsNewPage: true),
+            .init(caption: "処理Aが、古い結果で上書きします。", events: [
+                .note(at: 0, "動き出す\n期限切れに気付かない", tone: .failure),
+                .message(from: 0, to: 3, "保存", detail: "番号1の古い結果", tone: .failure),
+                .note(at: 3, "番号1の古い結果に\n戻ってしまう", tone: .failure),
             ]),
         ]
     )
 
     private static let fencing = SequenceDiagram(
-        participants: ["処理A", "ロック", "処理B", "保存先"],
+        participants: ["処理A\n番号1を持つ", "保存先\n番号を比べる", "処理B\n番号2を持つ"],
         steps: [
-            .init(caption: "保存するときに、ロックの番号も送ります。保存先は、受け付けた最大の番号を記録します。処理Bの保存で、記録は2になります。", events: [
-                .note(at: 0, "番号 1 で停止", tone: .waiting),
-                .message(from: 2, to: 3, "番号 2", tone: .request),
-                .note(at: 3, "記録 2", tone: .response),
+            .init(caption: "保存先が、受け付けた番号を覚えます。", events: [
+                .marker("直した設計：保存のときに、番号も送る"),
+                .note(at: 0, "長く止まっている", tone: .waiting),
+                .message(from: 2, to: 1, "結果を保存", detail: "番号2", tone: .request),
+                .note(at: 1, "保存して\n最大の番号「2」を記録", tone: .response),
             ]),
-            .init(caption: "処理Aが、番号1で保存しようとします。記録した2より小さいため、保存先が拒否します。", events: [
-                .message(from: 0, to: 3, "番号 1", tone: .request),
-                .note(at: 3, "1 < 2 で拒否"),
-                .message(from: 3, to: 0, "エラー", tone: .failure),
+            .init(caption: "番号が古い保存は、拒否されます。", events: [
+                .note(at: 0, "動き出す", tone: .waiting),
+                .message(from: 0, to: 1, "結果を保存", detail: "番号1", tone: .request),
+                .note(at: 1, "1は、記録した2より小さい\n→ 保存しない"),
+                .message(from: 1, to: 0, "エラー", detail: "番号が古い", tone: .failure),
+                .note(at: 1, "Bの新しい結果が残る", tone: .response),
             ]),
-            .init(caption: "仕様にこの条件を1行足して検査し直します。処理が2つ、ロック取得が3回までの範囲では、起こりうる81状態のすべてで違反がありませんでした。", events: [
-                .note(at: 3, "違反なし", tone: .response),
-            ]),
+            .init(caption: "直した設計を、もう一度調べます。", events: [
+                .marker("この条件を仕様に足す"),
+                .note(at: 1, "記録した番号以上のときだけ\n保存できる", tone: .request),
+                .marker("ツールで、すべての順序を調べ直す"),
+                .note(at: 1, "81の状態すべてで、違反なし\n（処理が2つ、取得が3回までの範囲）", tone: .response),
+            ], startsNewPage: true),
         ]
     )
 
+    private static let proof: BlockDiagram = {
+        let rows = [("取得", "n", "番号を\n変えない"), ("期限切れ", "n", "番号を\n変えない"), ("保存", "n以上", "記録した番号\n以上だけ保存")]
+        func check(_ index: Int) -> [BlockDiagram.Event] {
+            [
+                .together([.mark(["operation\(index)"], .request), .text("before\(index)", "n")]),
+                .text("reason\(index)", rows[index].2, .response),
+                .together([.link(from: "before\(index)", to: "after\(index)", .response), .text("after\(index)", rows[index].1, .response)]),
+            ]
+        }
+        return BlockDiagram(
+            blocks: [
+                .init(id: "rangeHead", text: "処理の数がいくつなら、正しいと言えるか", x: 0, width: 1, y: 0, style: .label),
+            ] + (0 ..< 4).map { .init(id: "count\($0)", text: "\($0 + 2)つ", x: Double($0) * 0.165, width: 0.15, y: 24) } + [
+                .init(id: "many", text: "6つ以上", x: 0.7, width: 0.3, y: 24),
+                .init(id: "checked", text: "", x: 0, width: 0.645, y: 54, style: .note),
+                .init(id: "unchecked", text: "", x: 0.7, width: 0.3, y: 54, style: .note),
+                .init(id: "proofHead", text: "", x: 0, width: 1, y: 96, style: .label),
+                .init(id: "operationHead", text: "", x: 0, width: 0.25, y: 125, style: .label),
+                .init(id: "beforeHead", text: "", x: 0.28, width: 0.41, y: 118, style: .label, lines: 2),
+                .init(id: "reasonHead", text: "", x: 0.72, width: 0.28, y: 125, style: .label),
+                .init(id: "result", text: "", x: 0, width: 1, y: 300, style: .note, lines: 2),
+            ] + rows.indices.flatMap { index -> [BlockDiagram.Block] in
+                let y = 160 + CGFloat(index) * 45
+                return [
+                    .init(id: "operation\(index)", text: "", x: 0, width: 0.25, y: y + 7),
+                    .init(id: "before\(index)", text: "", x: 0.28, width: 0.15, y: y + 7),
+                    .init(id: "after\(index)", text: "", x: 0.53, width: 0.16, y: y + 7),
+                    .init(id: "reason\(index)", text: "", x: 0.72, width: 0.28, y: y, style: .note, lines: 2),
+                ]
+            },
+            steps: [
+                .init(caption: "ツールが調べられるのは、決めた範囲だけです。", events: [
+                    .together([.mark((0 ..< 4).map { "count\($0)" }, .response), .text("checked", "取得の回数を限って調べ、違反なし", .response)]),
+                    .together([.mark(["many"], .note), .text("unchecked", "調べていない", .note)]),
+                ]),
+                .init(caption: "証明では、処理の数ではなく操作を見ます。", events: [
+                    .together([
+                        .text("proofHead", "証明：操作を1つずつ見る"),
+                        .text("operationHead", "操作"), .text("beforeHead", "保存済みの番号\n前 → 後"), .text("reasonHead", "理由"),
+                        .text("operation0", rows[0].0), .text("operation1", rows[1].0), .text("operation2", rows[2].0),
+                    ]),
+                ] + check(0) + check(1)),
+                .init(caption: "保存でも、番号は小さくなりません。", events: check(2)),
+                .init(caption: "数えなくても、すべての場合を示せました。", events: [
+                    .text("result", "どの操作でも、番号は小さくならない\n→ 何回行っても、処理がいくつでも同じ", .response),
+                    .together([.mark(["many"], .response), .text("unchecked", "証明できた", .response)]),
+                ]),
+            ]
+        )
+    }()
+
     private static let liveness = BlockDiagram(
         blocks: [
-            .init(id: "done", text: "完了", x: 0.6, width: 0.4, y: 0),
-            .init(id: "waiting", text: "待機", x: 0, width: 0.4, y: 70),
-            .init(id: "running", text: "実行中", x: 0.6, width: 0.4, y: 70),
-            .init(id: "retry", text: "失敗 0回", x: 0.3, width: 0.4, y: 140),
-            .init(id: "failed", text: "", x: 0.6, width: 0.4, y: 210),
-            .init(id: "result", text: "", x: 0, width: 0.55, y: 210, style: .label),
+            .init(id: "title", text: "", x: 0, width: 1, y: 0, style: .label),
+            .init(id: "done", text: "完了", x: 0.64, width: 0.36, y: 28),
+            .init(id: "waiting", text: "待機", x: 0, width: 0.32, y: 98),
+            .init(id: "running", text: "実行中", x: 0.64, width: 0.36, y: 98),
+            .init(id: "retry", text: "", x: 0.3, width: 0.32, y: 168),
+            .init(id: "failed", text: "", x: 0.6, width: 0.4, y: 230),
+            .init(id: "result", text: "", x: 0, width: 0.56, y: 223, style: .note, lines: 2),
         ],
         steps: [
-            .init(caption: "失敗したら待機に戻って再試行する処理があります。どの状態にも誤りはなく、「悪いことが起きない」という性質は満たしています。", events: [
-                .link(from: "waiting", to: "running", .request),
-                .mark(["running"], .request),
-                .link(from: "running", to: "done", .response),
-                .mark(["done"], .response),
-            ]),
-            .init(caption: "「いつか完了する」という性質を検査すると、違反が見つかります。失敗し続けると、待機と実行中を繰り返し、終わりません。", events: [
-                .link(from: "waiting", to: "running", .failure),
-                .link(from: "running", to: "retry", .failure),
-                .text("retry", "失敗 1回"),
-                .link(from: "retry", to: "waiting", .failure),
-                .text("retry", "失敗 2回"),
-                .text("retry", "失敗 3回…"),
-                .text("result", "終わらない"),
-                .mark(["waiting", "running", "retry", "result"], .failure),
+            .init(caption: "失敗しても、誤った状態にはなりません。", events: [
+                .text("title", "失敗したら、待機に戻ってやり直す処理"),
+                .together([.link(from: "waiting", to: "running", .request, label: "始める"), .mark(["running"], .request)]),
+                .together([.link(from: "running", to: "done", .response, label: "成功"), .mark(["done"], .response)]),
+                .together([.link(from: "running", to: "retry", .note, label: "失敗"), .text("retry", "失敗 1回", .note)]),
+                .link(from: "retry", to: "waiting", .note, label: "やり直す"),
+                .text("result", "悪いことは起きない\n→ 安全性は満たす", .response),
             ], startsNewPage: true),
-            .init(caption: "3回失敗したら、「失敗」として終えます。検査では、必ず完了か失敗のどちらかに進むことを確かめられました。", events: [
-                .link(from: "waiting", to: "running", .request),
-                .link(from: "running", to: "done", .response),
-                .link(from: "running", to: "retry", .note),
-                .text("retry", "失敗 3回"),
-                .text("failed", "失敗として終了"),
-                .link(from: "retry", to: "failed", .note),
-                .mark(["failed"], .note),
-                .mark(["done"], .response),
-                .text("result", "必ず終わる"),
-                .mark(["result"], .response),
+            .init(caption: "失敗し続けると、いつまでも終わりません。", events: [
+                .text("title", "「いつか終わる」（活性）を調べると、違反"),
+                .together([.link(from: "waiting", to: "running", .failure, label: "始める"), .mark(["running"], .failure)]),
+                .together([.link(from: "running", to: "retry", .failure, label: "失敗"), .text("retry", "失敗 1回", .failure)]),
+                .together([.link(from: "retry", to: "waiting", .failure, label: "やり直す"), .mark(["waiting"], .failure)]),
+                .link(from: "waiting", to: "running", .failure, label: "始める"),
+                .together([.link(from: "running", to: "retry", .failure, label: "失敗"), .text("retry", "失敗 2回", .failure)]),
+                .link(from: "retry", to: "waiting", .failure, label: "やり直す"),
+                .text("retry", "失敗 3回…", .failure),
+                .text("result", "繰り返すだけで\n終わらない", .failure),
+            ], startsNewPage: true),
+            .init(caption: "上限を決めると、必ずどちらかで終わります。", events: [
+                .together([.text("title", "3回失敗したらやめる設計に直す"), .text("retry", "失敗 1回")]),
+                .link(from: "waiting", to: "running", .request, label: "始める"),
+                .together([.link(from: "running", to: "done", .response, label: "成功"), .mark(["done"], .response)]),
+                .together([.link(from: "running", to: "retry", .waiting, label: "失敗"), .text("retry", "失敗 2回", .waiting)]),
+                .link(from: "retry", to: "waiting", .waiting, label: "やり直す"),
+                .together([.link(from: "running", to: "retry", .note, label: "失敗"), .text("retry", "失敗 3回", .note)]),
+                .together([.link(from: "retry", to: "failed", .note, label: "やめる"), .text("failed", "失敗として終了", .note)]),
+                .text("result", "必ず完了か失敗で終わる\n→ 活性も満たす", .response),
             ], startsNewPage: true),
         ]
     )
+
+    private static let stateCount: BlockDiagram = {
+        // 番号の比較を足した仕様を、TLC で調べたときの状態の数
+        let results = [("処理2つ・取得3回", 81), ("処理3つ・取得4回", 625), ("処理4つ・取得5回", 5_393), ("処理5つ・取得6回", 52_271)]
+        let widest = 0.4
+        func bar(_ index: Int) -> BlockDiagram.Event {
+            .together([.text("bar\(index)", " ", .request), .text("count\(index)", results[index].1.formatted(), .request)])
+        }
+        return BlockDiagram(
+            blocks: [
+                .init(id: "head", text: "調べる範囲（上限）", x: 0, width: 0.36, y: 0, style: .label),
+                .init(id: "countHead", text: "ツールが調べる状態の数", x: 0.4, width: 0.6, y: 0, style: .label),
+                .init(id: "fast", text: "", x: 0.43, width: 0.36, y: 26, style: .note),
+                .init(id: "result", text: "", x: 0, width: 1, y: 216, style: .note, lines: 2),
+            ] + results.indices.flatMap { index -> [BlockDiagram.Block] in
+                let y = 26 + CGFloat(index) * 48
+                let width = max(widest * Double(results[index].1) / Double(results.last!.1), 0.025)
+                return [
+                    .init(id: "name\(index)", text: results[index].0, x: 0, width: 0.36, y: y),
+                    .init(id: "bar\(index)", text: "", x: 0.39, width: width, y: y),
+                    .init(id: "count\(index)", text: "", x: 0.8, width: 0.2, y: y, style: .label),
+                    .init(id: "growth\(index)", text: "", x: 0.8, width: 0.2, y: y - 24, style: .label),
+                ]
+            },
+            steps: [
+                .init(caption: "小さい範囲なら、すぐに調べ終わります。", events: [
+                    bar(0), .text("fast", "一瞬で調べ終わる", .response),
+                ]),
+                .init(caption: "1つずつ増やすだけで、急に増えます。", events: [
+                    bar(1), .text("growth1", "↓ 約8倍", .failure),
+                    bar(2), .text("growth2", "↓ 約9倍", .failure),
+                    bar(3), .text("growth3", "↓ 約10倍", .failure),
+                ]),
+                .init(caption: "そのため、小さい範囲から始めます。", events: [
+                    .mark(["name0", "bar0", "count0"], .response),
+                    .text("result", "上書きの誤りは、処理2つでも見つかった\n→ 小さい範囲でも役に立つ", .response),
+                ]),
+            ]
+        )
+    }()
 }
