@@ -3,22 +3,22 @@ import Testing
 @testable import KnowledgeCore
 
 struct SceneTimelineTests {
-    // 説明文が短いため、長さは動きの時間に 1.2 秒を足した値になる
+    // 説明文が短いため、長さは動きの時間に 1.6 秒を足した値になる
     private let timeline = SceneTimeline(steps: [SceneStep("一", motion: 1), SceneStep("二", motion: 2)])
 
     @Test func 動きの後に止まる時間を含めて段階を切り替える() {
         #expect(timeline.moment(at: 0) == SceneMoment(step: 0, progress: 0))
         #expect(timeline.moment(at: 0.5) == SceneMoment(step: 0, progress: 0.5))
         #expect(timeline.moment(at: 1.5) == SceneMoment(step: 0, progress: 1))
-        #expect(timeline.moment(at: 2.2) == SceneMoment(step: 1, progress: 0))
+        #expect(timeline.moment(at: 2.6) == SceneMoment(step: 1, progress: 0))
         #expect(timeline.moment(at: 100) == SceneMoment(step: 1, progress: 1))
     }
 
-    @Test func 長い説明文は読む時間を確保し図が止まって見えないよう動きを3点5倍までゆっくりにする() {
-        let step = SceneStep(String(repeating: "あ", count: 34), motion: 1)
-        #expect(step.duration == 4 && step.motion == 2.8)
-        let longStep = SceneStep(String(repeating: "あ", count: 68), motion: 1)
-        #expect(longStep.duration == 8 && longStep.motion == 3.5)
+    @Test func 長い説明文は読む時間を確保し図が止まって見えないよう動きを4点5倍までゆっくりにする() {
+        let step = SceneStep(String(repeating: "あ", count: 35), motion: 1)
+        #expect(step.duration == 5 && step.motion == 3.4)
+        let longStep = SceneStep(String(repeating: "あ", count: 70), motion: 1)
+        #expect(longStep.duration == 10 && longStep.motion == 4.5)
     }
 
     @Test func 過ぎた段階は終わった状態になる() {
@@ -30,9 +30,10 @@ struct SceneTimelineTests {
 
     @Test func 段階が変わると直前に表示していた段階の位置から滑らかに移って止まる() {
         let positions: [CGFloat] = [40, 100]
-        #expect(timeline.position(at: 2.2, from: 0, in: positions) == 40)
-        #expect((60 ... 80).contains(timeline.position(at: 2.375, from: 0, in: positions)))
-        #expect(timeline.position(at: 2.6, from: 0, in: positions) == 100)
+        let start = timeline.start(of: 1)
+        #expect(timeline.position(at: start, from: 0, in: positions) == 40)
+        #expect((60 ... 80).contains(timeline.position(at: start + 0.175, from: 0, in: positions)))
+        #expect(timeline.position(at: start + 0.4, from: 0, in: positions) == 100)
         #expect(timeline.position(at: 100, from: 0, in: positions) == 100)
         // 段階を戻したとき
         #expect(timeline.position(at: 0, from: 1, in: positions) == 100)
