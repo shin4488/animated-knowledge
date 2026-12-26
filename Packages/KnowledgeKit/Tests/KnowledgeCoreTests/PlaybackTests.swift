@@ -3,22 +3,22 @@ import Testing
 @testable import KnowledgeCore
 
 struct SceneTimelineTests {
-    // 説明文が短いため、長さは動きの時間に 0.8 秒を足した値になる
+    // 説明文が短いため、長さは動きの時間に 1.2 秒を足した値になる
     private let timeline = SceneTimeline(steps: [SceneStep("一", motion: 1), SceneStep("二", motion: 2)])
 
     @Test func 動きの後に止まる時間を含めて段階を切り替える() {
         #expect(timeline.moment(at: 0) == SceneMoment(step: 0, progress: 0))
         #expect(timeline.moment(at: 0.5) == SceneMoment(step: 0, progress: 0.5))
         #expect(timeline.moment(at: 1.5) == SceneMoment(step: 0, progress: 1))
-        #expect(timeline.moment(at: 1.8) == SceneMoment(step: 1, progress: 0))
+        #expect(timeline.moment(at: 2.2) == SceneMoment(step: 1, progress: 0))
         #expect(timeline.moment(at: 100) == SceneMoment(step: 1, progress: 1))
     }
 
-    @Test func 長い説明文は読む時間を確保し図が止まって見えないよう動きを3倍までゆっくりにする() {
-        let step = SceneStep(String(repeating: "あ", count: 30), motion: 1)
-        #expect(step.duration == 3 && step.motion == 2.2)
-        let longStep = SceneStep(String(repeating: "あ", count: 60), motion: 1)
-        #expect(longStep.duration == 6 && longStep.motion == 3)
+    @Test func 長い説明文は読む時間を確保し図が止まって見えないよう動きを3点5倍までゆっくりにする() {
+        let step = SceneStep(String(repeating: "あ", count: 34), motion: 1)
+        #expect(step.duration == 4 && step.motion == 2.8)
+        let longStep = SceneStep(String(repeating: "あ", count: 68), motion: 1)
+        #expect(longStep.duration == 8 && longStep.motion == 3.5)
     }
 
     @Test func 過ぎた段階は終わった状態になる() {
@@ -32,9 +32,9 @@ struct SceneTimelineTests {
         let positions: [CGFloat] = [40, 100]
         #expect(timeline.position(at: 0, in: positions) == 40)
         #expect(timeline.position(at: 1.7, in: positions) == 40)
-        #expect(timeline.position(at: 1.8, in: positions) == 40)
-        #expect((60 ... 80).contains(timeline.position(at: 1.975, in: positions)))
-        #expect(timeline.position(at: 2.2, in: positions) == 100)
+        #expect(timeline.position(at: 2.2, in: positions) == 40)
+        #expect((60 ... 80).contains(timeline.position(at: 2.375, in: positions)))
+        #expect(timeline.position(at: 2.6, in: positions) == 100)
         #expect(timeline.position(at: 100, in: positions) == 100)
     }
 }
