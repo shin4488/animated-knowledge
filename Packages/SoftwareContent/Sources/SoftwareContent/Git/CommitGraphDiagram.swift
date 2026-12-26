@@ -60,6 +60,8 @@ struct CommitGraphDiagram {
         /// それまでの動きを消してから始める
         var startsNewPage = false
         var secondsPerEvent = 0.8
+        /// 図の上端から説明文を差し込む位置まで。省くと、図の下に置く
+        var captionPosition: CGFloat = .infinity
     }
 
     var commits: [Commit]
@@ -76,7 +78,8 @@ struct CommitGraphDiagram {
         KnowledgeScene(
             id: id,
             height: height,
-            steps: steps.map { SceneStep($0.caption, motion: max(Double($0.events.count) * $0.secondsPerEvent, 0.8)) }
+            steps: steps.map { SceneStep($0.caption, motion: max(Double($0.events.count) * $0.secondsPerEvent, 0.8)) },
+            captionPositions: steps.map(\.captionPosition)
         ) { moment in
             CommitGraphView(diagram: self, state: state(at: moment))
         }

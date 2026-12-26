@@ -142,7 +142,8 @@ private struct TimelineDiagramView: View {
                 Rectangle()
                     .fill(Color.primary.opacity(0.5))
                     .frame(width: 1, height: TimelineDiagram.laneHeight)
-                    .offset(x: playhead * scale)
+                    // 図の枠の外は切り取られるため、右端に着いたときも枠の中に置く
+                    .offset(x: min(playhead * scale, width - 1))
             }
         }
     }

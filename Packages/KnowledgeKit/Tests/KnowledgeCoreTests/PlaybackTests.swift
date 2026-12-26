@@ -28,14 +28,15 @@ struct SceneTimelineTests {
         #expect(moment.progress(of: 2) == 0)
     }
 
-    @Test func 段階が変わると前の段階の位置から滑らかに移って止まる() {
+    @Test func 段階が変わると直前に表示していた段階の位置から滑らかに移って止まる() {
         let positions: [CGFloat] = [40, 100]
-        #expect(timeline.position(at: 0, in: positions) == 40)
-        #expect(timeline.position(at: 1.7, in: positions) == 40)
-        #expect(timeline.position(at: 2.2, in: positions) == 40)
-        #expect((60 ... 80).contains(timeline.position(at: 2.375, in: positions)))
-        #expect(timeline.position(at: 2.6, in: positions) == 100)
-        #expect(timeline.position(at: 100, in: positions) == 100)
+        #expect(timeline.position(at: 2.2, from: 0, in: positions) == 40)
+        #expect((60 ... 80).contains(timeline.position(at: 2.375, from: 0, in: positions)))
+        #expect(timeline.position(at: 2.6, from: 0, in: positions) == 100)
+        #expect(timeline.position(at: 100, from: 0, in: positions) == 100)
+        // 段階を戻したとき
+        #expect(timeline.position(at: 0, from: 1, in: positions) == 100)
+        #expect(timeline.position(at: 0.4, from: 1, in: positions) == 40)
     }
 }
 
@@ -108,6 +109,40 @@ struct ArticlePlaybackTests {
         playback.setVisible(false, id: "a")
         playback.setVisible(true, id: "a")
         #expect(!a.isPlaying)
+    }
+
+    @Test func 直前に表示していた段階は進めても戻しても移す前の段階になる() {
+        playback.setVisible(true, id: "a")
+        #expect(a.previousStep == 0)
+        playback.advance(a, by: a.timeline.start(of: 2))
+        #expect(a.moment.step == 2 && a.previousStep == 0)
+        playback.stepBackward(a)
+        #expect(a.moment.step == 1 && a.previousStep == 2)
+        playback.seek(a, to: a.time + 0.1)
+        #expect(a.moment.step == 1 && a.previousStep == 1)
+        playback.advance(a, by: 100)
+        #expect(a.moment.step == 2 && a.previousStep == 1)
+        playback.togglePlay(a)
+        #expect(a.moment.step == 0 && a.previousStep == 2)
+    }
+
+    @Test func 再生していないときに止めたアニメーションも自動では再生しない() {
+        playback.setVisible(true, id: "a")
+        playback.pause(b)
+        #expect(a.isPlaying)
+        playback.setVisible(true, id: "b")
+        playback.advance(a, by: 100)
+        #expect(!b.isPlaying)
+        playback.togglePlay(b)
+        #expect(b.isPlaying)
+    }
+
+    @Test func 終わった後に止めても位置を指定するとそこから再生する() {
+        playback.setVisible(true, id: "a")
+        playback.advance(a, by: 100)
+        playback.pause(a)
+        playback.seek(a, to: 1)
+        #expect(a.isPlaying)
     }
 
     @Test func 段階や位置を移しただけのアニメーションは戻ると続きから再生する() {

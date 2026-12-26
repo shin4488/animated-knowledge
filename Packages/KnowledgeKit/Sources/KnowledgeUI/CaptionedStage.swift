@@ -6,17 +6,18 @@ struct CaptionedStage: View {
     let scene: KnowledgeScene
     let description: String
     let player: ScenePlayer
-    /// 説明文を長押ししたときに行うこと
-    var onHoldCaption: () -> Void = {}
+    /// 説明文の文字を選び始めたときに行うこと
+    var onSelectCaption: () -> Void = {}
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    /// 説明文を長押ししてから、段階が変わるまで true
-    @State private var isCaptionHeld = false
+    @Environment(\.displayScale) private var displayScale
+    /// 説明文の文字を選び始めてから、段階が変わるまで true
+    @State private var isCaptionSelected = false
     @State private var captionID = 0
 
     var body: some View {
         let moment = player.moment
         let position = position(at: moment)
-        CaptionedStageLayout(height: scene.height, position: position) {
+        CaptionedStageLayout(height: scene.height, position: position, displayScale: displayScale) {
             StageSlice(scene: scene, moment: moment, range: 0 ... position)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(description)
@@ -25,24 +26,29 @@ struct CaptionedStage: View {
                 .accessibilityHidden(true)
             CaptionView(text: scene.timeline.steps[moment.step].caption)
                 .id(captionID)
-                .simultaneousGesture(LongPressGesture().onEnded { _ in
-                    isCaptionHeld = true
-                    onHoldCaption()
-                })
+                // 文字は、長押しとダブルタップのどちらでも選べる
+                .simultaneousGesture(LongPressGesture().onEnded { _ in selectCaption() })
+                .simultaneousGesture(TapGesture(count: 2).onEnded { selectCaption() })
                 .onChange(of: moment.step) {
-                    guard isCaptionHeld else { return }
+                    guard isCaptionSelected else { return }
                     // 選んだ範囲が、次の説明文に残らないようにする
                     captionID += 1
-                    isCaptionHeld = false
+                    isCaptionSelected = false
                 }
             LongestCaptionSpace(captions: scene.timeline.steps.map(\.caption))
         }
     }
 
-    /// 再生中に段階が変わったら、前の段階の位置から動かす
+    private func selectCaption() {
+        isCaptionSelected = true
+        onSelectCaption()
+    }
+
+    /// 再生中に段階が変わったら、直前に表示していた段階の位置から動かす
     private func position(at moment: SceneMoment) -> CGFloat {
         player.isPlaying && !reduceMotion
-            ? scene.timeline.position(at: player.time, in: scene.captionPositions) : scene.captionPositions[moment.step]
+            ? scene.timeline.position(at: player.time, from: player.previousStep, in: scene.captionPositions)
+            : scene.captionPositions[moment.step]
     }
 }
 
@@ -82,6 +88,7 @@ private struct StageSlice: View {
     let scene: KnowledgeScene
     let moment: SceneMoment
     let range: ClosedRange<CGFloat>
+    @Environment(\.displayScale) private var displayScale
 
     var body: some View {
         GeometryReader { geometry in
@@ -90,7 +97,7 @@ private struct StageSlice: View {
                 scene.stage(at: moment)
                     .frame(width: geometry.size.width / scale)
                     .scaleEffect(scale, anchor: .topLeading)
-                    .offset(y: -range.lowerBound * scale)
+                    .offset(y: -CaptionedStageLayout.pixelAligned(range.lowerBound * scale, displayScale: displayScale))
             }
         }
         .clipped()
@@ -105,28 +112,38 @@ private struct StageSlice: View {
 private struct CaptionedStageLayout: Layout {
     let height: CGFloat
     let position: CGFloat
+    let displayScale: CGFloat
 
     /// 図の文字が省略されない、いちばん狭い幅。これより狭い画面では、図の全体を縮小する
     private static let minimumWidth: CGFloat = 319
 
     static func scale(for width: CGFloat) -> CGFloat { min(max(width, 1) / minimumWidth, 1) }
 
+    /// 画素の境界まで切り上げた長さ。画素の途中で図を上下に切ると、上の図の端の線が下の図にも残る
+    static func pixelAligned(_ length: CGFloat, displayScale: CGFloat) -> CGFloat {
+        (length * displayScale).rounded(.up) / displayScale
+    }
+
+    private func stageHeight(for width: CGFloat) -> CGFloat {
+        Self.pixelAligned(height * Self.scale(for: width), displayScale: displayScale)
+    }
+
     /// 段階が変わっても下の本文が動かないよう、いちばん長い説明文の高さを確保する
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let width = proposal.width ?? Self.minimumWidth
         let captionHeight = subviews[3].sizeThatFits(.init(width: width, height: nil)).height
-        return CGSize(width: width, height: height * Self.scale(for: width) + captionHeight)
+        return CGSize(width: width, height: stageHeight(for: width) + captionHeight)
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        let scale = Self.scale(for: bounds.width)
-        let captionY = bounds.minY + position * scale
+        let cut = Self.pixelAligned(position * Self.scale(for: bounds.width), displayScale: displayScale)
+        let captionY = bounds.minY + cut
         let captionProposal = ProposedViewSize(width: bounds.width, height: nil)
         let captionHeight = subviews[2].sizeThatFits(captionProposal).height
-        subviews[0].place(at: bounds.origin, proposal: .init(width: bounds.width, height: position * scale))
+        subviews[0].place(at: bounds.origin, proposal: .init(width: bounds.width, height: cut))
         subviews[1].place(
             at: CGPoint(x: bounds.minX, y: captionY + captionHeight),
-            proposal: .init(width: bounds.width, height: (height - position) * scale)
+            proposal: .init(width: bounds.width, height: stageHeight(for: bounds.width) - cut)
         )
         for subview in subviews.dropFirst(2) {
             subview.place(at: CGPoint(x: bounds.minX, y: captionY), proposal: captionProposal)

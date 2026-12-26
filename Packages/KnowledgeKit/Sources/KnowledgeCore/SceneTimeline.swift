@@ -66,11 +66,11 @@ public struct SceneTimeline: Sendable, Equatable {
         return SceneMoment(step: step, progress: progress > 0.9999 ? 1 : max(progress, 0))
     }
 
-    /// 段階ごとの位置 `positions` を、段階が変わった直後だけ、前の段階の位置から滑らかに動かした値
-    public func position(at time: TimeInterval, in positions: [CGFloat]) -> CGFloat {
+    /// 段階ごとの位置 `positions` を、段階が変わった直後だけ、直前に表示していた段階の位置から滑らかに動かした値
+    public func position(at time: TimeInterval, from previousStep: Int, in positions: [CGFloat]) -> CGFloat {
         let step = moment(at: time).step
-        guard step > 0 else { return positions[step] }
         let travel = min((time - starts[step]) / 0.35, 1)
-        return positions[step - 1] + (positions[step] - positions[step - 1]) * travel * travel * (3 - 2 * travel)
+        return positions[previousStep]
+            + (positions[step] - positions[previousStep]) * travel * travel * (3 - 2 * travel)
     }
 }
