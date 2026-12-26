@@ -16,11 +16,15 @@ struct AdBannerView: View {
         ZStack {
             // 画面の回転などで幅が変わったら、新しい幅の広告を読み込むまで前の広告は出さない
             if let banner, banner.isLoaded, banner.width == width {
-                BannerViewContainer(bannerView: banner.view)
-                    .frame(width: banner.size.width, height: banner.size.height)
-                    .id(ObjectIdentifier(banner))
-                    .frame(maxWidth: .infinity)
-                    .background(.bar)
+                VStack(spacing: 4) {
+                    // カードや再生の操作を押すつもりで広告を押さないよう、本文との境目を示す
+                    Divider()
+                    BannerViewContainer(bannerView: banner.view)
+                        .frame(width: banner.size.width, height: banner.size.height)
+                        .id(ObjectIdentifier(banner))
+                }
+                .frame(maxWidth: .infinity)
+                .background(.bar)
             }
         }
         // 広告の幅で画面の幅が広がらないよう、幅は外側から渡された幅に合わせる

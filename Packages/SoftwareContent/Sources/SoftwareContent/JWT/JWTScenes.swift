@@ -305,7 +305,7 @@ enum JWTScenes {
                     .together([.link(from: "published", to: "saved", .request, label: "取り直す"), .text("saved", "保存した一覧\nk2だけ", .request)]),
                     .together([.link(from: "token2", to: "result2", .response, label: "確かめる"), .text("result2", "成功", .response)]),
                     .together([.link(from: "token1", to: "result1", .failure, label: "確かめる"), .text("result1", "失敗", .failure)]),
-                    .text("note", "期限の前なのに、k1の鍵がもうない\n→ 失敗は、入れ替えから約9分間続く", .failure),
+                    .text("note", "期限の前なのに、k1の鍵がもうない\n→ 失敗は、入れ替えから最長で10分間続く", .failure),
                 ]),
                 .init(caption: "まず、新しい鍵の公開だけをします。", events: [
                     .text("title", "重ねて入れ替える場合\n\(condition)"),

@@ -10,6 +10,7 @@
 		39901A9BDEC5F6675F9AB4F2 /* GoogleUserMessagingPlatform in Frameworks */ = {isa = PBXBuildFile; productRef = 4653DE424AAAD83ACF1F3E63 /* GoogleUserMessagingPlatform */; };
 		3EA434B28589741227A4EFE6 /* GoogleMobileAds in Frameworks */ = {isa = PBXBuildFile; productRef = E73288C9E049D7139B3F7D89 /* GoogleMobileAds */; };
 		A1F0C2D3E4B5968778695A03 /* FirebaseAnalyticsCore in Frameworks */ = {isa = PBXBuildFile; productRef = A1F0C2D3E4B5968778695A02 /* FirebaseAnalyticsCore */; };
+		A1F0C2D3E4B5968778695A05 /* FirebaseInstallations in Frameworks */ = {isa = PBXBuildFile; productRef = A1F0C2D3E4B5968778695A04 /* FirebaseInstallations */; };
 		CB18E08BC301A8AD01E8FD88 /* KnowledgeUI in Frameworks */ = {isa = PBXBuildFile; productRef = 5D9D50ABCA2FF1D37B98E08C /* KnowledgeUI */; };
 		FE316B634DD5D9F27E45CD25 /* SoftwareContent in Frameworks */ = {isa = PBXBuildFile; productRef = 8E9DA32C2A86E9FC11BECEDA /* SoftwareContent */; };
 /* End PBXBuildFile section */
@@ -72,6 +73,7 @@
 				FE316B634DD5D9F27E45CD25 /* SoftwareContent in Frameworks */,
 				3EA434B28589741227A4EFE6 /* GoogleMobileAds in Frameworks */,
 				A1F0C2D3E4B5968778695A03 /* FirebaseAnalyticsCore in Frameworks */,
+				A1F0C2D3E4B5968778695A05 /* FirebaseInstallations in Frameworks */,
 				39901A9BDEC5F6675F9AB4F2 /* GoogleUserMessagingPlatform in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -152,6 +154,7 @@
 				8E9DA32C2A86E9FC11BECEDA /* SoftwareContent */,
 				E73288C9E049D7139B3F7D89 /* GoogleMobileAds */,
 				A1F0C2D3E4B5968778695A02 /* FirebaseAnalyticsCore */,
+				A1F0C2D3E4B5968778695A04 /* FirebaseInstallations */,
 				4653DE424AAAD83ACF1F3E63 /* GoogleUserMessagingPlatform */,
 			);
 			productName = Software;
@@ -510,6 +513,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = A1F0C2D3E4B5968778695A01 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
 			productName = FirebaseAnalyticsCore;
+		};
+		A1F0C2D3E4B5968778695A04 /* FirebaseInstallations */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A1F0C2D3E4B5968778695A01 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseInstallations;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

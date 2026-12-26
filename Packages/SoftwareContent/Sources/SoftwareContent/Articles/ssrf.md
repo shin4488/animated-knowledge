@@ -47,7 +47,9 @@ Webの安全対策を扱う団体[OWASP](https://cheatsheetseries.owasp.org/chea
 ALLOWED = {"img.example.com"}
 
 u = urlsplit(url)
-ok = u.scheme == "https" and u.hostname in ALLOWED
+ok = (u.scheme == "https"
+      and u.hostname in ALLOWED
+      and u.port in (None, 443))
 ```
 
 > | 起きること | 原因 | 防ぎ方 |

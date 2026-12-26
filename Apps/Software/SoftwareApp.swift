@@ -4,6 +4,7 @@ import SwiftUI
 
 @main
 struct SoftwareApp: App {
+    @Environment(\.scenePhase) private var scenePhase
     private let topics: [KnowledgeTopic]
 
     init() {
@@ -29,6 +30,10 @@ struct SoftwareApp: App {
             }
             // 同意の画面を出せるよう、画面ができてから広告の同意を確かめる
             .task { AppAds.shared.gatherConsent() }
+            // 起動したときに通信できず、確かめられなかったときは、アプリに戻ったときに確かめ直す
+            .onChange(of: scenePhase) { _, phase in
+                if phase == .active { AppAds.shared.gatherConsent() }
+            }
         }
     }
 }

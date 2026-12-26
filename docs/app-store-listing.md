@@ -100,13 +100,13 @@ HTTP、DNS、TLS、データベースなどの仕組みを、アニメーショ�
 ```text
 ログインは不要です。すべてのテーマを、最初から読めます。
 アニメーションは画面に入ると自動で再生します。iPhoneの設定の「アニメーション画像自動再生」がオフのときは、自動では再生しません。
-利用状況の送信は、一覧の右上の歯車から開く設定の「利用状況を送る」でオフにできます。
-広告は、画面の下のバナーと、一覧からテーマを開くときの全画面広告（10回に1回）です。
+利用状況の送信は、同意が必要な地域を除いて、初めからオンです。一覧の右上の歯車から開く設定の「利用状況を送る」で、いつでもオフにできます。
+広告は、画面の下のバナーと、一覧からテーマを開くときの全画面広告（10回に1回）です。公開前は配信が制限されるため、審査中は表示されないことがあります。不適切な広告は、設定の「不適切な広告を報告」から知らせられます。
 
 No login is required. All topics are available from the start.
 Animations play automatically when they scroll into view, unless Auto-Play Animated Images is off in the iOS Accessibility settings.
-Usage analytics can be turned off in Settings (the gear icon at the top right of the topic list) with the "利用状況を送る" switch.
-Ads: a banner at the bottom of the screen, and a full-screen ad once every 10 times a topic is opened from the list.
+Usage analytics is on by default, except in regions where consent is required. It can be turned off at any time in Settings (the gear icon at the top right of the topic list) with the "利用状況を送る" switch.
+Ads: a banner at the bottom of the screen, and a full-screen ad once every 10 times a topic is opened from the list. Ad serving is limited until the app is published, so ads may not appear during review. Inappropriate ads can be reported from "不適切な広告を報告" in Settings.
 ```
 
 ## スクリーンショット
