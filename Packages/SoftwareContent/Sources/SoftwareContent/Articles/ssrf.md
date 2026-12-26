@@ -4,9 +4,7 @@ URLを受け取る機能を使って、攻撃者が選んだ接続先へ、サ�
 
 ## 利用者の代わりに、サーバーが接続する
 
-外から届かないサーバーにも、アプリからは届きます。攻撃者は、自分の代わりに、アプリに接続させます。
-
-![外からは接続できない社内の管理画面に、URLを受け取ったアプリが代わりに接続し、その内容が利用者に返ることを示した図](scene:ssrf-flow)
+![URLを受け取ったアプリが画像を取りに行く機能に、攻撃者が管理画面のURLを渡すと、外からは接続できない社内の管理画面にアプリが代わりに接続し、その内容が攻撃者に返ることを示した図](scene:ssrf-flow)
 
 | 機能 | 利用者が変えられるもの |
 | --- | --- |
@@ -22,9 +20,9 @@ URLを受け取る機能を使って、攻撃者が選んだ接続先へ、サ�
 
 ## 狙われる接続先
 
-![アプリと同じサーバーの管理用のポート、内部のサーバー、クラウドのメタデータの3つに、アプリから接続できることを順に示した図](scene:ssrf-targets)
+![アプリと同じサーバーの管理用のポート、内部のサーバー、クラウドのメタデータの3つに、アプリから接続できる理由と、メタデータの認証情報が漏れるとクラウドを操作されることを順に示した図](scene:ssrf-targets)
 
-EC2のアプリも、[認証情報](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/instance-metadata-security-credentials.html)をメタデータから取得します。
+AWSの仮想サーバーEC2で動くアプリも、[認証情報](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/instance-metadata-security-credentials.html)をメタデータから取得します。
 
 応答が利用者に見えない機能でも、[内部のサーバーの有無を調べる](https://docs.gitlab.com/development/secure_coding_guidelines/#server-side-request-forgery-ssrf)ことには使えます。
 
@@ -37,11 +35,11 @@ EC2のアプリも、[認証情報](https://docs.aws.amazon.com/AWSEC2/latest/Us
 
 確認の方法を考える前に、本当に自由なURLが必要かを決めます。
 
-![接続先が数か所なら番号で選ばせ、決まったサイトだけならホスト名を一覧と比べ、自由に決める場合はIPアドレスを確かめることを、3段で示した図](scene:ssrf-choice)
+![接続先を数か所から選ぶだけなら番号で受け取り、サイトが決まっているならURLのホスト名を一覧と比べ、どのサイトのURLも受け取るならIPアドレスを確かめてネットワークでも制限することを、3段で示した図](scene:ssrf-choice)
 
 ### 許可したホスト名と比べる
 
-![URLが許可した文字で始まっていても、@の前はユーザー名で、ホスト名は/の手前まで続くため、別のサイトに接続することを部分ごとに示した図](scene:ssrf-host)
+![URLが許可した文字で始まっていても、@の前はユーザー名で、ホスト名は/の手前まで続くため、攻撃者のサイトに接続することと、取り出したホスト名の全体を一覧と比べれば断れることを示した図](scene:ssrf-host)
 
 Webの安全対策を扱う団体[OWASP](https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html)も、一部分ではなく、全体の一致で比べることを勧めています。次の `urlsplit` は、URLを部分に分ける関数です。
 
@@ -58,9 +56,9 @@ ok = u.scheme == "https" and u.hostname in ALLOWED
 
 ## 文字列では判断できない
 
-どのサイトも指定できる機能では、内部の接続先を断ります。しかし、URLの文字列を見ても、内部かどうかは分かりません。
+どのサイトも指定できる機能では、内部の接続先を断ります。
 
-![10.0.3.8は文字の確認で断れるが、同じIPを表す整数と、内部のIPを登録したドメイン名は確認を通り、10.0.3.8に接続することを示した図](scene:ssrf-notation)
+![10.0.3.8は文字の確認で断れるが、同じIPを表す整数と、社内のIPを登録したドメイン名は確認を通って社内に接続することと、IPに変換した後で確かめればどれも断れることを示した図](scene:ssrf-notation)
 
 URLの仕様も、IPアドレスで制限するなら、文字列ではなく[数値に変えて比べる](https://www.rfc-editor.org/rfc/rfc3986.html#section-7.4)よう求めています。
 
@@ -73,21 +71,19 @@ URLの仕様も、IPアドレスで制限するなら、文字列ではなく[�
 
 ## 確認した後で、接続先が変わる
 
-IPアドレスを確かめても、確認と接続の間に、ずれが残ることがあります。
-
-![1回目の名前解決で外部のIPを確かめた後、接続のための2回目で内部のIPが返り、内部のサーバーにつながることと、1回だけ調べて確かめたIPに接続する方法を、順に示した図](scene:ssrf-rebinding)
+![1回目の問い合わせで外部のIPを確かめた後、接続のための2回目で内部のIPが返り、内部のサーバーにつながることと、DNSに聞くのを1回だけにして確かめたIPに接続する方法を、順に示した図](scene:ssrf-rebinding)
 
 DNSの応答には、保存してよい時間（TTL）があります。攻撃者が[自分のDNS](topic:dns)でこれを短くすると、アプリが続けて2回名前を調べたときの応答を変えられます。この攻撃を、DNSリバインディングと呼びます。
 
-![外部のサーバーが内部のURLへの302を返し、自動でリダイレクトするライブラリが内部に接続することと、自動リダイレクトを止めて移動先も確かめる方法を示した図](scene:ssrf-redirect)
+![外部のサーバーが内部のURLへの302を返し、自動で移動するライブラリが確かめずに内部へ接続することと、自動の移動を止めて移動先も確かめる方法を示した図](scene:ssrf-redirect)
 
-Pythonの `urllib` と `requests`、Node.jsの `fetch` は、初期設定でリダイレクト先へ自動で進みます。
+302のような応答で別のURLへ移動させることを、リダイレクトと呼びます。Pythonの `urllib` と `requests`、Node.jsの `fetch` は、初期設定でリダイレクト先へ自動で進みます。
 
 ### 確認の順番
 
-![スキームとポート、名前解決、IPの範囲、接続、応答の順に確かめ、file、内部のIP、内部への302が、それぞれどこで止まるかを示した図](scene:ssrf-checks)
+![スキームとポート、名前解決、IPの範囲、接続、応答の順に確かめ、ふつうの画像のURLは最後まで通り、file、内部のIP、内部への302が、それぞれどこで止まるかを示した図](scene:ssrf-checks)
 
-次は、図の2（`getaddrinfo`）から4（`create_connection`）を行う関数です。スキームとポート、応答は、呼び出す側で確かめます。
+次は、図の2（`getaddrinfo`）から4（`create_connection`）を行う関数です。スキーム（`https` など）とポート、応答は、呼び出す側で確かめます。
 
 ```python
 import ipaddress, socket, ssl
@@ -121,11 +117,11 @@ IPv4だけを使うのは、IPv6には、内部のIPv4アドレスを含む書�
 
 コードの確認には、漏れが残ることがあります。クラウドの自分専用のネットワーク（[VPC](topic:vpc)）や、それを区切ったサブネットでも、内部への通信を止めます。
 
-![アプリが直接取りに行くと内部のサーバーに届き、取得の処理を別のサブネットに分けると、外部には届き内部には届かないことを比べた図](scene:ssrf-network)
+![アプリが直接取りに行くと、確認の漏れで内部のサーバーのすべてに接続され、取得の処理を別のサブネットに分けて内部への通信を止めると、漏れがあっても届かないことを比べた図](scene:ssrf-network)
 
 ### メタデータを守る
 
-![IMDSv1ではGETだけで認証情報が返り、IMDSv2だけを許可するとトークンのないGETが401で断られ、URLしか変えられない攻撃ではPUTを送れないことを示した図](scene:ssrf-metadata)
+![IMDSv1ではGETだけで認証情報が盗まれ、IMDSv2だけを許可するとトークンのないGETが401で断られ、URLしか変えられない攻撃ではトークンを受け取るPUTを送れないことを示した図](scene:ssrf-metadata)
 
 設定は、EC2の[メタデータのオプション](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/configuring-IMDS-existing-instances.html)で変えます。Google CloudとAzureも、専用のヘッダー（[`Metadata-Flavor`](https://cloud.google.com/compute/docs/metadata/querying-metadata)、[`Metadata`](https://learn.microsoft.com/en-us/azure/virtual-machines/instance-metadata-service)）がないリクエストには答えません。
 
@@ -136,7 +132,7 @@ IPv4だけを使うのは、IPv6には、内部のIPv4アドレスを含む書�
 
 ## 応答をそのまま返さない
 
-![閉じたポートとSSHのポートでエラーの文が違うと内部の様子が分かり、画面の文を1つにそろえて理由をログに残すと分からなくなることを比べた図](scene:ssrf-response)
+![エラーの文をそのまま出すと、閉じたポートとSSHのポートを攻撃者が見分けられることと、画面の文を1つにそろえて理由をログに残す方法、画像として読み込めたものだけを変換して返す方法を示した図](scene:ssrf-response)
 
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |

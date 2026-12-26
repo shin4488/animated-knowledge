@@ -11,6 +11,8 @@ struct SiteOriginDiagram {
         var domain: String
         var port = ""
         var path = ""
+        /// 基準のURLと違う部分の名前
+        var difference = ""
     }
 
     struct Step {
@@ -21,35 +23,65 @@ struct SiteOriginDiagram {
 
     var base: Address
     var steps: [Step]
+    /// 最後の段階の終わりに、表の下に書く結論
+    var conclusion: String
 
-    static let baseHeight: CGFloat = 78
-    static let headerHeight: CGFloat = 26
-    static let rowHeight: CGFloat = 32
-    static let secondsPerRow = 1.0
+    static let baseHeight: CGFloat = 92
+    static let headerHeight: CGFloat = 24
+    static let rowHeight: CGFloat = 42
+    static let conclusionHeight: CGFloat = 46
+
+    func isSameSite(_ address: Address) -> Bool { address.scheme == base.scheme && address.domain == base.domain }
+
+    func isSameOrigin(_ address: Address) -> Bool {
+        isSameSite(address) && address.subdomain == base.subdomain && address.port == base.port
+    }
+
+    private var sceneSteps: [SceneStep] {
+        steps.indices.map { step in
+            let rows = steps[step].rows.map { row in
+                let results = "オリジンは\(isSameOrigin(row) ? "同じ" : "別")、サイトは\(isSameSite(row) ? "同じ" : "別")"
+                return SceneBeat(motion: 1.6, text: row.difference + results, spokenText: "\(row.difference)と、\(results)")
+            }
+            guard rows.isEmpty else {
+                return SceneStep(steps[step].caption, beats: rows + (step == steps.count - 1 ? [SceneBeat(motion: 0.5, text: conclusion)] : []))
+            }
+            return SceneStep(steps[step].caption, beats: [
+                SceneBeat(motion: 1.2, text: "オリジン：スキームホストポート", spokenText: "オリジンは、スキーム、ホスト、ポートの組"),
+                SceneBeat(motion: 1.2, text: "サイト：スキーム登録できるドメイン", spokenText: "サイトは、スキームと、登録できるドメインの組"),
+            ])
+        }
+    }
 
     func scene(id: String) -> KnowledgeScene {
-        KnowledgeScene(
+        let sceneSteps = sceneSteps
+        let height = Self.baseHeight + Self.headerHeight + CGFloat(steps.flatMap(\.rows).count) * Self.rowHeight + Self.conclusionHeight
+        return KnowledgeScene(
             id: id,
-            height: Self.baseHeight + Self.headerHeight + CGFloat(steps.flatMap(\.rows).count) * Self.rowHeight,
-            steps: steps.map { SceneStep($0.caption, motion: max(Double($0.rows.count), 2) * Self.secondsPerRow) },
+            height: height,
+            steps: sceneSteps,
             captionPositions: steps.indices.map { step in
                 let rows = steps[...step].flatMap(\.rows).count
+                if step == steps.count - 1 { return height }
                 return Self.baseHeight + (rows == 0 ? 0 : Self.headerHeight + CGFloat(rows) * Self.rowHeight)
             }
         ) { moment in
-            SiteOriginDiagramView(diagram: self, moment: moment)
+            SiteOriginDiagramView(diagram: self, ranges: sceneSteps.map(\.beatRanges), moment: moment)
         }
     }
 }
 
 private struct SiteOriginDiagramView: View {
     let diagram: SiteOriginDiagram
+    /// 段階ごとの、動きの始まりと終わり
+    let ranges: [[ClosedRange<Double>]]
     let moment: SceneMoment
     private let cellWidth: CGFloat = 54
+    private let nameWidth: CGFloat = 54
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            base(progress: moment.progress(of: 0)).frame(height: SiteOriginDiagram.baseHeight, alignment: .top)
+            base.frame(height: SiteOriginDiagram.baseHeight, alignment: .top)
             HStack(spacing: 6) {
                 Text("比べるURL").frame(maxWidth: .infinity, alignment: .leading)
                 Text("オリジン").frame(width: cellWidth)
@@ -58,65 +90,97 @@ private struct SiteOriginDiagramView: View {
             .font(.system(size: 11.5, weight: .semibold))
             .foregroundStyle(.secondary)
             .frame(height: SiteOriginDiagram.headerHeight)
+            .opacity(moment.progress(of: 1).part(0, 0.05))
             ForEach(diagram.steps.indices, id: \.self) { step in
                 let rows = diagram.steps[step].rows
                 ForEach(rows.indices, id: \.self) { index in
-                    row(rows[index], progress: moment.progress(of: step)
-                        .part(Double(index) / Double(rows.count), Double(index + 1) / Double(rows.count)))
-                        .frame(height: SiteOriginDiagram.rowHeight)
+                    row(rows[index], progress: progress(step: step, beat: index)).frame(height: SiteOriginDiagram.rowHeight)
                 }
             }
+            Text(diagram.conclusion)
+                .font(.system(size: 11, weight: .medium))
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
+                .frame(height: 40)
+                .noteBackground(DiagramTone.note.color)
+                .frame(height: SiteOriginDiagram.conclusionHeight, alignment: .bottom)
+                .opacity(progress(step: ranges.count - 1, beat: ranges[ranges.count - 1].count - 1))
         }
     }
 
-    /// 基準のURLと、オリジン・サイトに含まれる部分の下線
-    private func base(progress: Double) -> some View {
+    private func progress(step: Int, beat: Int) -> Double { moment.progress(of: step).part(ranges[step][beat]) }
+
+    /// 基準のURLと、オリジン・サイトが見る部分の名前
+    private var base: some View {
         let address = diagram.base
-        let parts = [address.scheme, "://", address.subdomain, address.domain, address.port]
+        let origin = progress(step: 0, beat: 0), site = progress(step: 0, beat: 1)
         return Grid(alignment: .leading, horizontalSpacing: 0, verticalSpacing: 6) {
             GridRow {
-                ForEach(parts.indices, id: \.self) { Text(parts[$0]).font(.system(size: 14, weight: .medium, design: .monospaced)) }
+                name("基準のURL", tone: nil, progress: 1)
+                ForEach([address.scheme, "://", address.subdomain, address.domain], id: \.self) {
+                    Text($0).font(.system(size: 14, weight: .medium, design: .monospaced))
+                }
+                // 省略されているが、オリジンが見る部分
+                Text("(:443)").font(.system(size: 11, design: .monospaced)).foregroundStyle(.secondary).frame(width: 44)
             }
-            .frame(height: 22)
-            underline("オリジン", parts: [0, 2, 3, 4], tone: .request, progress: progress.part(0, 0.45))
-            underline("サイト", parts: [0, 3], tone: .response, progress: progress.part(0.5, 0.95))
+            .frame(height: 24)
+            GridRow {
+                name("オリジン", tone: .request, progress: origin)
+                bar("スキーム", tone: .request, progress: origin.part(0, 0.3))
+                Color.clear
+                bar("ホスト", tone: .request, progress: origin.part(0.35, 0.65)).gridCellColumns(2)
+                bar("ポート", tone: .request, progress: origin.part(0.7, 1))
+            }
+            .frame(height: 24)
+            GridRow {
+                name("サイト", tone: .response, progress: site)
+                bar("スキーム", tone: .response, progress: site.part(0, 0.4))
+                Color.clear
+                Color.clear
+                bar("登録できるドメイン", tone: .response, progress: site.part(0.5, 1))
+                Color.clear
+            }
+            .frame(height: 24)
         }
-        .fixedSize()
+        .fixedSize(horizontal: true, vertical: false)
     }
 
-    private func underline(_ name: String, parts: Set<Int>, tone: DiagramTone, progress: Double) -> some View {
-        GridRow {
-            ForEach(0 ..< 5, id: \.self) { part in
-                Rectangle()
-                    .fill(tone.color)
-                    .frame(height: 3)
-                    .frame(maxWidth: .infinity)
-                    .opacity(parts.contains(part) ? progress : 0)
-            }
-            Text(name)
-                .font(.system(size: 11.5, weight: .semibold))
-                .foregroundStyle(tone.color)
-                .padding(.leading, 8)
-                .opacity(progress)
-        }
-        .frame(height: 16)
+    private func name(_ text: String, tone: DiagramTone?, progress: Double) -> some View {
+        Text(text)
+            .font(.system(size: tone == nil ? 10 : 11.5, weight: .semibold))
+            .foregroundStyle(tone.map { AnyShapeStyle($0.color) } ?? AnyShapeStyle(.secondary))
+            .lineLimit(1)
+            .frame(width: nameWidth, alignment: .leading)
+            .opacity(progress.part(0, 0.3))
+    }
+
+    private func bar(_ text: String, tone: DiagramTone, progress: Double) -> some View {
+        RoundedRectangle(cornerRadius: 4)
+            .fill(tone.color.opacity(0.25))
+            .overlay { RoundedRectangle(cornerRadius: 4).strokeBorder(tone.color, lineWidth: 1.5) }
+            // 文字の幅が列の幅に影響しないよう、重ねて表示する
+            .overlay { Text(text).font(.system(size: 10, weight: .medium)).lineLimit(1).minimumScaleFactor(0.8).padding(.horizontal, 1) }
+            .padding(.horizontal, 1)
+            .opacity(progress)
     }
 
     private func row(_ address: SiteOriginDiagram.Address, progress: Double) -> some View {
         let base = diagram.base
-        let isSameSite = address.scheme == base.scheme && address.domain == base.domain
-        let isSameOrigin = isSameSite && address.subdomain == base.subdomain && address.port == base.port
         return HStack(spacing: 6) {
-            (part(address.scheme, isDifferent: address.scheme != base.scheme) + Text("://")
-                + part(address.subdomain, isDifferent: address.subdomain != base.subdomain)
-                + part(address.domain, isDifferent: address.domain != base.domain)
-                + part(address.port, isDifferent: address.port != base.port) + Text(address.path))
-                .font(.system(size: 11, design: .monospaced))
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            cell(isSame: isSameOrigin, progress: progress.part(0.3, 0.6))
-            cell(isSame: isSameSite, progress: progress.part(0.5, 0.8))
+            VStack(alignment: .leading, spacing: 2) {
+                (part(address.scheme, isDifferent: address.scheme != base.scheme) + Text("://")
+                    + part(address.subdomain, isDifferent: address.subdomain != base.subdomain)
+                    + part(address.domain, isDifferent: address.domain != base.domain)
+                    + part(address.port, isDifferent: address.port != base.port)
+                    + part(address.path, isDifferent: address.path != base.path))
+                    .font(.system(size: 11, design: .monospaced))
+                    .minimumScaleFactor(0.8)
+                Text(address.difference).font(.system(size: 11)).foregroundStyle(.secondary)
+            }
+            .lineLimit(1)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            cell(isSame: diagram.isSameOrigin(address), progress: progress.part(0.4, 0.65))
+            cell(isSame: diagram.isSameSite(address), progress: progress.part(0.7, 1))
         }
         .opacity(progress.part(0, 0.3))
     }
@@ -129,7 +193,7 @@ private struct SiteOriginDiagramView: View {
         let color = (isSame ? DiagramTone.response : .note).color
         return Text(isSame ? "同じ" : "別")
             .font(.system(size: 11.5, weight: .medium))
-            .frame(width: cellWidth, height: 24)
+            .frame(width: cellWidth, height: 26)
             .background(color.opacity(0.25), in: .rect(cornerRadius: 5))
             .overlay { RoundedRectangle(cornerRadius: 5).strokeBorder(color, lineWidth: 1.5) }
             .opacity(progress)

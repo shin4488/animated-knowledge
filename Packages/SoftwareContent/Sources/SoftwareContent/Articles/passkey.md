@@ -4,9 +4,9 @@
 
 ## なぜパスワードをやめるのか
 
-パスワードは、入力した相手に知られます。使い捨てコードを足しても、偽サイトがすぐに本物へ送れば、ログインされます。
+パスワードも使い捨てコードも、入力した相手に知られます。
 
-![偽サイトが入力されたパスワードと使い捨てコードを本物に送ってログインし、パスキーではドメインが違うため何も渡らないことを順に示した図](scene:passkey-phishing)
+![偽サイトが、入力されたパスワードと使い捨てコードを期限内に本物へ送ってログインできるのに対し、パスキーでは、開いているページのドメインが違うため使えず、エラーだけが返り、何も盗まれないことを順に示した図](scene:passkey-phishing)
 
 米国の標準化機関NISTの指針も、手で入力するコードは[フィッシング耐性があるとはみなさない](https://pages.nist.gov/800-63-4/sp800-63b.html#verifimpers)としています（2025年8月）。
 
@@ -21,7 +21,7 @@
 
 パスキーの中身は、[公開鍵と秘密鍵](topic:public-key)の組です。ブラウザのWebAuthnというAPIで作ります。
 
-![サーバーがチャレンジを送り、端末が本人を確かめて鍵の組を作り、公開鍵だけをサーバーに保存することを示した図](scene:passkey-register)
+![サーバーが今回だけ使うチャレンジを送り、端末が本人を確かめてサイト専用の鍵の組を作り、チャレンジと公開鍵をサーバーに返し、秘密鍵は送らないことを示した図](scene:passkey-register)
 
 パスキーを作る `navigator.credentials.create()` に渡す主な設定は、次のとおりです。
 
@@ -35,13 +35,13 @@
 
 ## ログインする
 
-![サーバーがチャレンジを送り、端末が本人を確かめて署名し、サーバーが公開鍵で検証してセッションを始めることを示した図](scene:passkey-login)
+![サーバーが今回だけ使うチャレンジを送り、端末が本人を確かめてチャレンジとオリジンに秘密鍵で署名し、サーバーが公開鍵で検証してセッションのCookieを渡すことを示した図](scene:passkey-login)
 
 検証が済んだ後は、パスワードでログインしたときと同じです。[セッション](topic:auth)で、ログインを保ちます。
 
 ## 偽サイトで使えない理由
 
-![shop.exampleのパスキーは、同じドメインとサブドメインで使え、似た名前の別のドメインでは使えず、一覧に載せた別のドメインでは使えることを示した図](scene:passkey-rp-id)
+![ブラウザが、開いているページのドメインとパスキーのRP IDを比べ、同じドメインとサブドメインでは使え、別のドメインでは似た名前でも、本物のドメインを指定しても使えず、許可する一覧に載せた別のドメインでは使えることを示した図](scene:passkey-rp-id)
 
 許可するオリジン（関連オリジン）の一覧は、`https://shop.example/.well-known/webauthn` に置きます。Chrome 128、Safari 18、Firefox 152から[使えます](https://passkeys.dev/device-support/)（2026年9月）。
 
@@ -52,9 +52,9 @@
 
 ## サーバーで確かめる
 
-サーバーに届く応答は、だれでも作って送れます。ログインを認める前に、[決められた項目](https://www.w3.org/TR/webauthn-3/#sctn-verifying-assertion)をすべて確かめます。
+ログインを認める前に、[決められた項目](https://www.w3.org/TR/webauthn-3/#sctn-verifying-assertion)をすべて確かめます。
 
-![clientDataJSONの種類、チャレンジ、オリジン、authenticatorDataのRP IDとフラグ、署名を順に確かめることを示した図](scene:passkey-verify)
+![届いた応答について、ログイン用か、今回送ったチャレンジか、自分のサイトとドメインか、操作と本人確認が済んでいるか、公開鍵で署名を検証できるかを、サーバーが順に確かめることを示した図](scene:passkey-verify)
 
 名前を入力しないログインでは、保存しておいた公開鍵を応答の `id` で探し、`userHandle`（登録時の `user.id`）が、その持ち主の番号と同じかを確かめます。残りの検証は、次のように書けます。`base64url` はデータをURLに使える文字だけで表す形式、`der` と `spki` は鍵の保存形式です。図の値は、Chromeの試験用の機能で作りました。
 
@@ -93,7 +93,7 @@ function verifyLogin(res, challenge, passkey) {
 
 ### チャレンジは1回だけ使う
 
-![応答を受け取るとチャレンジを消すため、同じ応答を攻撃者が送っても401になることを示した図](scene:passkey-challenge)
+![サーバーが応答を受け取るとチャレンジを消すため、攻撃者が同じ応答を送っても401になり、新しいチャレンジを受け取っても、前の応答では値が合わず401になることを示した図](scene:passkey-challenge)
 
 > | 避ける | すること |
 > | --- | --- |
@@ -102,7 +102,7 @@ function verifyLogin(res, challenge, passkey) {
 
 ## ログイン画面を作る
 
-![画面を開いたときにgetを呼んで待ち、入力欄に触れるとパスキーとパスワードが並び、どちらかを選んでログインすることを示した図](scene:passkey-autofill)
+![ページを開いたときにgetを呼んで待ち、入力欄に触れるとパスキーとパスワードが同じ一覧に並び、パスキーがある人は署名で、ない人は同じ画面でパスワードを選んでログインすることを示した図](scene:passkey-autofill)
 
 入力欄に `webauthn` を書き、選ばれるまで待つ `mediation: "conditional"` を付けて `get()` を呼びます。候補に出るのは、[Chrome 108、Safari 16.1、Firefox 122から](https://passkeys.dev/device-support/)です。JSONを引数の形に変える `parseRequestOptionsFromJSON()` は、[2025年3月](https://developer.mozilla.org/en-US/docs/Web/API/PublicKeyCredential/parseRequestOptionsFromJSON_static)に、主要なブラウザで使えるようになりました。
 
@@ -127,7 +127,7 @@ await fetch("/passkey/login", {
 
 ## パスワードから移行する
 
-![パスワードだけ、両方、パスキーだけの3段階で、パスワードが残る間は偽サイトに渡るおそれがあることを表で示した図](scene:passkey-migration)
+![パスワードだけ、両方、パスキーだけの3段階で、パスワードが残る間は偽サイトに入力して盗まれるおそれがあり、パスキーだけになると盗まれる値がなくなることを示した図](scene:passkey-migration)
 
 > 1. パスワードでログインした直後に、パスキーを作るよう勧めます。[Chrome 136やSafari 18から](https://passkeys.dev/device-support/)は、保存済みのパスワードでログインしたときに、パスキーを[自動で作る](https://developer.chrome.com/docs/identity/webauthn-conditional-create)こともできます。
 > 2. ログイン画面で、パスキーを候補に出します。
@@ -136,7 +136,7 @@ await fetch("/passkey/login", {
 
 ## 端末の間で同期する
 
-![iPhoneのパスキーがiCloudキーチェーンでMacに同期され、WindowsではQRコードで使うか、別のパスキーを作ることを示した図](scene:passkey-sync)
+![iPhoneのパスキーが暗号化されてMacに同期され、サーバーの公開鍵は1つのままであることと、同期されないWindowsのPCでは、QRコードをiPhoneで読み取るか、別のパスキーを作ることを示した図](scene:passkey-sync)
 
 同期の範囲は、保存先で決まります（各社の文書を2026年12月に確認）。
 
@@ -157,7 +157,7 @@ Androidでは、2026年9月から、対応するパスワード管理アプリ�
 
 ## 端末をなくしたとき
 
-![同期先から戻すか予備のパスキーを使い、復旧の手順がメールのリンクだけだと攻撃者も入れるため、2つの方法で確かめることを示した図](scene:passkey-recovery)
+![同期するパスキーは同期先から戻り、同期しないパスキーは予備を使うことと、復旧の手順がメールのリンクだけだと攻撃者も入れるため、2つの別々の方法で確かめ、連絡先に知らせることを示した図](scene:passkey-recovery)
 
 同期先から戻すときも、本人の確認があります。Appleでは、アカウントのパスワード、登録した電話番号に届くコード、前の端末のパスコードを[求められます](https://support.apple.com/en-us/102195)（2024年9月）。
 
@@ -172,7 +172,7 @@ Androidでは、2026年9月から、対応するパスワード管理アプリ�
 
 パスキーが守るのは、ログインのときだけです。ログインの後は、[Cookie](topic:cookie)などの、セッションの値を守る必要があります。
 
-![ログイン後のCookieを盗まれると別の端末でも使われるが、重要な操作の前に署名を求めると止められることを示した図](scene:passkey-limits)
+![ログイン後のCookieを不正なソフトに盗まれると、別の端末でも利用者の情報を見られるが、重要な操作の前に署名を求めると、Cookieだけでは進めないことを示した図](scene:passkey-limits)
 
 重要な操作の前の確かめ直しは、Webの安全対策を扱う団体[OWASP](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html#require-re-authentication-for-sensitive-features)も勧めています。
 
@@ -183,7 +183,7 @@ Androidでは、2026年9月から、対応するパスワード管理アプリ�
 
 ## うまく動かないとき
 
-![APIの有無、RP ID、端末の署名、サーバーの検証の順に調べ、止まった場所で出るエラーが変わることを示した図](scene:passkey-troubleshooting)
+![APIの有無、RP ID、端末の署名、サーバーの検証の順に調べ、止まった場所ごとに、出るエラーと原因を示した図](scene:passkey-troubleshooting)
 
 次は、Chrome 159で確かめたエラーです。
 

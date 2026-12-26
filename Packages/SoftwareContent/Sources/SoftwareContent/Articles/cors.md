@@ -4,9 +4,9 @@
 
 ## なぜブラウザが止めるのか
 
-ページのスクリプトは、利用者の端末で動きます。利用者のログインを示すCookieを使った通信も、社内のネットワークへの接続もできます。
+ページのスクリプトは、利用者の端末で動きます。利用者のログインを示すCookieを使った通信も、社内のネットワークへの接続もできます（Chromeは、社内への接続に[利用者の許可を求めます](https://developer.chrome.com/blog/local-network-access)）。
 
-![悪意のあるページのスクリプトがショップの注文を取得し、読めれば攻撃者に送られること、ブラウザが応答を渡さなければ防げることを順に示した図](scene:cors-why)
+![悪意のあるサイトのスクリプトが、利用者のブラウザで動き、Cookieを使ってショップの注文を取得すること、応答を読めれば攻撃者に届くこと、実際のブラウザは応答をスクリプトに渡さないことを順に示した図](scene:cors-why)
 
 この制限を、[同一オリジンポリシー](https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Same-origin_policy)と呼びます。図は、ショップの[Cookie](topic:cookie)が、別のサイトからも送られる設定（`SameSite=None`）の場合です。
 
@@ -14,13 +14,11 @@
 
 ## 何が止まり、何が止まらないか
 
-オリジンは、スキーム（`https` など）、ホスト（サーバー名）、ポートの組です。
-
-![app.example.comのページと比べて、パスだけの違いは同じオリジン、スキーム、ホスト、ポートの違いは別のオリジンになることを示した図](scene:cors-origin)
+![URLをスキーム、ホスト、ポート、パスに分け、先頭の3つの組がオリジンであること、パスだけの違いなら同じオリジンなので応答を読めること、ほかの3つは1つでも違えば別のオリジンになり、許可がないと応答を読めないことを示した図](scene:cors-origin)
 
 ### 止まるのは、応答を読むこと
 
-![別のオリジンの画像やスクリプト、iframeは使えて、フォームとfetchは届くが、中身は許可がないと読めないことを表で示した図](scene:cors-embeds)
+![別のオリジンの画像、スクリプト、iframeは使えて、フォームとfetchは届いて処理されるが、どれもJavaScriptからは中身を読めず、サーバーが応答に許可を付けたfetchだけが読めることを、矢印と×印で示した図](scene:cors-embeds)
 
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
@@ -29,7 +27,7 @@
 
 ## 許可の伝え方
 
-![リクエストのOriginと、レスポンスのAccess-Control-Allow-Originを比べ、読めるヘッダーの名前も返すことを示した図](scene:cors-headers)
+![ブラウザが、リクエストのOriginと、レスポンスのAccess-Control-Allow-Originを比べ、同じなら応答の中身をJavaScriptに渡すこと、独自のヘッダーは、APIが名前をAccess-Control-Expose-Headersに書くと読めることを示した図](scene:cors-headers)
 
 初めから読めるヘッダーは、[`Content-Type` や `Cache-Control` など7つ](https://developer.mozilla.org/en-US/docs/Glossary/CORS-safelisted_response_header)です。許可する値は、応答の中身で選びます。
 
@@ -57,11 +55,11 @@ function cors(req, res) {
 
 ## 先に確認するリクエスト
 
-内容によっては、ブラウザが先に `OPTIONS` というリクエストで許可を確かめてから、本体を送ります。この確認を、プリフライトと呼びます。
+本体のリクエストの前に、ブラウザが `OPTIONS` で許可を確かめることを、プリフライトと呼びます。
 
-![GETとフォーム形式のPOSTはそのまま送り、JSONのPOST、Authorizationの付いたGET、PUTとDELETEは先にOPTIONSを送ることを表で示した図](scene:cors-preflight)
+![GETとフォーム形式のPOSTは確認なしで送り、JSONのPOST、PUTとDELETE、Authorizationの付いたリクエストは、先にOPTIONS（プリフライト）を送って、許可があるときだけ本体を送ることを順に示した図](scene:cors-preflight)
 
-フォーム形式は、`Content-Type` が `application/x-www-form-urlencoded`、`multipart/form-data`、`text/plain` の[どれか](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS#simple_requests)です。サーバーは、`OPTIONS` に、許可するメソッドとヘッダーの名前を返します。
+フォーム形式は、`Content-Type` が `application/x-www-form-urlencoded`、`multipart/form-data`、`text/plain` の[どれか](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS#simple_requests)です。次は、サーバーが `OPTIONS` に返す応答の例です。
 
 ```text
 HTTP/1.1 204 No Content
@@ -74,9 +72,9 @@ Access-Control-Max-Age: 600
 
 ### 確認の回数を減らす
 
-![応答に100ミリ秒かかるAPIへ3回送ると、毎回確認すれば約600ミリ秒、結果を保存すれば約400ミリ秒かかることを帯の長さで比べた図](scene:cors-max-age)
+![応答に100ミリ秒かかるAPIへ3回送ると、毎回確認すれば約600ミリ秒、確認の結果を保存して2回目から省けば約400ミリ秒かかることを、帯の長さで比べた図](scene:cors-max-age)
 
-保存する時間は、指定しないと[5秒](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Access-Control-Max-Age)です。長く指定しても、Chromeは2時間、Firefoxは24時間までです。
+保存する時間は、`Access-Control-Max-Age` で指定します。指定しないと[5秒](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Access-Control-Max-Age)です。長く指定しても、Chromeは2時間、Firefoxは24時間までです。
 
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
@@ -85,9 +83,9 @@ Access-Control-Max-Age: 600
 
 ## Cookieを送るとき
 
-![何も指定しないとCookieが付かず401になり、includeを指定しても許可が*では読めず、オリジンとAllow-Credentialsがそろうと読めることを示した図](scene:cors-credentials)
+![fetchに何も指定しないとCookieが付かず401になり、includeを指定しても許可が*では読めず、具体的なオリジンとAccess-Control-Allow-Credentialsの両方があると読めることを、3つの場合に分けて示した図](scene:cors-credentials)
 
-図の `Allow-` は、`Access-Control-Allow-` の略です。ヘッダーがそろっていても、Cookie自体が送られないことがあります。
+ヘッダーがそろっていても、Cookie自体が送られないことがあります。
 
 | ページとAPI | Cookieに要る属性 |
 | --- | --- |
@@ -98,7 +96,7 @@ Access-Control-Max-Age: 600
 
 `*` とCookieは併用できません。この制限を避けようとして、危険な条件を書くことがあります。
 
-![届いたOriginをそのまま返す条件と、末尾だけを比べる条件では別のサイトも許可され、全体の一致なら自分のアプリだけを許可することを比べた図](scene:cors-origin-match)
+![届いたOriginをそのまま返す条件と、末尾だけを比べる条件では、悪意のあるサイトや別のドメインも許可され、一覧との全体の一致なら、自分のアプリだけを許可することを比べた図](scene:cors-origin-match)
 
 > | 避ける | すること |
 > | --- | --- |
@@ -108,9 +106,11 @@ Access-Control-Max-Age: 600
 
 ## 応答がキャッシュされるとき
 
-オリジンごとに許可の値を変えると、CDN（応答を保存する中継サーバー）などが、別のページ用の応答を返すことがあります。
+オリジンごとに許可の値を変え、CDN（応答を保存する中継サーバー）などを通す場合です。
 
-![CDNが「appを許可」の応答を保存してwwwのページに返すとエラーになり、Vary: Originを付けると分けて保存することを示した図](scene:cors-vary)
+![CDNが、「appを許可」の応答を保存し、同じURLを求めたwwwのページにも返すとエラーになること、Vary: Originを付けると、Originごとに分けて保存することを順に示した図](scene:cors-vary)
+
+CDNによっては、`Vary: Origin` だけでは分かれません。AWSのCloudFrontは、[初期設定ではヘッダーを見ずに保存する](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/header-caching.html#header-caching-web)ため、`Origin` ごとに分ける設定も要ります。
 
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
@@ -121,7 +121,7 @@ Access-Control-Max-Age: 600
 
 CORSは、ブラウザの制限をゆるめる仕組みです。許可しなくても、プリフライトの要らないリクエストは、そのまま届きます。
 
-![別のサイトのfetch、フォーム、curlのどれからもAPIに届いて処理されるため、APIの側で確かめる必要があることを順に示した図](scene:cors-not-defense)
+![CORSの許可を返さないAPIにも、別のサイトのfetchとフォーム、curlのどれからも届いて処理されるため、APIが利用者、権限、送り元を確かめて断ることを順に示した図](scene:cors-not-defense)
 
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
@@ -130,17 +130,17 @@ CORSは、ブラウザの制限をゆるめる仕組みです。許可しなく�
 
 ## 同じオリジンに置く
 
-画面とAPIを同じオリジンで配れば、CORSの設定は要りません。
-
-![別のポートのAPIは読めず、開発用のサーバーや本番のプロキシに中継させると、同じオリジンだけで完結することを示した図](scene:cors-same-origin)
+![別のポートのAPIの応答は読めないこと、開発用のサーバーに中継させるか、本番のプロキシにパスで振り分けさせると、同じオリジンとの通信になり、CORSが要らないことを示した図](scene:cors-same-origin)
 
 開発用のサーバーの中継は、開発ツールのViteなら [`server.proxy`](https://vite.dev/config/server-options#server-proxy) で設定します。本番のWebサーバーがnginxなら、次のように書きます。
 
 ```nginx
 location /api/ {
-  proxy_pass http://api:8080/;
+  proxy_pass http://api:8080;
 }
 ```
+
+末尾に `/` を付けると、APIには `/api` を除いたパスが[届きます](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_pass)。
 
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
@@ -149,9 +149,9 @@ location /api/ {
 
 ## エラーの文から原因を探す
 
-Chromeでは、JavaScriptに届くのは `Failed to fetch` だけです。理由は、開発者ツールのコンソールに出ます。先に「ネットワーク」タブで、どこまで進んだかを見ます。`OPTIONS` がなければ、図の3から始めます。
+Chromeでは、JavaScriptに届くのは `Failed to fetch` だけです。理由は、開発者ツールのコンソールに出ます。先に「ネットワーク」タブで、どこまで進んだかを見ます。
 
-![OPTIONSのステータス、OPTIONSの許可、本体のステータス、本体の許可の順に確かめ、止まった場所で調べるものが変わることを示した図](scene:cors-troubleshooting)
+![CORSのエラーが出たら、開発者ツールのネットワークタブで、1 OPTIONSのステータス、2 OPTIONSの許可、3 本体のステータス、4 本体の許可の順に（OPTIONSがなければ3から）確かめ、「いいえ」になった場所ごとに、原因と調べるものを示した図](scene:cors-troubleshooting)
 
 次は、Chrome 159のコンソールに出た文です。
 

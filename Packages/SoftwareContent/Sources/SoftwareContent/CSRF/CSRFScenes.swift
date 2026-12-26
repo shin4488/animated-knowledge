@@ -17,279 +17,323 @@ enum CSRFScenes {
     ]
 
     private static let flow = SequenceDiagram(
-        participants: ["別サイト", "ブラウザ", "アプリ"],
+        participants: ["別サイト\n攻撃者のページ", "ブラウザ\n利用者の端末", "アプリ\n狙われるサイト"],
         steps: [
-            .init(caption: "利用者がログインすると、ブラウザがCookieを保存します。この例は、別サイトからでも付く設定（SameSite=None）です。", events: [
+            .init(caption: "ログインすると、Cookieが保存されます。", events: [
                 .message(from: 1, to: 2, "ログイン", tone: .request),
-                .message(from: 2, to: 1, "Set-Cookie", tone: .response),
+                .message(from: 2, to: 1, "Cookie", detail: "ログインを示す", tone: .response),
+                .note(at: 1, "Cookieを保存"),
             ]),
-            .init(caption: "ログインしたまま、別のサイトを開きます。そのページには、開いただけでアプリへ送信するフォームがあります。", events: [
+            .init(caption: "ログインしたまま、別のサイトを開きます。", events: [
                 .message(from: 1, to: 0, "ページを開く", tone: .request),
-                .message(from: 0, to: 1, "自動で送るフォーム", tone: .failure),
+                .message(from: 0, to: 1, "フォーム", detail: "開くと自動で、\nアプリへ送る", tone: .failure),
             ]),
-            .init(caption: "ブラウザは、アプリのCookieを付けて送ります。アプリには本人の操作と同じに見え、メールアドレスが変わります。", events: [
-                .message(from: 1, to: 2, "POST /email", detail: "Cookieあり", tone: .failure),
-                .note(at: 2, "アドレスを変更", tone: .failure),
+            .init(caption: "本人が知らないうちに、設定が変わります。", events: [
+                .message(from: 1, to: 2, "POST /email", detail: "アドレスの変更\nCookie付き", tone: .failure),
+                .note(at: 2, "Cookieを見て、本人とみなす\nメールアドレスが変わる", tone: .failure),
+                .note(at: 1, "本人は、変更の操作をしていない", tone: .waiting),
             ]),
         ]
     )
 
     private static let conditions: BlockDiagram = {
-        let rows = [
-            (condition: "Cookieだけで本人とみなす", broken: "Cookieが付かない", defense: "SameSite"),
-            (condition: "別サイトから送れる形で動く", broken: "JSON形式だけで動く", defense: "Content-Typeの確認"),
-            (condition: "送り元を確かめない", broken: "送り元を確かめる", defense: "トークン、ヘッダー"),
-        ]
-        return BlockDiagram(
-            blocks: rows.indices.flatMap { index -> [BlockDiagram.Block] in
-                let y = 28 + CGFloat(index) * 36
-                return [
-                    .init(id: "condition\(index)", text: rows[index].condition, x: 0, width: 0.56, y: y),
-                    .init(id: "defense\(index)", text: "", x: 0.6, width: 0.4, y: y, style: .label),
-                ]
-            } + [
-                .init(id: "conditionHead", text: "条件", x: 0, width: 0.56, y: 0, style: .label),
-                .init(id: "defenseHead", text: "", x: 0.6, width: 0.4, y: 0, style: .label),
-                .init(id: "result", text: "", x: 0, width: 0.56, y: 172),
-            ],
-            steps: [
-                .init(caption: "3つの条件がそろうと、攻撃が成立します。Cookieだけで本人とみなし、別サイトから送れる形で動き、送り元を確かめない処理です。", events: [
-                    .mark(["condition0"], .failure),
-                    .mark(["condition1"], .failure),
-                    .mark(["condition2"], .failure),
-                    .link(from: "condition2", to: "result", .failure),
-                    .text("result", "攻撃が成立する"),
-                    .mark(["result"], .failure),
+        let conditions = ["Cookieだけで、本人とみなす", "別サイトから送れる形で動く", "送り元を確かめない"]
+        func hold(_ index: Int) -> BlockDiagram.Event {
+            .together([.mark(["condition\(index)"], .failure), .link(from: "condition\(index)", to: "result", .failure)])
+        }
+        func defend(_ index: Int, _ text: String, _ method: String) -> [BlockDiagram.Event] {
+            [
+                .text("condition\(index)", text, .response),
+                .text("method\(index)", method, .response),
+                .together([
+                    .link(from: "condition\(index)", to: "result", .failure, isBlocked: true),
+                    .text("result", "攻撃は\n成立しない", .response),
                 ]),
-                .init(caption: "どれか1つを崩せば防げます。主な対策は、送り元を確かめることです。ほかの2つは、漏れに備えて重ねます。", events: [
-                    .text("defenseHead", "崩す方法"),
-                    .mark(["condition0", "condition1", "condition2"], .failure),
-                ] + [2, 0, 1].flatMap { index -> [BlockDiagram.Event] in
-                    [
-                        .text("defense\(index)", rows[index].defense), .text("condition\(index)", rows[index].broken),
-                        .mark(["condition\(index)", "defense\(index)"], .response),
-                    ]
-                } + [
-                    .text("result", "成立しない"),
-                    .mark(["result"], .response),
-                ], startsNewPage: true),
+            ]
+        }
+        return BlockDiagram(
+            blocks: [
+                .init(id: "head", text: "", x: 0, width: 0.66, y: 0, style: .label),
+                .init(id: "result", text: " ", x: 0.76, width: 0.24, y: 88, lines: 3),
+                .init(id: "note", text: "", x: 0, width: 1, y: 236, style: .note),
+            ] + conditions.indices.flatMap { index -> [BlockDiagram.Block] in
+                let y = 28 + CGFloat(index) * 64
+                return [
+                    .init(id: "condition\(index)", text: "", x: 0, width: 0.66, y: y),
+                    .init(id: "method\(index)", text: "", x: 0, width: 0.66, y: y + 28, style: .note, lines: index == 2 ? 2 : 1),
+                ]
+            },
+            steps: [
+                .init(caption: "3つがそろう処理は、攻撃されます。", events:
+                    [.text("head", "攻撃される処理の条件")] + conditions.indices.map { .text("condition\($0)", conditions[$0]) }
+                        + conditions.indices.map(hold)
+                        + [.text("result", "3つそろう\n→ 攻撃が\n成立する", .failure)], startsNewPage: true),
+                .init(caption: "主な対策は、送り元を確かめることです。", events:
+                    [.text("head", "防ぐ方法"), .text("result", "攻撃が\n成立する")] + conditions.indices.map { .text("condition\($0)", conditions[$0]) }
+                        + defend(2, "送り元を確かめる", "主な対策：トークン（推測できない値）\nか、ブラウザが付けるヘッダーを使う"), startsNewPage: true),
+                .init(caption: "ほかの2つは、対策の漏れに備えます。", events:
+                    defend(0, "別サイトからは、Cookieを付けない", "重ねる対策：SameSiteを使う")
+                        + defend(1, "JSON形式だけで動く", "重ねる対策：Content-Typeを確かめる")
+                        + [.text("note", "条件が1つ欠ければ成立しない。重ねて漏れを防ぐ", .response)]),
             ]
         )
     }()
 
     private static let cors = SequenceDiagram(
-        participants: ["別サイトの\nページ", "ブラウザ", "アプリ"],
+        participants: ["別サイト\n攻撃者のページ", "ブラウザ\n利用者の端末", "アプリ\nCORSの許可なし"],
         steps: [
-            .init(caption: "別サイトのJavaScriptが、フォームと同じ形式のPOSTを送ります。ブラウザは、許可を確かめずに、Cookieを付けて送ります。", events: [
-                .message(from: 0, to: 1, "fetch", detail: "フォーム形式", tone: .failure),
-                .message(from: 1, to: 2, "POST /email", detail: "Cookieあり", tone: .failure),
-                .note(at: 2, "アドレスを変更", tone: .failure),
+            .init(caption: "フォーム形式は、確かめずに送られます。", events: [
+                .marker("フォーム形式で送る"),
+                .message(from: 0, to: 1, "fetch", detail: "スクリプトが送る", tone: .failure),
+                .note(at: 1, "フォームでも送れる形式\n→ 許可を確かめない"),
+                .message(from: 1, to: 2, "POST /email", detail: "Cookie付き", tone: .failure),
+                .note(at: 2, "メールアドレスを変更", tone: .failure),
             ]),
-            .init(caption: "アプリはCORSの許可を返さないので、ページは応答を読めません。止まるのは読み取りだけで、変更は終わっています。", events: [
-                .message(from: 2, to: 1, "200", detail: "許可なし", tone: .response),
+            .init(caption: "止まるのは、応答の読み取りだけです。", events: [
+                .message(from: 2, to: 1, "応答", detail: "許可なし", tone: .response),
                 .message(from: 1, to: 0, "応答", tone: .response, isLost: true),
+                .note(at: 0, "応答は読めないが\n変更は終わっている", tone: .failure),
             ]),
-            .init(caption: "JSONのPOSTは、フォームでは送れない形式です。ブラウザが先にOPTIONSで許可を確かめ、許可がなければPOSTを送りません。", events: [
-                .message(from: 0, to: 1, "fetch", detail: "JSON", tone: .failure),
-                .message(from: 1, to: 2, "OPTIONS", tone: .request),
+            .init(caption: "JSON形式は、許可がないと送られません。", events: [
+                .marker("JSON形式で送る"),
+                .message(from: 0, to: 1, "fetch", detail: "スクリプトが送る", tone: .failure),
+                .note(at: 1, "フォームでは送れない形式\n→ 先に許可を確かめる"),
+                .message(from: 1, to: 2, "OPTIONS", detail: "送ってよいか", tone: .request),
                 .message(from: 2, to: 1, "許可なし", tone: .response),
-                .note(at: 1, "POSTを送らない", tone: .response),
+                .message(from: 1, to: 2, "POST", tone: .failure, isLost: true),
+                .note(at: 2, "何も変わらない", tone: .response),
             ], startsNewPage: true),
         ]
     )
 
     private static let contentType: BlockDiagram = {
-        let rows = ["フォーム", "text/plain", "JSON"]
-        let columns = ["届くか", "型を見ない", "型を見る"]
-        func fill(_ row: Int, _ cells: [(String, DiagramTone)]) -> [BlockDiagram.Event] {
-            [.mark(["row\(row)"], .request)] + cells.indices.flatMap { column -> [BlockDiagram.Event] in
-                [.text("cell\(row)-\(column)", cells[column].0), .mark(["cell\(row)-\(column)"], cells[column].1)]
-            }
-        }
+        let rows = ["<form>\na=b の形", "text/plain\nただの文字", "JSON形式"]
         return BlockDiagram(
-            blocks: [.init(id: "head", text: "別サイトのPOST", x: 0, width: 0.31, y: 0, style: .label)]
-                + columns.indices.map { .init(id: "head\($0)", text: columns[$0], x: 0.34 + Double($0) * 0.225, width: 0.21, y: 0, style: .label) }
-                + rows.indices.flatMap { row -> [BlockDiagram.Block] in
-                    let y = 28 + CGFloat(row) * 38
-                    return [.init(id: "row\(row)", text: rows[row], x: 0, width: 0.31, y: y)]
-                        + columns.indices.map { .init(id: "cell\(row)-\($0)", text: " ", x: 0.34 + Double($0) * 0.225, width: 0.21, y: y) }
-                },
+            blocks: [
+                .init(id: "title", text: "JSONを受け取るAPIに、別サイトからPOSTする", x: 0, width: 1, y: 0, style: .label),
+                .init(id: "headFormat", text: "送る型\nContent-Type", x: 0, width: 0.27, y: 24, style: .label, lines: 2),
+                .init(id: "headBrowser", text: "ブラウザが\n許可を確認", x: 0.33, width: 0.19, y: 24, style: .label, lines: 2),
+                .init(id: "headAPI", text: "APIの動き", x: 0.62, width: 0.38, y: 24, style: .label, lines: 2),
+                .init(id: "conclusion", text: "", x: 0, width: 1, y: 353, style: .note),
+            ] + rows.indices.flatMap { row -> [BlockDiagram.Block] in
+                let y = 68 + CGFloat(row) * 96
+                return [
+                    .init(id: "format\(row)", text: rows[row], x: 0, width: 0.27, y: y + 7, lines: 2),
+                    .init(id: "browser\(row)", text: "", x: 0.33, width: 0.19, y: y + 7, lines: 2),
+                    .init(id: "ignore\(row)", text: "", x: 0.62, width: 0.38, y: y),
+                    .init(id: "check\(row)", text: "", x: 0.62, width: 0.38, y: y + 29),
+                    .init(id: "note\(row)", text: "", x: 0, width: 1, y: y + 59, style: .note),
+                ]
+            },
             steps: [
-                .init(caption: "JSONを受け取るAPIに、別サイトから3つの形式で送ります。フォーム形式は届きますが、JSONとして読めず、エラーになります。", events: fill(0, [
-                    ("届く", .note), ("エラー", .response), ("415", .response),
-                ])),
-                .init(caption: "ただの文字を示すtext/plainも、許可を確かめずに届きます。本文がJSONの形なら、型を見ないアプリは、そのまま処理します。", events: fill(1, [
-                    ("届く", .note), ("処理する", .failure), ("415", .response),
-                ])),
-                .init(caption: "JSONの型を付けると、ブラウザが止めます。型を見て、JSON以外を415で断れば、どの形式でも処理されません。", events: fill(2, [
-                    ("届かない", .response), ("ー", .waiting), ("ー", .waiting),
-                ])),
+                .init(caption: "a=b の形の本文は届きますが、処理されません。", events: [
+                    .together([.link(from: "format0", to: "browser0", .request), .text("browser0", "しない", .note)]),
+                    .together([.link(from: "browser0", to: "ignore0", .request), .text("ignore0", "型を見ない：エラー", .response)]),
+                    .together([.link(from: "browser0", to: "check0", .request), .text("check0", "型を見る：415で断る", .response)]),
+                    .text("note0", "a=b の形の本文は、JSONとして読めない", .response),
+                ]),
+                .init(caption: "型を見ないAPIだけが、攻撃されます。", events: [
+                    .together([.link(from: "format1", to: "browser1", .request), .text("browser1", "しない", .note)]),
+                    .together([.link(from: "browser1", to: "ignore1", .failure), .text("ignore1", "型を見ない：処理する", .failure)]),
+                    .text("note1", "本文がJSONの形なら、そのまま読んでしまう", .failure),
+                    .together([.link(from: "browser1", to: "check1", .request), .text("check1", "型を見る：415で断る", .response)]),
+                ]),
+                .init(caption: "JSON形式は、ブラウザが先に止めます。", events: [
+                    .together([.link(from: "format2", to: "browser2", .request), .text("browser2", "する\n許可なし", .response)]),
+                    .together([
+                        .link(from: "browser2", to: "ignore2", .failure, isBlocked: true), .link(from: "browser2", to: "check2", .failure, isBlocked: true),
+                        .text("ignore2", "型を見ない：届かない", .response), .text("check2", "型を見る：届かない", .response),
+                    ]),
+                    .text("note2", "許可がないので、ブラウザが送らない", .response),
+                    .text("conclusion", "APIが型を見て断れば、どの形式も処理されない", .response),
+                ]),
             ]
         )
     }()
 
-    private static let sameSiteGaps = RegionDiagram(
-        regions: [.init(title: "example.com（同じサイト）", x: 0.42, width: 0.58, y: 0, height: 164)],
-        blocks: BlockDiagram(
-            blocks: [
-                .init(id: "other", text: "別サイト", x: 0, width: 0.26, y: 126),
-                .init(id: "blog", text: "blog", x: 0.48, width: 0.46, y: 32),
-                .init(id: "shop", text: "shop", x: 0.48, width: 0.46, y: 126),
-                .init(id: "request", text: "", x: 0, width: 1, y: 180),
-                .init(id: "result", text: "", x: 0, width: 1, y: 208, style: .label),
-            ],
-            steps: [
-                .init(caption: "GETで更新する処理は、リンクから動きます。Laxは、別サイトのリンクにもCookieを付けるため、開いただけで退会になります。", events: [
-                    .link(from: "other", to: "shop", .failure),
-                    .text("request", "GET /unsubscribe  Laxが付く"),
-                    .mark(["request"], .failure),
-                    .text("result", "退会する"),
-                    .mark(["result", "shop"], .failure),
-                ]),
-                .init(caption: "サブドメインは、同じサイトです。blogに入ったスクリプトがshopへ送ると、最も厳しいStrictでもCookieが付きます。", events: [
-                    .mark(["blog"], .failure),
-                    .link(from: "blog", to: "shop", .failure),
-                    .text("request", "POST /email  Strictも付く"),
-                    .mark(["request"], .failure),
-                    .text("result", "アドレスが変わる"),
-                    .mark(["result", "shop"], .failure),
-                ], startsNewPage: true),
-                .init(caption: "SameSiteを書いていないCookieは、FirefoxとSafariでは、別サイトのPOSTに付きます。Chromeでも、保存から2分間は付きます。", events: [
-                    .link(from: "other", to: "shop", .failure),
-                    .text("request", "POST /email  書かないと付く"),
-                    .mark(["request"], .failure),
-                    .text("result", "アドレスが変わる"),
-                    .mark(["result", "shop"], .failure),
-                ], startsNewPage: true),
+    private static let sameSiteGaps: RegionDiagram = {
+        func page(_ title: String, setting: String) -> [BlockDiagram.Event] {
+            [
+                .text("title", title), .text("setting", setting),
+                .text("other", "別サイト\n攻撃者のページ"), .text("blog", "blog\nサブドメイン"), .text("shop", "shop\nログイン中のアプリ"),
             ]
+        }
+        return RegionDiagram(
+            regions: [.init(title: "example.com（同じサイト）", x: 0.52, width: 0.48, y: 28, height: 164)],
+            blocks: BlockDiagram(
+                blocks: [
+                    .init(id: "title", text: "", x: 0, width: 1, y: 0, style: .label),
+                    .init(id: "other", text: "", x: 0, width: 0.29, y: 140, lines: 2),
+                    .init(id: "blog", text: "", x: 0.55, width: 0.42, y: 54, lines: 2),
+                    .init(id: "shop", text: "", x: 0.55, width: 0.42, y: 140, lines: 2),
+                    .init(id: "setting", text: "", x: 0, width: 1, y: 202, lines: 2),
+                    .init(id: "reason", text: "", x: 0, width: 1, y: 246, style: .note, lines: 2),
+                ],
+                steps: [
+                    .init(caption: "リンクを開いただけで、退会になります。", events: page("SameSiteで防げない例1：GETで更新する処理", setting: "Cookieの設定：SameSite=Lax\n（別サイトからのPOSTには付けない）") + [
+                        .link(from: "other", to: "shop", .failure, label: "リンクを開く\nGET"),
+                        .text("reason", "Laxでも、別サイトのリンクには\nCookieを付ける", .failure),
+                        .text("shop", "shop\n退会してしまう", .failure),
+                    ], startsNewPage: true),
+                    .init(caption: "blogに入られると、shopも攻撃されます。", events: page("SameSiteで防げない例2：サブドメインからの送信", setting: "Cookieの設定：SameSite=Strict\n（別サイトからは、まったく付けない）") + [
+                        .text("blog", "blog\n不正なスクリプト", .failure),
+                        .link(from: "blog", to: "shop", .failure, label: "POST"),
+                        .text("reason", "サブドメインは、同じサイトなので\nCookieが付く", .failure),
+                        .text("shop", "shop\nアドレスが変わる", .failure),
+                    ], startsNewPage: true),
+                    .init(caption: "書かないときの動きは、ブラウザで違います。", events: page("SameSiteで防げない例3：SameSiteの書き忘れ", setting: "Cookieの設定：SameSiteの指定なし\n（ブラウザの初期設定になる）") + [
+                        .link(from: "other", to: "shop", .failure, label: "フォーム\nPOST"),
+                        .text("reason", "FirefoxとSafariは、Cookieを付ける\nChromeも、保存から2分間は付ける", .failure),
+                        .text("shop", "shop\nアドレスが変わる", .failure),
+                    ], startsNewPage: true),
+                ]
+            )
         )
-    )
+    }()
 
     private static let token = SequenceDiagram(
-        participants: ["別サイト", "ブラウザ", "アプリ"],
+        participants: ["別サイト\n攻撃者のページ", "ブラウザ\n利用者の端末", "アプリ"],
         steps: [
-            .init(caption: "アプリは、フォームに推測できない値（CSRFトークン）を入れて返し、同じ値を利用者ごとの記録（セッション）に保存します。", events: [
-                .message(from: 1, to: 2, "GET /settings", tone: .request),
-                .note(at: 2, "9f2cを保存"),
-                .message(from: 2, to: 1, "フォーム", detail: "csrf=9f2c", tone: .response),
+            .init(caption: "アプリは、画面にCSRFトークンを入れます。", events: [
+                .message(from: 1, to: 2, "GET /settings", detail: "設定画面を開く", tone: .request),
+                .note(at: 2, "CSRFトークンを作る\n推測できない値 9f2c\n利用者ごとに保存"),
+                .message(from: 2, to: 1, "フォーム", detail: "9f2c入り", tone: .response),
             ]),
-            .init(caption: "アプリの画面から送ると、保存した値と一致するので、変更を受け付けます。", events: [
-                .message(from: 1, to: 2, "POST /email", detail: "csrf=9f2c", tone: .request),
-                .note(at: 2, "一致", tone: .response),
+            .init(caption: "アプリの画面からなら、値が一致します。", events: [
+                .message(from: 1, to: 2, "POST /email", detail: "9f2c付き", tone: .request),
+                .note(at: 2, "保存した値と同じ\n→ 変更を受け付ける", tone: .response),
             ]),
-            .init(caption: "別サイトは、アプリの画面を読めないため、値が分かりません。Cookieが付いていても、アプリが断ります。", events: [
-                .message(from: 0, to: 1, "自動で送るフォーム", tone: .failure),
-                .message(from: 1, to: 2, "POST /email", detail: "csrfなし", tone: .failure),
-                .note(at: 2, "値がない", tone: .failure),
-                .message(from: 2, to: 1, "403", tone: .failure),
+            .init(caption: "別サイトからの送信は、値がなく断られます。", events: [
+                .marker("別サイトが送らせる場合"),
+                .note(at: 0, "アプリの画面を読めない\n→ 9f2cを知らない", tone: .failure),
+                .message(from: 0, to: 1, "フォーム", detail: "自動で送る", tone: .failure),
+                .message(from: 1, to: 2, "POST /email", detail: "Cookieはあるが\n9f2cはない", tone: .failure),
+                .note(at: 2, "値がない → 断る", tone: .response),
+                .message(from: 2, to: 1, "403", detail: "変更されない", tone: .response),
             ], startsNewPage: true),
         ]
     )
 
     private static let fetchSite: BlockDiagram = {
-        let rows = [
-            ("アプリの画面", "same-origin"), ("サブドメイン", "same-site"), ("別サイト", "cross-site"), ("古いブラウザ", "（なし）"),
+        let rows: [(source: String, value: String)] = [
+            ("アプリの画面", "same-origin\n同じオリジン"), ("サブドメイン", "same-site\n同じサイト"),
+            ("別サイト", "cross-site\n別のサイト"), ("古い\nブラウザ", "付かない"),
         ]
-        func show(_ row: Int, _ result: String, _ tone: DiagramTone) -> [BlockDiagram.Event] {
+        func show(_ row: Int, _ result: String, _ tone: DiagramTone, valueTone: DiagramTone = .request, note: String? = nil) -> [BlockDiagram.Event] {
             [
-                .link(from: "source\(row)", to: "value\(row)", .request), .text("value\(row)", rows[row].1),
-                .link(from: "value\(row)", to: "result\(row)", tone), .text("result\(row)", result), .mark(["result\(row)"], tone),
-            ]
+                .together([.link(from: "source\(row)", to: "value\(row)", .request), .text("value\(row)", rows[row].value, valueTone)]),
+                .together([.link(from: "value\(row)", to: "result\(row)", tone), .text("result\(row)", result, tone)]),
+            ] + (note.map { [.text("note", $0)] } ?? [])
         }
         return BlockDiagram(
             blocks: [
-                .init(id: "sourceHead", text: "送り元", x: 0, width: 0.3, y: 0, style: .label),
-                .init(id: "valueHead", text: "Sec-Fetch-Site", x: 0.36, width: 0.31, y: 0, style: .label),
-                .init(id: "resultHead", text: "アプリ", x: 0.73, width: 0.27, y: 0, style: .label),
+                .init(id: "sourceHead", text: "更新の\n送り元", x: 0, width: 0.28, y: 0, style: .label, lines: 3),
+                .init(id: "valueHead", text: "ブラウザが付ける\nヘッダー\nSec-Fetch-Site", x: 0.34, width: 0.33, y: 0, style: .label, lines: 3),
+                .init(id: "resultHead", text: "アプリの\n判断", x: 0.73, width: 0.27, y: 0, style: .label, lines: 3),
+                .init(id: "note", text: "", x: 0, width: 1, y: 246, style: .note, lines: 3),
             ] + rows.indices.flatMap { row -> [BlockDiagram.Block] in
-                let y = 28 + CGFloat(row) * 40
+                let y = 60 + CGFloat(row) * 46
                 return [
-                    .init(id: "source\(row)", text: rows[row].0, x: 0, width: 0.3, y: y),
-                    .init(id: "value\(row)", text: " ", x: 0.36, width: 0.31, y: y),
-                    .init(id: "result\(row)", text: " ", x: 0.73, width: 0.27, y: y),
+                    .init(id: "source\(row)", text: rows[row].source, x: 0, width: 0.28, y: y, lines: 2),
+                    .init(id: "value\(row)", text: " ", x: 0.34, width: 0.33, y: y, lines: 2),
+                    .init(id: "result\(row)", text: " ", x: 0.73, width: 0.27, y: y, lines: 2),
                 ]
             },
             steps: [
-                .init(caption: "ブラウザは、送り元との関係をSec-Fetch-Siteで伝えます。アプリの画面からの更新だけを受け付けます。", events: show(0, "受け付ける", .response)),
-                .init(caption: "サブドメインと別サイトからの更新は、断ります。ページのJavaScriptからは、このヘッダーを書き換えられません。", events: show(1, "断る", .failure) + show(2, "断る", .failure)),
-                .init(caption: "ヘッダーがなければ、Originを自分のオリジンと比べます。どちらもなければ、断ります。", events: show(3, "Originを見る", .note)),
+                .init(caption: "送り元との関係を、ブラウザが伝えます。", events: show(
+                    0, "受け付ける", .response, note: "ページのJavaScriptでは変えられない\n→ 送り元の判断に使える"
+                )),
+                .init(caption: "アプリの画面以外からの更新は、断ります。", events: show(1, "断る", .response) + show(2, "断る", .response)),
+                .init(caption: "ヘッダーがなければ、Originで確かめます。", events: show(
+                    3, "Originを\n比べる", .note, valueTone: .waiting,
+                    note: "Origin（送り元のオリジン）ヘッダーを見る\n自分のオリジンと同じ → 受け付ける\n違う、またはOriginもない → 断る"
+                )),
             ]
         )
     }()
 
-    private static let authorization: MessageDiagram = {
-        let plain = Color.gray, bad = DiagramTone.failure.color, good = DiagramTone.response.color
-        return MessageDiagram(
-            messages: [
-                .init(title: "別サイトのフォーム → Cookieで確かめるアプリ", parts: [
-                    .init(name: "", lines: ["POST /email"], color: plain),
-                    .init(name: "自動で付く", lines: ["Cookie: session=k3v9"], color: bad),
-                ]),
-                .init(title: "別サイトのフォーム → トークンで確かめるAPI", parts: [
-                    .init(name: "", lines: ["POST /api/email"], color: plain),
-                    .init(name: "付かない", lines: ["（Authorizationなし）"], color: good),
-                ]),
-                .init(title: "自分のJavaScript → トークンで確かめるAPI", parts: [
-                    .init(name: "", lines: ["POST /api/email"], color: plain),
-                    .init(name: "コードで付ける", lines: ["Authorization: Bearer 7Qd…"], color: DiagramTone.request.color),
-                ]),
-            ],
-            steps: [
-                .init(caption: "Cookieは、別サイトのフォームから送ったリクエストにも、ブラウザが付けます。送り元の確認が要ります。", message: 0, parts: [0, 1]),
-                .init(caption: "本人を示すトークンは、Authorizationヘッダーに自動では付きません。APIは、ログインしていないと判断して断ります。", message: 1, parts: [0, 1]),
-                .init(caption: "付けられるのは、トークンを持つ自分のコードだけです。このAPIでは、CSRFの確認は要りません。", message: 2, parts: [0, 1]),
-            ]
-        )
-    }()
+    private static let authorization = SequenceDiagram(
+        participants: ["ページ\n送り元", "ブラウザ\n利用者の端末", "アプリ・API"],
+        steps: [
+            .init(caption: "Cookieは、別サイトからでも付きます。", events: [
+                .marker("別サイトのページ → Cookieで確かめるアプリ"),
+                .message(from: 0, to: 1, "フォーム", detail: "自動で送る", tone: .failure),
+                .note(at: 1, "Cookieを自動で付ける\n（SameSite=Noneの場合）", tone: .failure),
+                .message(from: 1, to: 2, "POST /email", detail: "Cookie付き", tone: .failure),
+                .note(at: 2, "本人とみなしてしまう\n→ 送り元の確認が要る", tone: .failure),
+            ]),
+            .init(caption: "トークンは、自動では付きません。", events: [
+                .marker("別サイトのページ → トークンで確かめるAPI"),
+                .message(from: 0, to: 1, "フォーム", detail: "自動で送る", tone: .failure),
+                .note(at: 1, "本人を示すトークンは\nAuthorizationヘッダーに\n自動では付けない", tone: .response),
+                .message(from: 1, to: 2, "POST /api/email", detail: "トークンなし", tone: .failure),
+                .note(at: 2, "ログインしていない\n→ 断る", tone: .response),
+            ], startsNewPage: true),
+            .init(caption: "このAPIには、CSRFの対策が要りません。", events: [
+                .marker("自分のページ → トークンで確かめるAPI"),
+                .message(from: 0, to: 1, "fetch", detail: "コードで\nトークンを付ける", tone: .request),
+                .message(from: 1, to: 2, "POST /api/email", detail: "Authorization:\nBearer 7Qd…", tone: .request),
+                .note(at: 2, "本人と分かる\n付けられるのは自分のコードだけ\n→ 送り元の確認は要らない", tone: .response),
+            ], startsNewPage: true),
+        ]
+    )
 
-    private static let staleToken: TimelineDiagram = {
-        let form = DiagramTone.request.color, valid = DiagramTone.response.color
-        return TimelineDiagram(
-            groups: [
-                .init(title: "古い画面から送る", lanes: [
-                    .init(name: "有効な値", segments: [
-                        .init(start: 0, end: 20, label: "9f2c", color: valid), .init(start: 20, end: 60, label: "71ab", color: valid),
-                    ]),
-                    .init(name: "タブB", segments: [.init(start: 7, end: 20, label: "ログイン", color: DiagramTone.note.color)]),
-                    .init(name: "タブA", segments: [
-                        .init(start: 0, end: 44, label: "9f2cのフォーム", color: form),
-                        .init(start: 44, end: 52, color: DiagramTone.failure.color, style: .lost),
-                    ]),
-                ], result: "403"),
-                .init(title: "画面を開き直して送る", lanes: [
-                    .init(name: "有効な値", segments: [.init(start: 0, end: 60, label: "71ab", color: valid)]),
-                    .init(name: "タブA", segments: [
-                        .init(start: 0, end: 44, label: "71abのフォーム", color: form), .init(start: 44, end: 52, label: "送信", color: valid),
-                    ]),
-                ], result: "受け付ける"),
-            ],
-            steps: [
-                .init(caption: "タブAで、トークン9f2cの入ったフォームを開いています。その間に、タブBでログインし直すと、有効な値が71abに変わります。", group: 0, until: 32),
-                .init(caption: "タブAのフォームには、古い9f2cが残っています。送ると、本人の操作なのに403になります。", group: 0, until: 60),
-                .init(caption: "画面を開き直すと、新しい値が入り、受け付けられます。403の画面で、開き直すことを案内し、入力した内容を残します。", group: 1, until: 60),
-            ],
-            end: 60,
-            axisLabel: "時間"
-        )
-    }()
+    private static let staleToken = SequenceDiagram(
+        participants: ["タブA\n開いたままの画面", "タブB\n同じ人の別の画面", "アプリ"],
+        steps: [
+            .init(caption: "ログインし直すと、有効な値が変わります。", events: [
+                .message(from: 2, to: 0, "フォーム", detail: "CSRFトークン 9f2c 入り", tone: .response),
+                .note(at: 2, "有効なトークンは 9f2c"),
+                .message(from: 1, to: 2, "ログインし直す", tone: .request),
+                .note(at: 2, "有効なトークンが変わる\n9f2c → 71ab"),
+            ]),
+            .init(caption: "古い画面から送ると、本人でも断られます。", events: [
+                .note(at: 0, "画面の中は、古い9f2cのまま", tone: .waiting),
+                .message(from: 0, to: 2, "本人が送信", detail: "9f2c付き", tone: .request),
+                .note(at: 2, "有効な71abと違う", tone: .failure),
+                .message(from: 2, to: 0, "403", detail: "本人なのに断られる", tone: .failure),
+            ]),
+            .init(caption: "画面を開き直すと、受け付けられます。", events: [
+                .marker("本人が送れるようにするには"),
+                .note(at: 0, "403の画面で、開き直すよう案内\n入力した内容は残しておく"),
+                .message(from: 0, to: 2, "画面を開き直す", tone: .request),
+                .message(from: 2, to: 0, "フォーム", detail: "CSRFトークン 71ab 入り", tone: .response),
+                .message(from: 0, to: 2, "本人が送信", detail: "71ab付き", tone: .request),
+                .note(at: 2, "有効な値と同じ\n→ 受け付ける", tone: .response),
+            ], startsNewPage: true),
+        ]
+    )
 
-    private static let review: MessageDiagram = {
-        let plain = Color.gray, bad = DiagramTone.failure.color, good = DiagramTone.response.color
-        return MessageDiagram(
-            messages: [
-                .init(title: "URLの一覧", parts: [
-                    .init(name: "読むだけ", lines: ["GET  /orders"], color: plain),
-                    .init(name: "GETで更新", lines: ["GET  /unsubscribe"], color: bad),
-                    .init(name: "確認あり", lines: ["POST /email"], color: good),
-                    .init(name: "確認を外した", lines: ["POST /api/email"], color: bad),
-                    .init(name: "署名を確認", lines: ["POST /webhook/payment"], color: good),
-                ]),
-            ],
-            steps: [
-                .init(caption: "1つ目は、GETで更新する処理です。フレームワークの対策は、GETを確かめません。POSTに変えます。", message: 0, parts: [0, 1]),
-                .init(caption: "2つ目は、フレームワークの確認を外した処理です。Cookieでログインを確かめているなら、確認を戻します。", message: 0, parts: [2, 3]),
-                .init(caption: "外部のサービスが呼ぶWebhookは、ブラウザから届きません。確認を外し、代わりに署名を確かめます。", message: 0, parts: [4]),
-            ]
-        )
+    private static let review: BlockDiagram = {
+        let rows: [(url: String, lines: Int)] = [
+            ("GET /orders", 1), ("GET /unsubscribe", 4), ("POST /email", 2), ("POST /api/email", 3), ("POST /webhook/payment", 3),
+        ]
+        func judge(_ row: Int, _ text: String, _ tone: DiagramTone) -> BlockDiagram.Event {
+            .together([.mark(["url\(row)"], tone), .text("judge\(row)", text, tone)])
+        }
+        var y: CGFloat = 50
+        var blocks: [BlockDiagram.Block] = [
+            .init(id: "title", text: "別サイトから送られると危ない処理を探す", x: 0, width: 1, y: 0, style: .label),
+            .init(id: "urlHead", text: "URLの一覧", x: 0, width: 0.48, y: 24, style: .label),
+            .init(id: "judgeHead", text: "見分け方と、直し方", x: 0.51, width: 0.49, y: 24, style: .label),
+        ]
+        for (index, row) in rows.enumerated() {
+            let judge = BlockDiagram.Block(id: "judge\(index)", text: "", x: 0.51, width: 0.49, y: y, style: .note, lines: row.lines)
+            blocks += [.init(id: "url\(index)", text: row.url, x: 0, width: 0.48, y: y + (judge.height - 26) / 2), judge]
+            y += judge.height + 8
+        }
+        return BlockDiagram(blocks: blocks, steps: [
+            .init(caption: "1つ目に、GETで更新する処理を探します。", events: [
+                judge(0, "読むだけ → そのまま", .waiting),
+                judge(1, "GETで退会（更新）する\nフレームワークは、GETの\n送り元を確かめない\n→ POSTに変える", .failure),
+            ]),
+            .init(caption: "2つ目に、確認を外した処理を探します。", events: [
+                judge(2, "送り元の確認あり\n→ そのまま", .response),
+                judge(3, "送り元の確認を外した\nログインをCookieで見るなら\n→ 確認を戻す", .failure),
+            ]),
+            .init(caption: "Webhookは、確認を外してかまいません。", events: [
+                judge(4, "外部のサーバーからの通知\nブラウザを使わない\n→ 署名で送り主を確かめる", .response),
+            ]),
+        ])
     }()
 }

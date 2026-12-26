@@ -18,24 +18,26 @@ enum PublicKeyScenes {
     ]
 
     private static let why = SequenceDiagram(
-        participants: ["自分", "第三者", "相手"],
+        participants: ["自分\n受け取る側", "第三者\n通信をのぞく人", "相手\n送る側"],
         steps: [
-            .init(caption: "共通鍵暗号では、相手にも同じ鍵が要ります。鍵を通信で送ると、途中で見た第三者も、データを読めます。", events: [
-                .message(from: 0, to: 2, "共通鍵", tone: .request),
-                .note(at: 1, "鍵をコピー", tone: .failure),
-                .message(from: 2, to: 0, "暗号文", tone: .response),
-                .note(at: 1, "読める", tone: .failure),
+            .init(caption: "共通鍵暗号では、相手にも同じ鍵が要ります。", events: [
+                .marker("鍵が1つの場合（共通鍵暗号）"),
+                .message(from: 0, to: 2, "共通鍵", detail: "データを隠すときも戻すときも使う", tone: .request),
+                .note(at: 1, "同じ鍵をコピーできる", tone: .failure),
+                .message(from: 2, to: 0, "暗号文", detail: "共通鍵で隠したデータ", tone: .response),
+                .note(at: 1, "コピーした鍵で戻す\n→ 読める", tone: .failure),
             ]),
-            .init(caption: "公開鍵暗号では、組になる2つの鍵を作ります。送るのは公開鍵だけで、秘密鍵は手元から出しません。", events: [
-                .note(at: 0, "2つの鍵を作る"),
-                .message(from: 0, to: 2, "公開鍵", tone: .request),
-                .note(at: 1, "公開鍵をコピー", tone: .waiting),
+            .init(caption: "公開鍵暗号では、片方の鍵だけを送ります。", events: [
+                .marker("鍵が2つの場合（公開鍵暗号）"),
+                .note(at: 0, "組になる2つの鍵を作る\n公開鍵：隠すための鍵\n秘密鍵：元に戻すための鍵"),
+                .message(from: 0, to: 2, "公開鍵", detail: "秘密鍵は送らず、手元に残す", tone: .request),
+                .note(at: 1, "公開鍵はコピーできる", tone: .waiting),
             ], startsNewPage: true),
-            .init(caption: "相手は、公開鍵で暗号化して返します。元に戻す（復号する）には秘密鍵が要るので、途中で見た第三者には読めません。", events: [
-                .note(at: 2, "公開鍵で暗号化"),
+            .init(caption: "元に戻せるのは、秘密鍵を持つ人だけです。", events: [
+                .note(at: 2, "公開鍵で隠す（暗号化）"),
                 .message(from: 2, to: 0, "暗号文", tone: .response),
-                .note(at: 1, "読めない", tone: .waiting),
-                .note(at: 0, "秘密鍵で復号", tone: .response),
+                .note(at: 1, "公開鍵では戻せない\n→ 読めない", tone: .waiting),
+                .note(at: 0, "秘密鍵で戻す（復号）\n→ 読める", tone: .response),
             ]),
         ]
     )
@@ -43,90 +45,75 @@ enum PublicKeyScenes {
     private static let twoUses = BlockDiagram(
         blocks: [
             .init(id: "title", text: "暗号化：内容を隠して送る", x: 0, width: 1, y: 0, style: .label),
-            .init(id: "publicHead", text: "だれでも", x: 0, width: 0.4, y: 30, style: .label),
-            .init(id: "public", text: "公開鍵", x: 0, width: 0.4, y: 56),
-            .init(id: "publicWork", text: "", x: 0, width: 0.4, y: 100),
-            .init(id: "privateHead", text: "鍵の持ち主", x: 0.6, width: 0.4, y: 30, style: .label),
-            .init(id: "private", text: "秘密鍵", x: 0.6, width: 0.4, y: 56),
-            .init(id: "privateWork", text: "", x: 0.6, width: 0.4, y: 100),
-            .init(id: "result", text: "", x: 0, width: 1, y: 138, style: .label),
+            .init(id: "publicHead", text: "だれでも\n公開鍵を持てる", x: 0, width: 0.4, y: 28, style: .label, lines: 2),
+            .init(id: "privateHead", text: "鍵の持ち主\n秘密鍵も持つ", x: 0.6, width: 0.4, y: 28, style: .label, lines: 2),
+            .init(id: "publicTop", text: "内容", x: 0, width: 0.4, y: 74),
+            .init(id: "privateTop", text: "", x: 0.6, width: 0.4, y: 74),
+            .init(id: "publicBottom", text: "", x: 0, width: 0.4, y: 158),
+            .init(id: "privateBottom", text: "", x: 0.6, width: 0.4, y: 158),
+            .init(id: "result", text: "", x: 0, width: 1, y: 196, style: .note, lines: 2),
         ],
         steps: [
-            .init(caption: "暗号化には、受け取る人の公開鍵を使います。だれでも暗号化でき、秘密鍵の持ち主だけが読めます。", events: [
-                .mark(["public"], .request),
-                .text("publicWork", "暗号化する"),
-                .link(from: "publicWork", to: "privateWork", .request),
-                .mark(["private"], .note),
-                .text("privateWork", "復号する"),
-                .text("result", "持ち主だけが読める"),
-                .mark(["result"], .response),
+            .init(caption: "暗号化では、先に公開鍵を使います。", events: [
+                .together([.link(from: "publicTop", to: "publicBottom", .request, label: "公開鍵で隠す"), .text("publicBottom", "暗号文", .request)]),
+                .together([.link(from: "publicBottom", to: "privateBottom", .request, label: "送る"), .text("privateBottom", "暗号文", .request)]),
+                .together([.link(from: "privateBottom", to: "privateTop", .response, label: "秘密鍵で\n元に戻す（復号）"), .text("privateTop", "内容", .response)]),
+                .text("result", "だれでも隠せるが、\n読めるのは秘密鍵の持ち主だけ", .response),
             ]),
-            .init(caption: "署名には、作る人の秘密鍵を使います。だれでも公開鍵で検証でき、持ち主が作ったものだと分かります。", events: [
+            .init(caption: "署名では、先に秘密鍵を使います。", events: [
                 .text("title", "電子署名：作った人を確かめる"),
-                .mark(["private"], .note),
-                .text("privateWork", "署名する"),
-                .link(from: "privateWork", to: "publicWork", .request),
-                .mark(["public"], .request),
-                .text("publicWork", "検証する"),
-                .text("result", "持ち主が作ったと分かる"),
-                .mark(["result"], .response),
+                .text("publicTop", ""),
+                .text("privateTop", "内容"),
+                .together([.link(from: "privateTop", to: "privateBottom", .request, label: "秘密鍵で\n署名を作る"), .text("privateBottom", "内容 ＋ 署名", .request)]),
+                .together([.link(from: "privateBottom", to: "publicBottom", .request, label: "送る"), .text("publicBottom", "内容 ＋ 署名", .request)]),
+                .together([.link(from: "publicBottom", to: "publicTop", .response, label: "公開鍵で\n確かめる（検証）"), .text("publicTop", "本物", .response)]),
+                .text("result", "だれでも、持ち主が作ったと確かめられる\n（内容は隠れない）", .response),
             ], startsNewPage: true),
-            .init(caption: "隠すつもりで秘密鍵を使うと、公開鍵を持つ全員が元に戻せます。署名にも、内容を隠す働きはありません。", events: [
-                .text("title", "取り違え：秘密鍵で隠そうとする"),
-                .mark(["private"], .failure),
-                .text("privateWork", "変換する"),
-                .link(from: "privateWork", to: "publicWork", .failure),
-                .mark(["public"], .failure),
-                .text("publicWork", "元に戻る"),
-                .text("result", "だれでも読める"),
-                .mark(["result"], .failure),
+            .init(caption: "隠すつもりで秘密鍵を使うのは、間違いです。", events: [
+                .text("title", "間違い：秘密鍵で隠そうとする"),
+                .text("publicTop", ""),
+                .text("privateTop", "内容"),
+                .together([.link(from: "privateTop", to: "privateBottom", .failure, label: "秘密鍵で変換"), .text("privateBottom", "変換した値", .failure)]),
+                .together([.link(from: "privateBottom", to: "publicBottom", .failure, label: "送る"), .text("publicBottom", "変換した値", .failure)]),
+                .together([.link(from: "publicBottom", to: "publicTop", .failure, label: "公開鍵で\n元に戻せる"), .text("publicTop", "内容", .failure)]),
+                .text("result", "公開鍵はだれでも持てるので、\n全員に読まれる", .failure),
             ], startsNewPage: true),
         ]
     )
 
     private static let hybrid = BlockDiagram(
         blocks: [
-            .init(id: "sourceHead", text: "手元", x: 0, width: 0.36, y: 0, style: .label),
-            .init(id: "targetHead", text: "送るもの", x: 0.64, width: 0.36, y: 0, style: .label),
-            .init(id: "file", text: "ファイル 5MB", x: 0, width: 0.36, y: 28),
-            .init(id: "fileKey", text: "", x: 0.37, width: 0.26, y: 6, style: .label),
-            .init(id: "sealedFile", text: "", x: 0.64, width: 0.36, y: 28),
-            .init(id: "key", text: "", x: 0, width: 0.36, y: 100),
-            .init(id: "keyKey", text: "", x: 0.37, width: 0.26, y: 78, style: .label),
-            .init(id: "sealedKey", text: "", x: 0.64, width: 0.36, y: 100),
+            .init(id: "title", text: "公開鍵暗号（RSA）だけで暗号化する", x: 0, width: 1, y: 0, style: .label),
+            .init(id: "sourceHead", text: "手元", x: 0, width: 0.36, y: 28, style: .label),
+            .init(id: "targetHead", text: "送るもの", x: 0.64, width: 0.36, y: 28, style: .label),
+            .init(id: "file", text: "ファイル\n5MB", x: 0, width: 0.36, y: 54, lines: 2),
+            .init(id: "sealedFile", text: "", x: 0.64, width: 0.36, y: 54, lines: 2),
+            .init(id: "key", text: "", x: 0, width: 0.36, y: 124, lines: 2),
+            .init(id: "sealedKey", text: "", x: 0.64, width: 0.36, y: 124, lines: 2),
+            .init(id: "result", text: "", x: 0, width: 1, y: 178, style: .note, lines: 2),
         ],
         steps: [
-            .init(caption: "RSAという公開鍵暗号で一度に暗号化できるのは、鍵の長さより小さいデータだけです。5MBのファイルは、直接には暗号化できません。", events: [
-                .text("fileKey", "公開鍵"),
-                .link(from: "file", to: "sealedFile", .failure, isBlocked: true),
-                .text("sealedFile", "190バイトまで"),
-                .mark(["sealedFile"], .failure),
+            .init(caption: "RSAは、鍵より長いデータを暗号化できません。", events: [
+                .link(from: "file", to: "sealedFile", .failure, label: "公開鍵で", isBlocked: true),
+                .text("sealedFile", "暗号化\nできない", .failure),
+                .text("result", "一度に暗号化できるのは190バイトまで\n（鍵が2048ビットの場合）", .failure),
             ]),
-            .init(caption: "ファイルは、その場で作った共通鍵で暗号化します。共通鍵は32バイトなので、相手の公開鍵で暗号化できます。", events: [
-                .text("key", "共通鍵 32B"),
-                .mark(["key"], .note),
-                .text("fileKey", "共通鍵"),
-                .link(from: "file", to: "sealedFile", .request),
-                .text("sealedFile", "暗号文 5MB"),
-                .mark(["sealedFile"], .request),
-                .text("keyKey", "公開鍵"),
-                .link(from: "key", to: "sealedKey", .request),
-                .text("sealedKey", "鍵の暗号文 256B"),
-                .mark(["sealedKey"], .request),
+            .init(caption: "ファイルは共通鍵で、共通鍵は公開鍵で隠します。", events: [
+                .text("title", "共通鍵と組み合わせる：送る側"),
+                .text("key", "共通鍵\n32バイト", .note),
+                .together([.link(from: "file", to: "sealedFile", .request, label: "共通鍵で"), .text("sealedFile", "暗号文\n5MB", .request)]),
+                .together([.link(from: "key", to: "sealedKey", .request, label: "公開鍵で"), .text("sealedKey", "鍵の暗号文\n256バイト", .request)]),
+                .text("result", "その場で作った共通鍵は短いので、\n相手の公開鍵で暗号化できる", .response),
             ], startsNewPage: true),
-            .init(caption: "受け取った人は、秘密鍵で共通鍵を取り出し、その共通鍵でファイルを元に戻します。", events: [
-                .text("sourceHead", "受け取ったもの"),
+            .init(caption: "受け取った人は、先に共通鍵を取り出します。", events: [
+                .text("title", "共通鍵と組み合わせる：受け取る側"),
+                .text("sourceHead", "届いたもの"),
                 .text("targetHead", "元に戻したもの"),
-                .text("file", "暗号文 5MB"),
-                .text("key", "鍵の暗号文 256B"),
-                .text("keyKey", "秘密鍵"),
-                .link(from: "key", to: "sealedKey", .response),
-                .text("sealedKey", "共通鍵 32B"),
-                .mark(["sealedKey"], .note),
-                .text("fileKey", "共通鍵"),
-                .link(from: "file", to: "sealedFile", .response),
-                .text("sealedFile", "ファイル 5MB"),
-                .mark(["sealedFile"], .response),
+                .text("file", "暗号文\n5MB"),
+                .text("key", "鍵の暗号文\n256バイト"),
+                .together([.link(from: "key", to: "sealedKey", .response, label: "1. 秘密鍵で"), .text("sealedKey", "共通鍵\n32バイト", .note)]),
+                .together([.link(from: "file", to: "sealedFile", .response, label: "2. 共通鍵で"), .text("sealedFile", "ファイル\n5MB", .response)]),
+                .text("result", "共通鍵を取り出せるのは、\n秘密鍵を持つ人だけ", .response),
             ], startsNewPage: true),
         ]
     )
@@ -134,232 +121,283 @@ enum PublicKeyScenes {
     /// p = 23、g = 5 の例。5^6 mod 23 = 8、5^15 mod 23 = 19、19^6 mod 23 = 8^15 mod 23 = 2
     private static let keyExchange = BlockDiagram(
         blocks: [
-            .init(id: "public", text: "公開する数：23 と 5", x: 0.2, width: 0.6, y: 0),
-            .init(id: "leftHead", text: "自分", x: 0, width: 0.4, y: 34, style: .label),
-            .init(id: "rightHead", text: "相手", x: 0.6, width: 0.4, y: 34, style: .label),
-            .init(id: "leftSecret", text: "秘密の数 6", x: 0, width: 0.4, y: 60),
-            .init(id: "rightSecret", text: "秘密の数 15", x: 0.6, width: 0.4, y: 60),
-            .init(id: "leftSent", text: "", x: 0, width: 0.4, y: 100),
-            .init(id: "rightReceived", text: "", x: 0.6, width: 0.4, y: 100),
-            .init(id: "leftReceived", text: "", x: 0, width: 0.4, y: 134),
-            .init(id: "rightSent", text: "", x: 0.6, width: 0.4, y: 134),
-            .init(id: "leftShared", text: "", x: 0, width: 0.4, y: 174),
-            .init(id: "rightShared", text: "", x: 0.6, width: 0.4, y: 174),
+            .init(id: "title", text: "鍵交換：共通の鍵を、送らずに2人で作る", x: 0, width: 1, y: 0, style: .label),
+            .init(id: "public", text: "だれに見られてもよい数：5 と 23", x: 0, width: 1, y: 28),
+            .init(id: "leftHead", text: "自分", x: 0, width: 0.4, y: 60, style: .label),
+            .init(id: "rightHead", text: "相手", x: 0.6, width: 0.4, y: 60, style: .label),
+            .init(id: "leftSecret", text: "", x: 0, width: 0.4, y: 86),
+            .init(id: "rightSecret", text: "", x: 0.6, width: 0.4, y: 86),
+            .init(id: "leftWork", text: "", x: 0, width: 0.4, y: 116, style: .note, lines: 2),
+            .init(id: "rightWork", text: "", x: 0.6, width: 0.4, y: 116, style: .note, lines: 2),
+            .init(id: "leftSent", text: "", x: 0, width: 0.4, y: 162),
+            .init(id: "rightReceived", text: "", x: 0.6, width: 0.4, y: 162),
+            .init(id: "leftReceived", text: "", x: 0, width: 0.4, y: 200),
+            .init(id: "rightSent", text: "", x: 0.6, width: 0.4, y: 200),
+            .init(id: "leftWork2", text: "", x: 0, width: 0.4, y: 234, style: .note, lines: 2),
+            .init(id: "rightWork2", text: "", x: 0.6, width: 0.4, y: 234, style: .note, lines: 2),
+            .init(id: "leftShared", text: "", x: 0, width: 0.4, y: 280),
+            .init(id: "rightShared", text: "", x: 0.6, width: 0.4, y: 280),
+            .init(id: "result", text: "", x: 0, width: 1, y: 314, style: .note, lines: 2),
         ],
         steps: [
-            .init(caption: "5を、自分の秘密の数だけ掛け合わせ、23で割った余りを送ります。5の6乗の余りは8、5の15乗の余りは19です。", events: [
-                .mark(["public"], .waiting),
-                .mark(["leftSecret", "rightSecret"], .note),
-                .text("leftSent", "送る数 8"),
-                .text("rightSent", "送る数 19"),
-                .mark(["leftSent", "rightSent"], .request),
-                .link(from: "leftSent", to: "rightReceived", .request),
-                .text("rightReceived", "届いた数 8"),
-                .link(from: "rightSent", to: "leftReceived", .request),
-                .text("leftReceived", "届いた数 19"),
+            .init(caption: "秘密の数は送らず、計算した結果だけを送ります。", events: [
+                .together([.text("leftSecret", "秘密の数 6", .note), .text("rightSecret", "秘密の数 15", .note)]),
+                .together([.text("leftWork", "5を6回掛け合わせ\n23で割った余り"), .text("rightWork", "5を15回掛け合わせ\n23で割った余り")]),
+                .together([.text("leftSent", "8", .request), .text("rightSent", "19", .request)]),
+                .together([.link(from: "leftSent", to: "rightReceived", .request, label: "送る"), .text("rightReceived", "8", .request)]),
+                .together([.link(from: "rightSent", to: "leftReceived", .request, label: "送る"), .text("leftReceived", "19", .request)]),
             ]),
-            .init(caption: "届いた数を、自分の秘密の数だけ掛け合わせます。19の6乗も、8の15乗も、23で割った余りは2になります。", events: [
-                .mark(["leftSecret", "leftReceived"], .note),
-                .text("leftShared", "共通の値 2"),
-                .mark(["leftShared"], .response),
-                .mark(["rightSecret", "rightReceived"], .note),
-                .text("rightShared", "共通の値 2"),
-                .mark(["rightShared"], .response),
+            .init(caption: "届いた数で、同じ計算をもう一度します。", events: [
+                .together([.text("leftWork2", "19を6回掛け合わせ\n23で割った余り"), .text("rightWork2", "8を15回掛け合わせ\n23で割った余り")]),
+                .together([.text("leftShared", "2", .response), .text("rightShared", "2", .response)]),
+                .text("result", "2を送っていないのに、同じ値になった\n→ この値から共通の鍵を作る", .response),
             ]),
-            .init(caption: "通信の途中で見えるのは、23、5、8、19だけです。実際の大きさの数では、今のコンピューターで秘密の数を求められません。", events: [
-                .mark(["leftSecret", "rightSecret", "leftShared", "rightShared"], .response),
-                .mark(["public", "leftSent", "rightSent", "leftReceived", "rightReceived"], .failure),
+            .init(caption: "今のコンピューターでは、秘密の数を求められません。", events: [
+                .together([
+                    .mark(["public", "leftSent", "rightSent", "leftReceived", "rightReceived"], .failure),
+                    .text("result", "第三者に見えるのは、5、23、8、19だけ", .failure),
+                ]),
+                .text("result", "第三者に見えるのは、5、23、8、19だけ\n→ 実際の大きな数では、秘密の数を計算できない", .response),
             ]),
         ]
     )
 
-    /// 攻撃者の秘密の数は 3。5^3 mod 23 = 10、自分とは 10^6 mod 23 = 6、相手とは 10^15 mod 23 = 5 を共有する
+    /// 攻撃者の秘密の数は 13。5^13 mod 23 = 21、自分とは 21^6 mod 23 = 18、相手とは 21^15 mod 23 = 7 を共有する。pk-key-exchange に出る数と重ならない値を選んでいる
     private static let mitm = SequenceDiagram(
-        participants: ["自分", "攻撃者", "相手"],
+        participants: ["自分\n鍵を共有したい", "攻撃者\n通信の途中にいる", "相手\n鍵を共有したい"],
         steps: [
-            .init(caption: "攻撃者は、2人が送った数を止め、自分で作った10を、代わりに両方へ送ります。", events: [
-                .message(from: 0, to: 1, "8", tone: .request),
-                .message(from: 1, to: 2, "10", detail: "8の代わり", tone: .failure),
-                .message(from: 2, to: 1, "19", tone: .request),
-                .message(from: 1, to: 0, "10", detail: "19の代わり", tone: .failure),
+            .init(caption: "攻撃者が、2人の間に入り込みます。", events: [
+                .marker("鍵交換で送る数を、すり替える"),
+                .message(from: 0, to: 1, "8", detail: "自分が送った数", tone: .request),
+                .message(from: 1, to: 2, "21", detail: "8を止め、\n攻撃者の数を渡す", tone: .failure),
+                .message(from: 2, to: 1, "19", detail: "相手が送った数", tone: .request),
+                .message(from: 1, to: 0, "21", detail: "19を止め、\n攻撃者の数を渡す", tone: .failure),
             ]),
-            .init(caption: "2人は、それぞれ攻撃者と鍵を共有します。攻撃者は、読んでから暗号化し直して渡すため、2人とも気付けません。", events: [
-                .note(at: 0, "共通の値 6"),
-                .note(at: 2, "共通の値 5"),
-                .note(at: 1, "6と5の両方を持つ", tone: .failure),
-            ]),
-            .init(caption: "送る数に、相手の署名を付けてもらいます。本物の公開鍵を持っていれば、すり替えられた数は検証に失敗します。", events: [
-                .message(from: 2, to: 1, "19", detail: "＋相手の署名", tone: .request),
-                .message(from: 1, to: 0, "10", detail: "＋相手の署名", tone: .failure),
-                .note(at: 0, "検証に失敗し、中止", tone: .response),
+            .init(caption: "2人は、攻撃者と鍵を共有してしまいます。", events: [
+                .marker("届いた数から、鍵を作る"),
+                .note(at: 0, "共通の値は18\n→ 鍵Aを作る"),
+                .note(at: 2, "共通の値は7\n→ 鍵Bを作る"),
+                .note(at: 1, "21を計算した秘密の数を持つ\n→ 鍵Aも鍵Bも作れる", tone: .failure),
+                .message(from: 0, to: 1, "データ", detail: "鍵Aで暗号化", tone: .request),
+                .note(at: 1, "開いて読み、\n鍵Bで暗号化し直す", tone: .failure),
+                .message(from: 1, to: 2, "データ", detail: "鍵Bで暗号化", tone: .failure),
+                .note(at: 2, "正しく開ける\n→ 気付けない", tone: .waiting),
+            ], startsNewPage: true),
+            .init(caption: "相手の署名があれば、すり替えに気付けます。", events: [
+                .marker("送る数に、相手の署名を付ける場合"),
+                .note(at: 0, "相手の公開鍵を\n前もって持っている"),
+                .message(from: 2, to: 1, "19", detail: "＋19への署名", tone: .request),
+                .note(at: 1, "相手の秘密鍵がなく、\n21への署名は作れない", tone: .failure),
+                .message(from: 1, to: 0, "21", detail: "＋19への署名", tone: .failure),
+                .note(at: 0, "数と署名が合わない\n→ 接続をやめる", tone: .response),
             ], startsNewPage: true),
         ]
     )
 
-    private static let signature = BlockDiagram(
-        blocks: [
-            .init(id: "contentHead", text: "内容", x: 0, width: 0.18, y: 0, style: .label),
-            .init(id: "content", text: "{\"id\":7,\"amount\":100}", x: 0.2, width: 0.8, y: 0),
-            .init(id: "keyHead", text: "鍵", x: 0, width: 0.18, y: 36, style: .label),
-            .init(id: "key", text: "持ち主の秘密鍵", x: 0.2, width: 0.8, y: 36),
-            .init(id: "signatureHead", text: "署名", x: 0, width: 0.18, y: 90, style: .label),
-            .init(id: "signature", text: "", x: 0.2, width: 0.8, y: 90),
-            .init(id: "resultHead", text: "", x: 0, width: 0.18, y: 144, style: .label),
-            .init(id: "result", text: "", x: 0.2, width: 0.8, y: 144),
-        ],
-        steps: [
-            .init(caption: "内容と秘密鍵から、署名を計算します。Ed25519の署名は、内容の長さに関係なく64バイトです。", events: [
-                .mark(["content"], .request),
-                .mark(["key"], .note),
-                .link(from: "key", to: "signature", .request),
-                .text("signature", "8842d4382688…"),
-                .mark(["signature"], .request),
-            ]),
-            .init(caption: "受け取った人は、内容、署名、公開鍵の3つで検証します。組になる秘密鍵で作られ、内容が同じなら成功します。", events: [
-                .text("key", "持ち主の公開鍵"),
-                .text("signature", "8842d4382688…"),
-                .text("resultHead", "検証"),
-                .mark(["content", "key", "signature"], .request),
-                .link(from: "signature", to: "result", .response),
-                .text("result", "成功"),
-                .mark(["result"], .response),
-            ], startsNewPage: true),
-            .init(caption: "金額を1文字変えると、同じ署名では失敗します。書き換えた人は、秘密鍵がないので、署名を作り直せません。", events: [
-                .text("key", "持ち主の公開鍵"),
-                .text("signature", "8842d4382688…"),
-                .text("resultHead", "検証"),
-                .text("content", "{\"id\":7,\"amount\":900}"),
-                .mark(["content"], .failure),
-                .link(from: "signature", to: "result", .failure),
-                .text("result", "失敗"),
-                .mark(["result"], .failure),
-            ], startsNewPage: true),
-            .init(caption: "内容が同じでも、別の人の公開鍵では失敗します。公開鍵がだれのものかを間違えると、結果の意味がなくなります。", events: [
-                .text("key", "別の人の公開鍵"),
-                .text("signature", "8842d4382688…"),
-                .text("resultHead", "検証"),
-                .mark(["key"], .failure),
-                .link(from: "signature", to: "result", .failure),
-                .text("result", "失敗"),
-                .mark(["result"], .failure),
-            ], startsNewPage: true),
+    private static let signature: BlockDiagram = {
+        func verify(_ result: String, _ tone: DiagramTone) -> [BlockDiagram.Event] {
+            [
+                .together([.link(from: "content", to: "work", .request), .link(from: "signature", to: "work", .request), .link(from: "key", to: "work", .request)]),
+                .together([.link(from: "work", to: "result", tone), .text("result", result, tone)]),
+            ]
+        }
+        let received: [BlockDiagram.Event] = [
+            .text("keyHead", "公開鍵"), .text("key", "持ち主の公開鍵"), .text("signatureHead", "署名"), .text("signature", "8842d4382688…"),
+            .text("work", "検証"),
         ]
-    )
+        return BlockDiagram(
+            blocks: [
+                .init(id: "title", text: "作る側：秘密鍵で署名を作る", x: 0, width: 1, y: 0, style: .label),
+                .init(id: "contentHead", text: "内容", x: 0, width: 0.53, y: 26, style: .label),
+                .init(id: "content", text: "{\"id\":7,\"amount\":100}", x: 0, width: 0.53, y: 50),
+                .init(id: "signatureHead", text: "", x: 0, width: 0.53, y: 82, style: .label),
+                .init(id: "signature", text: "", x: 0, width: 0.53, y: 106),
+                .init(id: "keyHead", text: "秘密鍵", x: 0, width: 0.53, y: 138, style: .label),
+                .init(id: "key", text: "持ち主の秘密鍵", x: 0, width: 0.53, y: 162),
+                .init(id: "work", text: "署名を計算", x: 0.68, width: 0.32, y: 106),
+                .init(id: "result", text: "", x: 0.68, width: 0.32, y: 162),
+                .init(id: "note", text: "", x: 0, width: 1, y: 200, style: .note, lines: 2),
+            ],
+            steps: [
+                .init(caption: "署名は、内容と秘密鍵から計算した値です。", events: [
+                    .together([.link(from: "content", to: "work", .request), .mark(["content"], .request)]),
+                    .together([.link(from: "key", to: "work", .note), .mark(["key"], .note)]),
+                    .together([.link(from: "work", to: "signature", .response), .text("signatureHead", "署名"), .text("signature", "8842d4382688…", .response)]),
+                    .text("note", "内容が長くても、署名は64バイト\n（Ed25519という方式の場合）"),
+                ]),
+                .init(caption: "受け取った側は、公開鍵で確かめます。", events: [
+                    .text("title", "受け取る側：公開鍵で確かめる（検証）"),
+                ] + received + verify("成功", .response) + [
+                    .text("note", "持ち主の秘密鍵で作られ、\n内容も変わっていないと分かる", .response),
+                ], startsNewPage: true),
+                .init(caption: "内容が1文字でも変わると、検証に失敗します。", events: [
+                    .text("title", "途中で、金額を900に書き換えられた場合"),
+                ] + received + [
+                    .text("content", "{\"id\":7,\"amount\":900}", .failure),
+                ] + verify("失敗", .failure) + [
+                    .text("note", "書き換えた人は秘密鍵がなく、\n900に合う署名を作れない", .failure),
+                ], startsNewPage: true),
+                .init(caption: "使う公開鍵を間違えても、検証に失敗します。", events: [
+                    .text("title", "別の人の公開鍵で確かめた場合"),
+                ] + received + [
+                    .text("key", "別の人の公開鍵", .failure),
+                ] + verify("失敗", .failure) + [
+                    .text("note", "作った秘密鍵と、組になっていない\n→ だれの公開鍵かを、先に確かめておく", .failure),
+                ], startsNewPage: true),
+            ]
+        )
+    }()
 
     private static let replay = SequenceDiagram(
-        participants: ["決済サービス", "第三者", "自分のAPI"],
+        participants: ["決済サービス\n通知を送る", "第三者\n通知を悪用する", "自分のAPI\n通知を受け取る"],
         steps: [
-            .init(caption: "決済サービスが、入金の通知に署名を付けて送ります。第三者は、ログなどから、この通知のコピーを手に入れました。", events: [
-                .message(from: 0, to: 2, "番号7：入金100円", detail: "＋署名", tone: .request),
-                .note(at: 2, "検証に成功\n残高 +100円", tone: .response),
-                .note(at: 1, "コピーを入手", tone: .failure),
+            .init(caption: "本物の通知が、第三者にも渡りました。", events: [
+                .marker("署名だけを確かめる場合"),
+                .message(from: 0, to: 2, "番号7、送信時刻、入金100円", detail: "＋決済サービスの署名", tone: .request),
+                .note(at: 2, "署名の検証に成功\n残高に100円を足す", tone: .response),
+                .note(at: 1, "ログなどから、\n通知のコピーを入手", tone: .failure),
             ]),
-            .init(caption: "コピーをそのまま送ると、内容も署名も同じなので、検証は成功します。何度でも、残高が増えます。", events: [
+            .init(caption: "コピーを送るだけで、検証に成功します。", events: [
                 .message(from: 1, to: 2, "同じ通知", detail: "＋同じ署名", tone: .failure),
-                .note(at: 2, "検証に成功\n残高 +100円", tone: .failure),
+                .note(at: 2, "署名の検証に成功\nまた100円を足す\n→ 送られるたびに増える", tone: .failure),
             ]),
-            .init(caption: "署名の対象に入っている番号と時刻も確かめます。処理済みの番号や、古い時刻の通知は、処理しません。", events: [
+            .init(caption: "署名のほかに、番号と時刻も確かめます。", events: [
+                .marker("番号と送信時刻も確かめる場合"),
                 .message(from: 1, to: 2, "同じ通知", detail: "＋同じ署名", tone: .failure),
-                .note(at: 2, "番号7は処理済み", tone: .response),
+                .note(at: 2, "番号7は処理済み\n→ 残高を変えない", tone: .response),
+                .note(at: 2, "送信時刻が古い通知も\n処理しない", tone: .response),
+                .note(at: 1, "番号や時刻を変えると、\n署名が合わなくなる", tone: .waiting),
             ], startsNewPage: true),
         ]
     )
 
-    private static let sizes = KeySizeDiagram(
-        rows: [
-            .init(name: "RSA-2048", publicKeyBytes: 256, signatureBytes: 256, step: 0),
-            .init(name: "RSA-3072", publicKeyBytes: 384, signatureBytes: 384, step: 0),
-            .init(name: "P-256", publicKeyBytes: 64, signatureBytes: 64, step: 1),
-            .init(name: "Ed25519", publicKeyBytes: 32, signatureBytes: 64, step: 1),
-            .init(name: "ML-DSA-65", publicKeyBytes: 1952, signatureBytes: 3309, step: 2),
-        ],
-        captions: [
-            "RSAの鍵と署名は、同じ大きさです。強さを上げるために鍵を長くすると、署名も長くなり、計算も遅くなります。",
-            "ECDSA（P-256）とEd25519は、楕円曲線という計算を使います。64バイト以下で、RSA-3072と同じ程度の強さです。",
-            "量子コンピューターに備えたML-DSAは、大きくなります。鍵や署名を保存する列や、ヘッダーの上限を確かめておきます。",
-        ]
-    )
+    private static let sizes = KeySizeDiagram(groups: [
+        .init(
+            title: "RSA", rows: [
+                .init(name: "RSA-2048", publicKeyBytes: 256, signatureBytes: 256),
+                .init(name: "RSA-3072", publicKeyBytes: 384, signatureBytes: 384),
+            ],
+            note: "強くするほど鍵も署名も長く、\n計算も遅くなる", tone: .note,
+            caption: "RSAは、鍵を長くして強くします。"
+        ),
+        .init(
+            title: "楕円曲線という計算を使う方式", rows: [
+                .init(name: "P-256", publicKeyBytes: 64, signatureBytes: 64),
+                .init(name: "Ed25519", publicKeyBytes: 32, signatureBytes: 64),
+            ],
+            note: "短くても、RSA-3072と\n同じ程度の強さ", tone: .response,
+            caption: "楕円曲線の方式は、短い鍵で強くできます。"
+        ),
+        .init(
+            title: "量子コンピューターに備えた方式", rows: [
+                .init(name: "ML-DSA-65", publicKeyBytes: 1952, signatureBytes: 3309),
+            ],
+            note: "大きいので、データベースの列やHTTPヘッダーの\n上限に収まるかを確かめておく", tone: .note, isNoteBelow: true,
+            caption: "新しい方式に替えると、大きくなります。"
+        ),
+    ])
 
     private static let ssh = SequenceDiagram(
-        participants: ["手元のPC", "サーバー"],
+        participants: ["手元のPC\n利用者", "サーバー\n操作する相手"],
         steps: [
-            .init(caption: "先に、手元のPCがサーバーを確かめます。サーバーの署名を、known_hostsというファイルに記録した公開鍵で検証します。", events: [
-                .message(from: 0, to: 1, "接続する", tone: .request),
+            .init(caption: "先に、つなぐ相手が本物かを確かめます。", events: [
+                .marker("1. PCが、サーバーを確かめる"),
+                .note(at: 0, "known_hostsというファイル：\n前に記録したサーバーの公開鍵"),
+                .message(from: 0, to: 1, "SSHで接続したい", tone: .request),
                 .message(from: 1, to: 0, "サーバーの公開鍵", detail: "＋サーバーの署名", tone: .response),
-                .note(at: 0, "known_hostsと一致", tone: .response),
+                .note(at: 0, "記録した公開鍵と同じで、\n署名も合う → 本物", tone: .response),
             ]),
-            .init(caption: "次に、サーバーが利用者を確かめます。手元の秘密鍵で作った署名を、authorized_keysに登録した公開鍵で検証します。", events: [
-                .note(at: 0, "この接続だけの値に署名"),
+            .init(caption: "次に、サーバーが利用者を確かめます。", events: [
+                .marker("2. サーバーが、利用者を確かめる"),
+                .note(at: 1, "authorized_keysというファイル：\n前に登録した利用者の公開鍵"),
+                .note(at: 0, "この接続だけの値に、\n手元の秘密鍵で署名する"),
                 .message(from: 0, to: 1, "利用者の公開鍵", detail: "＋利用者の署名", tone: .request),
-                .note(at: 1, "authorized_keysと一致", tone: .response),
+                .note(at: 1, "登録した公開鍵と同じで、\n署名も合う → 本人", tone: .response),
                 .message(from: 1, to: 0, "ログインを許可", tone: .response),
-            ]),
-            .init(caption: "サーバーの公開鍵が、記録と違うと接続を止めます。作り直したのか、別のサーバーなのかを、管理者に確かめます。", events: [
-                .message(from: 0, to: 1, "接続する", tone: .request),
+            ], startsNewPage: true),
+            .init(caption: "記録と違うときは、つなぎません。", events: [
+                .marker("サーバーの公開鍵が、記録と違う場合"),
+                .message(from: 0, to: 1, "SSHで接続したい", tone: .request),
                 .message(from: 1, to: 0, "記録と違う公開鍵", tone: .failure),
-                .note(at: 0, "警告を出し、中止する", tone: .failure),
+                .note(at: 0, "警告を出し、\n接続を止める", tone: .failure),
+                .note(at: 0, "作り直したサーバーか、\n別のサーバーかもしれない\n→ 管理者に確かめる"),
             ], startsNewPage: true),
         ]
     )
 
     private static let harvest = TimelineDiagram(
         groups: [
-            .init(title: "鍵交換：今日の通信の内容", lanes: [
+            .init(title: "今日の通信（鍵交換）", lanes: [
+                .init(name: "時期", segments: [
+                    .init(start: 0, end: 6, label: "大きな量子コンピューターなし", color: .gray, style: .waiting),
+                    .init(start: 6, end: 10, label: "できた後", color: .orange),
+                ]),
                 .init(name: "攻撃者", segments: [
-                    .init(start: 0, end: 1.6, label: "記録", color: .orange),
-                    .init(start: 1.6, end: 6, label: "保存しておく", color: .gray, style: .waiting),
-                    .init(start: 6, end: 10, label: "解読できる", color: .red),
+                    .init(start: 0, end: 2.4, label: "通信を記録", color: .orange),
+                    .init(start: 2.4, end: 6, label: "まだ読めない", color: .gray, style: .waiting),
+                    .init(start: 6, end: 10, label: "過去の分も読める", color: .red),
                 ]),
                 .init(name: "守る期間", segments: [
                     .init(start: 0, end: 10, label: "秘密にしたい期間（例：10年）", color: .blue),
                 ]),
             ], result: "期間の途中で読まれる"),
-            .init(title: "署名：今日のログイン", lanes: [
+            .init(title: "今日のログイン（署名）", lanes: [
                 .init(name: "ログイン", segments: [
-                    .init(start: 0, end: 1.6, label: "検証", color: .green),
+                    .init(start: 0, end: 2.4, label: "署名を検証", color: .green),
+                    .init(start: 2.4, end: 6, label: "ここで役目は終わり", color: .green, style: .text),
                 ]),
                 .init(name: "偽造", segments: [
-                    .init(start: 6, end: 10, label: "できるようになる", color: .red),
+                    .init(start: 0, end: 6, label: "署名を偽造できない", color: .gray, style: .waiting),
+                    .init(start: 6, end: 10, label: "偽造できる", color: .red),
                 ]),
-            ], result: "それまでに替える"),
+            ]),
+            .init(title: "対策：量子コンピューターに備えた方式へ替える", lanes: [
+                .init(name: "鍵交換", segments: [
+                    .init(start: 0, end: 10, label: "長く秘密にする通信ほど早く替える", color: .green, style: .text),
+                ]),
+                .init(name: "署名", segments: [
+                    .init(start: 0, end: 10, label: "署名を偽造できるようになる前に替える", color: .green, style: .text),
+                ]),
+            ]),
         ],
         steps: [
-            .init(caption: "暗号化された通信を、今は読めなくても、記録しておくことはできます。", group: 0, until: 1.6),
-            .init(caption: "将来、記録した鍵交換を解読できるようになると、過去の内容も読まれます。長く秘密にする通信ほど、早い移行が必要です。", group: 0, until: 10),
-            .init(caption: "ログインの署名は、その場の検証で役目が終わります。偽造できるようになる前に、方式を替えれば間に合います。", group: 1, until: 10),
+            .init(caption: "今は読めない通信も、記録しておけます。", group: 0, until: 6),
+            .init(caption: "量子コンピューターができると、読まれます。", group: 0, until: 10),
+            .init(caption: "ログインの署名は、その場で役目が終わります。", group: 1, until: 10),
+            .init(caption: "急ぐ順番は、鍵交換と署名で違います。", group: 2, until: 10),
         ],
         end: 10,
-        axisLabel: "年（解読できる時期は、仮の値）"
+        axisLabel: "年（できる時期は、仮の値）"
     )
 
     private static let rawBody = BlockDiagram(
         blocks: [
-            .init(id: "receivedHead", text: "受け取った内容（24バイト）", x: 0, width: 1, y: 0, style: .label),
-            .init(id: "received", text: "{\"id\": 7, \"amount\": 100}", x: 0, width: 1, y: 26),
-            .init(id: "rebuiltHead", text: "", x: 0.53, width: 0.47, y: 64, style: .label),
-            .init(id: "rebuilt", text: "", x: 0, width: 1, y: 100),
-            .init(id: "result", text: "", x: 0.25, width: 0.5, y: 154),
+            .init(id: "title", text: "間違い：読み込んでから検証する", x: 0, width: 1, y: 0, style: .label),
+            .init(id: "receivedHead", text: "届いた通知（JSON）", x: 0, width: 0.62, y: 26, style: .label),
+            .init(id: "received", text: "{\"id\": 7, \"amount\": 100}\n24バイト", x: 0, width: 0.62, y: 50, lines: 2),
+            .init(id: "signatureHead", text: "届いた署名", x: 0.67, width: 0.33, y: 26, style: .label),
+            .init(id: "signature", text: "この24バイト\nから作った値", x: 0.67, width: 0.33, y: 50, lines: 2),
+            .init(id: "rebuilt", text: "", x: 0, width: 0.62, y: 146, lines: 2),
+            .init(id: "result", text: "", x: 0.36, width: 0.6, y: 222),
+            .init(id: "note", text: "", x: 0, width: 1, y: 254, style: .note),
         ],
         steps: [
-            .init(caption: "通知をJSON.parseで読み込み、JSON.stringifyで戻しました。値は同じでも、空白が消え、21バイトになります。", events: [
-                .link(from: "received", to: "rebuilt", .request),
-                .text("rebuiltHead", "読み込んで戻す（21バイト）"),
-                .text("rebuilt", "{\"id\":7,\"amount\":100}"),
-                .mark(["rebuilt"], .note),
+            .init(caption: "読み込んで文字列に戻すと、空白が消えます。", events: [
+                .together([
+                    .link(from: "received", to: "rebuilt", .request, label: "JSON.parseで読み込み\nJSON.stringifyで戻す"),
+                    .text("rebuilt", "{\"id\":7,\"amount\":100}\n空白が消えて21バイト", .note),
+                ]),
             ]),
-            .init(caption: "署名は、送った側のバイト列に対して作られています。空白だけの違いでも、検証に失敗します。", events: [
-                .link(from: "rebuilt", to: "result", .failure),
-                .text("result", "検証に失敗"),
-                .mark(["result"], .failure),
+            .init(caption: "署名を作ったときと違う内容では、失敗します。", events: [
+                .together([.link(from: "rebuilt", to: "result", .failure), .link(from: "signature", to: "result", .failure)]),
+                .text("result", "検証に失敗", .failure),
+                .text("note", "意味は同じでも、バイト列が違う", .failure),
             ]),
-            .init(caption: "受け取ったバイト列を、そのまま検証します。成功を確かめてから、JSONとして読み込みます。", events: [
-                .text("rebuiltHead", "変えずに使う"),
-                .text("rebuilt", "{\"id\": 7, \"amount\": 100}"),
-                .link(from: "received", to: "rebuilt", .response),
-                .mark(["received", "rebuilt"], .response),
-                .link(from: "rebuilt", to: "result", .response),
-                .text("result", "検証に成功"),
-                .mark(["result"], .response),
+            .init(caption: "変換する前の内容で、先に検証します。", events: [
+                .text("title", "正しい：届いたまま検証する"),
+                .together([.link(from: "received", to: "result", .response, label: "そのまま渡す"), .link(from: "signature", to: "result", .response)]),
+                .text("result", "検証に成功", .response),
+                .text("note", "成功した後で、JSONとして読み込む", .response),
             ], startsNewPage: true),
         ]
     )
