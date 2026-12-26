@@ -47,7 +47,8 @@ struct MessageDiagram {
                 func joined(_ texts: [String]) -> String { texts.filter { !$0.isEmpty }.joined(separator: "、") }
                 return SceneStep(
                     step.caption, opening: isFirst ? [messages[step.message].title] : [], motion: max(Double(length) / 14, 1.5),
-                    text: joined(parts.flatMap { [$0.name, $0.note ?? ""] }), spokenText: joined(parts.flatMap { [$0.name] + $0.lines + [$0.note ?? ""] })
+                    text: joined(parts.map(\.name)), lastText: joined(parts.map { $0.note ?? "" }),
+                    spokenText: joined(parts.flatMap { [$0.name] + $0.lines + [$0.note ?? ""] })
                 )
             },
             captionPositions: steps.map(bottom)

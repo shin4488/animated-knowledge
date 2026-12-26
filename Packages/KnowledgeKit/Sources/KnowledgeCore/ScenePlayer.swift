@@ -13,6 +13,8 @@ public final class ScenePlayer: Identifiable {
     public private(set) var previousStep = 0
     /// 段階を1つだけ再生するときに止まる時刻
     @ObservationIgnored private var stopTime: TimeInterval?
+    /// 再生を始めてから、図を動かさずに待つ残りの時間
+    @ObservationIgnored private var delay: TimeInterval = 0
 
     public init(id: String, timeline: SceneTimeline) {
         self.id = id
@@ -23,10 +25,12 @@ public final class ScenePlayer: Identifiable {
     public var isFinished: Bool { time >= timeline.duration }
     public var canStepForward: Bool { moment.step < timeline.steps.count - 1 }
     public var canStepBackward: Bool { moment.step > 0 }
+    var isWaiting: Bool { delay > 0 }
 
     /// 最後まで再生した後は、最初から再生する
-    func play() {
+    func play(after delay: TimeInterval = 0) {
         move(to: isFinished ? 0 : time)
+        self.delay = delay
         stopTime = nil
         isPlaying = true
     }
@@ -54,10 +58,15 @@ public final class ScenePlayer: Identifiable {
         let step = moment.step
         if !isPlaying || time < self.time || timeline.moment(at: time).step != step { previousStep = step }
         self.time = time
+        delay = 0
     }
 
     func advance(by interval: TimeInterval) {
         guard isPlaying else { return }
+        guard !isWaiting else {
+            delay -= interval
+            return
+        }
         let end = stopTime ?? timeline.duration
         let step = moment.step
         time = min(time + interval, end)
@@ -158,17 +167,16 @@ public final class ArticlePlayback {
 
     /// `speed` は、標準の速さを 1 としたときの再生の速さ
     public func advance(_ player: ScenePlayer, by interval: TimeInterval, speed: Double = 1) {
-        let wasPlaying = player.isPlaying
+        guard player.isPlaying else { return }
+        if !player.isWaiting { playedTimes[player.id, default: 0] += interval }
         player.advance(by: interval * speed)
-        if wasPlaying {
-            playedTimes[player.id, default: 0] += interval
-            if playedTimes[player.id, default: 0] >= 2 || player.isFinished, startedIDs.insert(player.id).inserted {
-                onEvent?(.started(id: player.id))
-            }
-            if player.isFinished, finishedIDs.insert(player.id).inserted { onEvent?(.finished(id: player.id)) }
+        if playedTimes[player.id, default: 0] >= 2 || player.isFinished, startedIDs.insert(player.id).inserted {
+            onEvent?(.started(id: player.id))
         }
-        // 最後まで終わったら、同じ画面に見えている次のアニメーションへ進む
-        if player.isFinished { autoplayIfIdle() }
+        guard player.isFinished else { return }
+        if finishedIDs.insert(player.id).inserted { onEvent?(.finished(id: player.id)) }
+        // 同じ画面に見えている次のアニメーションへ、最後に現れた文字を読む時間を取ってから進む。1段階ずつ確かめているときは進まない
+        if !pausedIDs.contains(player.id) { autoplayIfIdle(after: player.timeline.steps.last!.rest) }
     }
 
     /// 一時停止しているときに段階を送ると、1段階ずつ確かめられるよう、その段階だけを再生する
@@ -181,8 +189,8 @@ public final class ArticlePlayback {
         for other in players where other !== player { other.pause() }
     }
 
-    private func autoplayIfIdle() {
+    private func autoplayIfIdle(after delay: TimeInterval = 0) {
         guard allowsAutoplay, !players.contains(where: \.isPlaying) else { return }
-        players.first { visibleIDs.contains($0.id) && !pausedIDs.contains($0.id) && !$0.isFinished }?.play()
+        players.first { visibleIDs.contains($0.id) && !pausedIDs.contains($0.id) && !$0.isFinished }?.play(after: delay)
     }
 }

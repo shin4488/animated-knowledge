@@ -8,6 +8,7 @@ struct SceneView: View {
     let player: ScenePlayer
     let playback: ArticlePlayback
     @AppStorage(PlaybackSpeed.key) private var speed = PlaybackSpeed.standard
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -15,12 +16,7 @@ struct SceneView: View {
                 // 文字を選んでいる間に、次の段階の説明文に変わらないようにする
                 playback.pause(player)
             }
-            HStack(spacing: 4) {
-                PlaybackControls(player: player, playback: playback)
-                PlaybackSpeedMenu()
-            }
-            // ボタンの幅を固定しているため、記号が隣と重ならない大きさまで拡大する
-            .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+            controls
         }
         .padding(12)
         .background(StageBackground(), in: .rect(cornerRadius: 14))
@@ -36,6 +32,18 @@ struct SceneView: View {
             case .hidden: playback.setVisible(false, id: player.id)
             }
         }
+    }
+
+    private var controls: some View {
+        // 文字が大きいときは、シークバーが短くならないよう、速さのメニューを下の行に置く
+        let layout = dynamicTypeSize < .xxxLarge
+            ? AnyLayout(HStackLayout(spacing: 4)) : AnyLayout(VStackLayout(alignment: .trailing, spacing: 0))
+        return layout {
+            PlaybackControls(player: player, playback: playback)
+            PlaybackSpeedMenu()
+        }
+        // ボタンの幅を固定しているため、記号が隣と重ならない大きさまで拡大する
+        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
     }
 
     /// 再生中だけ、画面の更新のたびに時刻を進める
@@ -70,6 +78,7 @@ private struct PlaybackControls: View {
                 .padding(.leading, 6)
             Text("\(player.moment.step + 1)/\(player.timeline.steps.count)")
                 .font(.caption.monospacedDigit())
+                .fixedSize()
                 .foregroundStyle(.secondary)
                 // 選べる文字にすると、読み上げ用の文が使われなくなる
                 .textSelection(.disabled)

@@ -49,9 +49,20 @@ struct SceneTimelineTests {
         #expect(abs(pause(String(repeating: "あ", count: 60), "12345678") - 11) < 1e-9)
     }
 
-    @Test func 続けて動く段階は現れる文字を読める速さまでゆっくりにする() {
-        #expect(SceneStep("", motion: 2, text: String(repeating: "あ", count: 40)).motion == 10)
-        #expect(SceneStep("", motion: 2, text: "あ").motion == 2)
+    @Test func 続けて動く段階は現れる文字を読める速さまでゆっくりにし終わりに現れる文字を読む時間を取る() {
+        let long = String(repeating: "あ", count: 40)
+        #expect(SceneStep("", motion: 2, text: long).motion == 10)
+        #expect(SceneStep("", motion: 2, text: "あ", lastText: long).motion == 2)
+        #expect(SceneStep("", motion: 2, text: long).rest == 2)
+        #expect(SceneStep("", motion: 2, lastText: long).rest == 10)
+        #expect(SceneStep("一", motion: 2, text: "途中", lastText: "終わり").narration == "一\n途中、終わり")
+    }
+
+    @Test func 動きの長さによらず最後の動きは段階の終わりにちょうど終わる() {
+        for count in 0 ..< 1000 {
+            let beats = (0 ... count % 7).map { SceneBeat(motion: 0.3 + Double($0 * count) * 0.1, text: String(repeating: "あ", count: count % 23)) }
+            #expect(SceneStep("", beats: beats).beatRanges.last!.upperBound == 1)
+        }
     }
 
     @Test func 読み上げる文は説明文の後に図の中で現れる文字を続け1つの動きを1行にする() {
@@ -225,6 +236,31 @@ struct ArticlePlaybackTests {
         #expect(!a.isPlaying && a.isFinished && b.isPlaying)
     }
 
+    @Test func 次のアニメーションは前の最後の文字を読む時間を取ってから動かす() {
+        var events: [ScenePlaybackEvent] = []
+        playback.setVisible(true, id: "a")
+        playback.setVisible(true, id: "b")
+        playback.advance(a, by: 100)
+        playback.onEvent = { events.append($0) }
+        // 読む時間は2秒。速さを2倍にすると1秒になる
+        playback.advance(b, by: 0.9, speed: 2)
+        playback.advance(b, by: 0.2, speed: 2)
+        #expect(b.time == 0)
+        playback.advance(b, by: 1.5)
+        #expect(b.time == 1.5 && events.isEmpty)
+    }
+
+    @Test func 次のアニメーションを待っている間に操作すると待たずに動かす() {
+        playback.setVisible(true, id: "a")
+        playback.setVisible(true, id: "b")
+        playback.advance(a, by: 100)
+        playback.togglePlay(b)
+        #expect(!b.isPlaying)
+        playback.togglePlay(b)
+        playback.advance(b, by: 0.5)
+        #expect(b.time == 0.5)
+    }
+
     @Test func 手で再生すると他のアニメーションは止まる() {
         playback.setVisible(true, id: "a")
         playback.togglePlay(b)
@@ -314,6 +350,16 @@ struct ArticlePlaybackTests {
         playback.stepBackward(a)
         playback.advance(a, by: 100)
         #expect(a.moment == SceneMoment(step: 0, progress: 1))
+    }
+
+    @Test func 一時停止して最後の段階まで送っても見えている次の図は再生しない() {
+        playback.setVisible(true, id: "a")
+        playback.setVisible(true, id: "b")
+        playback.togglePlay(a)
+        playback.seek(a, to: a.timeline.start(of: 1))
+        playback.stepForward(a)
+        playback.advance(a, by: 100)
+        #expect(a.isFinished && !b.isPlaying)
     }
 
     @Test func 一時停止して段階を送った後に再生すると最後まで進む() {

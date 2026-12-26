@@ -24,7 +24,7 @@ public struct SceneStep: Sendable, Equatable {
     public let caption: String
     /// 図が動き始めてから、最後の動きが終わるまでの時間。途中で文字を読む時間を含む
     public let motion: TimeInterval
-    /// 動き終わった図を見せておく時間。最後に現れた文字と、説明文を読み終えてから次の段階へ進む
+    /// 動き終わった図を見せておく時間。最後に現れた文字を読む時間とし、説明文が動きの間に読み終わらない長さなら、残りを読む時間まで延ばす
     let rest: TimeInterval
     /// `motion` を 1 としたとき、それぞれの動きが始まる位置と終わる位置
     public let beatRanges: [ClosedRange<Double>]
@@ -38,12 +38,14 @@ public struct SceneStep: Sendable, Equatable {
 
     private init(_ caption: String, opening: [String], beats: [SceneBeat], lastReadingTime: TimeInterval) {
         precondition(!beats.isEmpty, "段階には1つ以上の動きが必要")
-        let motion = beats.dropLast().reduce(0) { $0 + $1.motion + $1.readingTime } + beats.last!.motion
         var start: TimeInterval = 0
-        beatRanges = beats.map { beat in
+        let spans = beats.map { beat in
             defer { start += beat.motion + beat.readingTime }
-            return start / motion ... (start + beat.motion) / motion
+            return start ... start + beat.motion
         }
+        // 別に足し合わせると、計算の誤差で最後の動きが終わりきらないことがある
+        let motion = spans.last!.upperBound
+        beatRanges = spans.map { $0.lowerBound / motion ... $0.upperBound / motion }
         self.caption = caption
         self.motion = motion
         rest = max(lastReadingTime, Double(caption.count) / 5 - motion)
@@ -51,12 +53,15 @@ public struct SceneStep: Sendable, Equatable {
             .map { $0.replacing("\n", with: " ") }.joined(separator: "\n")
     }
 
-    /// 図の全体が、続けて動く段階。`text` は段階の中で現れる文字で、読む時間が `motion` より長いときは、その分ゆっくり動かす
-    public init(_ caption: String, opening: [String] = [], motion: TimeInterval, text: String = "", spokenText: String? = nil) {
+    /// 図の全体が、続けて動く段階。`text` は動きの途中で現れる文字で、読む時間が `motion` より長いときは、その分ゆっくり動かす。`lastText` は、動きの終わりに現れる文字
+    public init(
+        _ caption: String, opening: [String] = [], motion: TimeInterval, text: String = "", lastText: String = "", spokenText: String? = nil
+    ) {
+        let spokenText = spokenText ?? [text, lastText].filter { !$0.isEmpty }.joined(separator: "、")
         self.init(
-            caption, opening: opening, beats: [SceneBeat(motion: max(motion, Double(text.count) / 4), text: "", spokenText: spokenText ?? text)],
-            // 終わり際に現れた文字を読む時間
-            lastReadingTime: 2
+            caption, opening: opening, beats: [SceneBeat(motion: max(motion, Double(text.count) / 4), text: "", spokenText: spokenText)],
+            // 途中で現れる文字にも、終わり際に現れるものがある
+            lastReadingTime: max(Double(lastText.count) / 4, 2)
         )
     }
 }

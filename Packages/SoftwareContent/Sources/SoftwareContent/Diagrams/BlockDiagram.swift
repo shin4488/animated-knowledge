@@ -34,6 +34,8 @@ struct BlockDiagram {
         case link(from: String, to: String, DiagramTone, label: String? = nil, isBlocked: Bool = false)
         /// 文字を変える。`tone` を渡すと、同時に色も付ける
         case text(String, String, DiagramTone? = nil)
+        /// 書き換える前の文字を読む間、四角を囲む。段階の最初の動きで書き換えるときに、図の部品が加える
+        case outline([String], text: String)
         /// 同時に起きること。矢印を含むときは、色と文字の変化を、矢印が届いてから起こす
         case together([Event])
 
@@ -51,12 +53,21 @@ struct BlockDiagram {
             case .mark(let ids, _): ids
             case .link(let from, let to, _, _, _): [from, to]
             case .text(let id, _, _): [id]
+            case .outline(let ids, _): ids
             case .together(let events): events.flatMap(\.blockIDs)
             }
         }
 
         fileprivate var isLink: Bool { if case .link = self { true } else { false } }
         fileprivate var hasLink: Bool { parts.contains(where: \.isLink) }
+
+        /// 四角の文字 `old` を、一部でも消して書き換える
+        fileprivate func replaces(_ old: String, in block: String) -> Bool {
+            parts.contains { part in
+                guard case .text(block, let new, _) = part else { return false }
+                return old.components(separatedBy: "\n").contains { !$0.isBlank && !new.contains($0) }
+            }
+        }
 
         /// 進み具合を、含まれる動きごとに分ける
         fileprivate func timedParts(progress: Double) -> [(event: Event, progress: Double)] {
@@ -68,13 +79,15 @@ struct BlockDiagram {
         }
 
         fileprivate var beat: SceneBeat {
+            // 囲む文字は、段階の始めに読み上げている
+            if case .outline(_, let text) = self { return SceneBeat(motion: 0.5, text: text, spokenText: "") }
             let texts: [(shown: String, spoken: String)] = parts.compactMap { part in
                 switch part {
                 case .link(_, _, _, let label?, true): (label + "✕", label + "（届かない）")
                 case .link(_, _, _, nil, true): ("✕", "届かない")
                 case .link(_, _, _, let label?, false): (label, label)
                 case .text(_, let text, _): text.isBlank ? nil : (text, text)
-                case .link, .mark, .together: nil
+                case .link, .mark, .outline, .together: nil
                 }
             }
             return SceneBeat(
@@ -95,10 +108,6 @@ struct BlockDiagram {
         }
 
         fileprivate var timedEvents: ArraySlice<Event> { events.dropFirst(initialTexts.count) }
-
-        fileprivate func sceneStep(opening: [String] = []) -> SceneStep {
-            SceneStep(caption, opening: opening, beats: timedEvents.isEmpty ? [SceneBeat(motion: 0.5, text: "")] : timedEvents.map(\.beat))
-        }
     }
 
     var blocks: [Block]
@@ -142,20 +151,33 @@ struct BlockDiagram {
     }
 
     /// ページの始めに、まとめて現れる文字。前のページでも同じ四角にあった文字は除く
-    private func openingTexts(of step: Int) -> [String] {
+    private func openingTexts(of step: Int) -> [(id: String, text: String)] {
         guard step == 0 || steps[step].startsNewPage else { return [] }
-        let previous = step == 0 ? [] : startedEvents(at: SceneMoment(step: step - 1, progress: 1)).map(\.event)
+        let previousPage = steps[..<step].lastIndex(where: \.startsNewPage) ?? 0
+        let previous = step == 0 ? [] : steps[previousPage ..< step].flatMap(\.events).flatMap(\.parts)
         return blocks.compactMap { block in
             let text = text(of: block, after: Array(steps[step].initialTexts))
-            return text.isBlank || (step > 0 && text == self.text(of: block, after: previous)) ? nil : text
+            return text.isBlank || (step > 0 && text == self.text(of: block, after: previous)) ? nil : (block.id, text)
         }
+    }
+
+    /// 段階の中で順に起こす動き。始めに現れた文字を最初の動きで書き換えるときは、読めるよう、その前に四角を囲む。書き足すだけなら、元の文字は読めるため囲まない
+    private func timedEvents(of step: Int) -> [Event] {
+        let events = Array(steps[step].timedEvents)
+        guard let first = events.first else { return [] }
+        let replaced = openingTexts(of: step).filter { first.replaces($0.text, in: $0.id) }
+        return replaced.isEmpty ? events : [.outline(replaced.map { $0.id }, text: replaced.map { $0.text }.joined())] + events
+    }
+
+    private func sceneStep(_ step: Int, opening: [String] = []) -> SceneStep {
+        let beats = timedEvents(of: step).map(\.beat)
+        return SceneStep(steps[step].caption, opening: opening, beats: beats.isEmpty ? [SceneBeat(motion: 0.5, text: "")] : beats)
     }
 
     /// 段階の中で、`ids` の四角の文字が初めて変わる動きの進み具合。変わらない段階では 1
     func firstTextProgress(in ids: Set<String>, at moment: SceneMoment) -> Double {
-        let step = steps[moment.step]
         func changesText(_ event: Event) -> Bool { if case .text(let id, _, _) = event { ids.contains(id) } else { false } }
-        guard let first = zip(step.timedEvents, step.sceneStep().beatRanges).first(where: { $0.0.parts.contains(where: changesText) }) else { return 1 }
+        guard let first = zip(timedEvents(of: moment.step), sceneStep(moment.step).beatRanges).first(where: { $0.0.parts.contains(where: changesText) }) else { return 1 }
         return first.0.timedParts(progress: moment.progress.part(first.1)).first { changesText($0.event) }?.progress ?? 0
     }
 
@@ -164,7 +186,7 @@ struct BlockDiagram {
         KnowledgeScene(
             id: id,
             height: height,
-            steps: steps.indices.map { steps[$0].sceneStep(opening: frameTitles($0) + openingTexts(of: $0)) },
+            steps: steps.indices.map { sceneStep($0, opening: frameTitles($0) + openingTexts(of: $0).map { $0.text }) },
             captionPositions: captionPositions()
         ) { moment in
             BlockDiagramView(diagram: self, moment: moment)
@@ -175,10 +197,9 @@ struct BlockDiagram {
     func startedEvents(at moment: SceneMoment) -> [(event: Event, progress: Double, emphasis: Double)] {
         let firstStep = steps[...moment.step].lastIndex(where: \.startsNewPage) ?? 0
         return (firstStep ... moment.step).flatMap { index in
-            let step = steps[index]
-            let timed = zip(step.timedEvents, step.sceneStep().beatRanges).map { ($0, moment.progress(of: index).part($1)) }
+            let timed = zip(timedEvents(of: index), sceneStep(index).beatRanges).map { ($0, moment.progress(of: index).part($1)) }
             let emphasis = moment.emphasis(of: index)
-            return (step.initialTexts.map { ($0, 1) } + timed.filter { $0.1 > 0 }).flatMap { event, progress in
+            return (steps[index].initialTexts.map { ($0, 1) } + timed.filter { $0.1 > 0 }).flatMap { event, progress in
                 event.timedParts(progress: progress).map { ($0.event, $0.progress, emphasis) }
             }
         }
@@ -243,7 +264,7 @@ private struct BlockDiagramView: View {
     private static func scale(of block: BlockDiagram.Block, width: CGFloat, events: [(event: BlockDiagram.Event, progress: Double, emphasis: Double)]) -> CGFloat {
         let progress = events.last { item in
             switch item.event {
-            case .mark(let ids, _): ids.contains(block.id)
+            case .mark(let ids, _), .outline(let ids, _): ids.contains(block.id)
             case .text(let id, _, _): id == block.id
             case .link, .together: false
             }
@@ -262,24 +283,31 @@ private struct BlockDiagramView: View {
         let marks = events.compactMap { item in
             if case .mark(let ids, let tone) = item.event, ids.contains(block.id) { (tone: tone, progress: item.progress) } else { nil }
         }
+        let outline = events.last { $0.event.blockIDs.contains(block.id) }.flatMap { if case .outline = $0.event { $0.progress } else { nil } } ?? 0
         if !text.isEmpty {
-            switch block.style {
-            case .box:
-                let color = MarkColor(marks).color
-                label(text)
-                    .font(.system(size: 11.5, weight: .medium, design: .monospaced))
-                    .background(color.opacity(0.28), in: .rect(cornerRadius: 5))
-                    .background(Color.primary.opacity(0.07), in: .rect(cornerRadius: 5))
-                    .overlay { RoundedRectangle(cornerRadius: 5).strokeBorder(color, lineWidth: 1.5) }
-            case .label:
-                label(text)
-                    .font(.system(size: 11.5, weight: .semibold))
-                    .foregroundStyle(marks.last.map { AnyShapeStyle($0.tone.color) } ?? AnyShapeStyle(.secondary))
-            case .note:
-                label(text)
-                    .font(.system(size: 11, weight: .medium))
-                    .noteBackground((marks.last?.tone ?? .note).color)
-            }
+            blockLabel(block, text: text, marks: marks)
+                .overlay { RoundedRectangle(cornerRadius: 5).strokeBorder(Color.primary.opacity(0.6 * outline), lineWidth: 1.5) }
+        }
+    }
+
+    @ViewBuilder
+    private func blockLabel(_ block: BlockDiagram.Block, text: String, marks: [(tone: DiagramTone, progress: Double)]) -> some View {
+        switch block.style {
+        case .box:
+            let color = MarkColor(marks).color
+            label(text)
+                .font(.system(size: 11.5, weight: .medium, design: .monospaced))
+                .background(color.opacity(0.28), in: .rect(cornerRadius: 5))
+                .background(Color.primary.opacity(0.07), in: .rect(cornerRadius: 5))
+                .overlay { RoundedRectangle(cornerRadius: 5).strokeBorder(color, lineWidth: 1.5) }
+        case .label:
+            label(text)
+                .font(.system(size: 11.5, weight: .semibold))
+                .foregroundStyle(marks.last.map { AnyShapeStyle($0.tone.color) } ?? AnyShapeStyle(.secondary))
+        case .note:
+            label(text)
+                .font(.system(size: 11, weight: .medium))
+                .noteBackground((marks.last?.tone ?? .note).color)
         }
     }
 
