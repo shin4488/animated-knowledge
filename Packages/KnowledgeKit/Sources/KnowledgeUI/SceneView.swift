@@ -48,6 +48,8 @@ struct SceneView: View {
             Text("\(player.moment.step + 1)/\(player.timeline.steps.count)")
                 .font(.caption.monospacedDigit())
                 .foregroundStyle(.secondary)
+                // 選べる文字にすると、読み上げ用の文が使われなくなる
+                .textSelection(.disabled)
                 .accessibilityLabel("\(player.timeline.steps.count)段階のうち\(player.moment.step + 1)")
                 .padding(.leading, 6)
         }
