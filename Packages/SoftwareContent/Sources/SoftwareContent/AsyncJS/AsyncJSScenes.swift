@@ -351,20 +351,3 @@ enum AsyncJSScenes {
         ]
     )
 }
-
-private extension TimelineDiagram {
-    /// 細かい帯が多い段階でも長くなりすぎないよう、1段階を描く秒数を指定する
-    func scene(id: String, motion: TimeInterval) -> KnowledgeScene {
-        let scene = scene(id: id)
-        return KnowledgeScene(
-            id: id,
-            height: scene.height,
-            steps: scene.timeline.steps.map { step in
-                SceneStep(step.caption, motion: motion, text: String(step.narration.dropFirst(step.caption.count + 1)))
-            },
-            captionPositions: scene.captionPositions
-        ) { moment in
-            scene.stage(at: moment)
-        }
-    }
-}

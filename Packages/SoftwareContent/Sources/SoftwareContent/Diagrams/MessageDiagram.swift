@@ -38,14 +38,16 @@ struct MessageDiagram {
             id: id,
             height: CGFloat(messages.count) * (Self.titleHeight + 16) + messages.flatMap(\.parts).reduce(0) { $0 + $1.height }
                 + CGFloat(messages.count - 1) * Self.messageSpacing,
-            steps: steps.map { step in
+            steps: steps.indices.map { index in
+                let step = steps[index]
                 let parts = step.parts.map { messages[step.message].parts[$0] }
+                let isFirst = !steps[..<index].contains { $0.message == step.message }
                 // 行は、左から順に、読める速さで現れる
                 let length = parts.flatMap(\.lines).reduce(0) { $0 + $1.count }
                 func joined(_ texts: [String]) -> String { texts.filter { !$0.isEmpty }.joined(separator: "、") }
                 return SceneStep(
-                    step.caption, motion: max(Double(length) / 14, 1.5), text: joined(parts.flatMap { [$0.name, $0.note ?? ""] }),
-                    spokenText: parts.map { joined([$0.name] + $0.lines + [$0.note ?? ""]) }.joined(separator: "\n")
+                    step.caption, opening: isFirst ? [messages[step.message].title] : [], motion: max(Double(length) / 14, 1.5),
+                    text: joined(parts.flatMap { [$0.name, $0.note ?? ""] }), spokenText: joined(parts.flatMap { [$0.name] + $0.lines + [$0.note ?? ""] })
                 )
             },
             captionPositions: steps.map(bottom)

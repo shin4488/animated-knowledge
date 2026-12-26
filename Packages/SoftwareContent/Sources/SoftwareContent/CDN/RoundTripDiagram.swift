@@ -51,7 +51,7 @@ struct RoundTripDiagram {
 
     func scene(id: String) -> KnowledgeScene {
         let steps = routes.map { route in
-            SceneStep(route.caption, beats: route.periods.map { period in
+            SceneStep(route.caption, opening: [route.title, route.server], beats: route.periods.map { period in
                 SceneBeat(motion: period.motion, text: (period.trips.map(\.name) + [period.label]).filter { !$0.isEmpty }.joined(separator: "、"))
             } + [SceneBeat(motion: 0.5, text: [route.note, route.result].filter { !$0.isEmpty }.joined(separator: "、"))])
         }

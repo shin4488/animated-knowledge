@@ -56,12 +56,19 @@ struct BacklogChart {
         }
     }
 
+    static let waitingLabel = "キューで待つ依頼"
+
+    func arrivalLabel(at minute: Int) -> String { "届く依頼 \(arrivals[minute])件" }
+
+    func capacityLabel(at minute: Int) -> String { "処理できる \(capacity[minute])件" }
+
     func scene(id: String) -> KnowledgeScene {
         let waiting = waiting
         let sceneSteps = steps.indices.map { index in
             let step = steps[index]
             let names = phaseNames(before: Double(step.until)).dropFirst(index == 0 ? 0 : phaseNames(before: Double(steps[index - 1].until)).count).map(\.text)
-            return SceneStep(step.caption, beats: [
+            let opening = index == 0 ? ["1分あたり", arrivalLabel(at: 0), capacityLabel(at: 0), Self.waitingLabel] : []
+            return SceneStep(step.caption, opening: opening, beats: [
                 SceneBeat(
                     motion: step.motion, text: names.joined() + "\(waiting[step.until - 1])件",
                     spokenText: (names + ["\(step.until)分の時点で、\(waiting[step.until - 1])件が待つ"]).joined(separator: "、")
@@ -108,8 +115,8 @@ private struct BacklogChartView: View {
         let current = min(max(Int(playhead.rounded()) - 1, 0), waiting.count - 1)
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 10) {
-                legend("届く依頼 \(arrivals[current])件", .request)
-                legend("処理できる \(capacity[current])件", .response)
+                legend(chart.arrivalLabel(at: current), .request)
+                legend(chart.capacityLabel(at: current), .response)
                 Spacer(minLength: 0)
                 Text("1分あたり").font(.system(size: 11)).foregroundStyle(.secondary)
             }
@@ -131,7 +138,7 @@ private struct BacklogChartView: View {
                     .offset(x: CGFloat(index) * size.width, y: 1 - CGFloat(capacity[index]) * unit)
             }
             HStack {
-                Text("キューで待つ依頼").font(.system(size: 12, weight: .semibold))
+                Text(BacklogChart.waitingLabel).font(.system(size: 12, weight: .semibold))
                 Spacer()
                 Text("\((playhead > 0 ? waiting[current] : 0).formatted())件")
                     .font(.system(size: 13, weight: .semibold).monospacedDigit())

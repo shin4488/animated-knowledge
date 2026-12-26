@@ -46,7 +46,7 @@ public struct SceneStep: Sendable, Equatable {
         lead = min(Double(caption.count) / 10, 2) + min(Double(opening.reduce(0) { $0 + $1.count }) / 8, 3)
         // 動き終わった図を見直す時間。説明文が長いときは、読み終わるまで待つ
         duration = lead + motion + max(3, Double(caption.count) / 5 - lead)
-        narration = ([caption, opening.joined(separator: "、")] + beats.map(\.spokenText)).filter { !$0.isEmpty }
+        narration = ([caption, opening.filter { !$0.isEmpty }.joined(separator: "、")] + beats.map(\.spokenText)).filter { !$0.isEmpty }
             .map { $0.replacing("\n", with: " ") }.joined(separator: "\n")
     }
 
