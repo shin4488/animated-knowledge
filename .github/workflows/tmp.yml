@@ -40,9 +40,9 @@ jobs:
           D=$(xcrun simctl list devices 'iOS 18.5' available | grep 'iPhone SE (3rd' | grep -oE '[0-9A-F-]{36}' | head -1)
           E=$(xcrun simctl list devices 'iOS 18.5' available | grep 'iPhone 16 (' | grep -oE '[0-9A-F-]{36}' | head -1)
           for X in $D $E; do xcrun simctl boot $X; xcrun simctl bootstatus $X -b > /dev/null; xcrun simctl install $X Software.app; done
-          export TEST_RUNNER_OUT=$PWD/out
-          (xcodebuild test-without-building -project tmp-check/UICheck.xcodeproj -scheme UICheck -destination "id=$D" -derivedDataPath build/ui -only-testing:UICheck/OldTests/testTopicsA -only-testing:UICheck/OldTests/testScreens > out/log-se.txt 2>&1) &
-          (xcodebuild test-without-building -project tmp-check/UICheck.xcodeproj -scheme UICheck -destination "id=$E" -derivedDataPath build/ui -only-testing:UICheck/OldTests/testTopicsB -only-testing:UICheck/OldTests/testPlayback > out/log-16.txt 2>&1) &
+          mkdir -p out/se out/16
+          (TEST_RUNNER_OUT=$PWD/out/se xcodebuild test-without-building -project tmp-check/UICheck.xcodeproj -scheme UICheck -destination "id=$D" -derivedDataPath build/ui -only-testing:UICheck/OldTests/testTopicsA -only-testing:UICheck/OldTests/testTopicsC -only-testing:UICheck/OldTests/testTopicsE -only-testing:UICheck/OldTests/testTopicsG -only-testing:UICheck/OldTests/testScreens -only-testing:UICheck/OldTests/testAway > out/log-se.txt 2>&1) &
+          (TEST_RUNNER_OUT=$PWD/out/16 xcodebuild test-without-building -project tmp-check/UICheck.xcodeproj -scheme UICheck -destination "id=$E" -derivedDataPath build/ui -only-testing:UICheck/OldTests/testTopicsB -only-testing:UICheck/OldTests/testTopicsD -only-testing:UICheck/OldTests/testTopicsF -only-testing:UICheck/OldTests/testTopicsH -only-testing:UICheck/OldTests/testSpeed -only-testing:UICheck/OldTests/testAway > out/log-16.txt 2>&1) &
           wait
           grep -hE '^QA\||error:|Test Case.*(passed|failed)|TEST (EXECUTE )?(SUCCEEDED|FAILED)|Executed' out/log-*.txt
           ls ~/Library/Logs/DiagnosticReports | grep -i software || echo 'クラッシュの記録なし'
