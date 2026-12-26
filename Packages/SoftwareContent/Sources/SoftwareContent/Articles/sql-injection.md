@@ -1,6 +1,6 @@
 # SQLインジェクション
 
-入力した文字が、SQLの一部として実行されてしまう問題です。起きる理由と被害、プレースホルダーで防げる仕組み、値として渡せない列名や並び順の扱い、自分のコードで見つけて直す方法までを扱います。
+入力した文字が、SQLの一部として実行されてしまう問題です。起きる理由と被害、SQLと値を分けて防ぐ仕組み、値として渡せない列名や並び順の扱い、自分のコードで見つけて直す方法までを扱います。
 
 ## 入力がSQLの一部になる
 
@@ -10,7 +10,7 @@ SQLの文字列に入力を連結すると、データベースは、どこま�
 
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
-> | 引用符を含む名前だけ、検索でエラーになる | 入力を連結している。攻撃も成立する | 引用符を取り除くのではなく、プレースホルダー（後の節）に直す |
+> | 引用符を含む名前だけ、検索でエラーになる | 入力を連結している。攻撃も成立する | 引用符を取り除くのではなく、プレースホルダー（値の場所に置く記号。後の節で説明）に直す |
 > | 数値の項目からも攻撃される | 引用符で囲まない場所では、`1001 OR 1=1` のように、引用符なしで条件を足せる | 数値も、プレースホルダーで渡す |
 > | 画面で検査しているのに、攻撃される | リクエストは、画面を通さずに送れる | 画面の検査とは別に、サーバーのコードを直す |
 
@@ -27,7 +27,7 @@ SQLの文字列に入力を連結すると、データベースは、どこま�
 
 ![名前にコメントの記号を加えると、パスワードの条件がコメントになり、管理者としてログインできることを示した図](scene:sqli-login)
 
-ログインの処理では、名前だけで行を取り出し、パスワードはアプリの中で[ハッシュと照合](topic:auth)します。それでも、名前を連結すれば別の行を返されるため、プレースホルダーは必要です。
+ログインの処理では、名前だけで行を取り出し、パスワードはアプリの中で、元に戻せない形で保存した[ハッシュと照合](topic:auth)します。それでも、名前を連結すれば別の行を返されるため、プレースホルダーは必要です。
 
 ![注文の一覧に、UNIONで利用者のテーブルの行がつながり、メールアドレスが注文として並ぶことを示した図](scene:sqli-union)
 
@@ -63,10 +63,10 @@ db.execute(
 
 | 組み込む場所 | ライブラリの例 |
 | --- | --- |
-| データベース | [node-postgres](https://node-postgres.com/features/queries)（値を渡したとき）、[psycopg 3](https://www.psycopg.org/psycopg3/docs/basic/from_pg2.html#server-side-binding) |
+| データベース | [node-postgres](https://node-postgres.com/features/queries)（値を渡したとき）、Pythonの[psycopg 3](https://www.psycopg.org/psycopg3/docs/basic/from_pg2.html#server-side-binding) |
 | ライブラリ | psycopg2、PHPのPDO（[MySQLでの初期設定](https://www.php.net/manual/en/ref.pdo-mysql.php)） |
 
-どちらでも防げます。IPAは、問題が起きる可能性が原理的になくなる、[データベース側の方式のほうが優れている](https://www.ipa.go.jp/security/vuln/websecurity/sql.html)としています。
+どちらでも防げます。IPA（情報処理推進機構）は、問題が起きる可能性が原理的になくなる、[データベース側の方式のほうが優れている](https://www.ipa.go.jp/security/vuln/websecurity/sql.html)としています。
 
 > | 避ける | すること |
 > | --- | --- |
@@ -102,7 +102,7 @@ db.execute(
 
 ## ORMでSQLを書くとき
 
-ORMは、コードのオブジェクトとテーブルの行を対応させるライブラリです。ふつうのメソッドは値を分けて渡しますが、例外があります。
+ORMは、コードのオブジェクトとテーブルの行を対応させるライブラリです。ふつうのメソッドは値を分けて渡しますが、例外があります。図は、順にRuby、Python、Node.jsの例です。
 
 ![Rails、Django、Prismaで、入力を連結する書き方と、値として渡す書き方を並べて比べた図](scene:sqli-orm)
 
@@ -121,7 +121,7 @@ ORMは、コードのオブジェクトとテーブルの行を対応させる�
 > | 避ける | すること |
 > | --- | --- |
 > | 「データベースから読んだ値」「社内の画面だけで使う値」を、連結してよいと判断する | 値の出どころで分けず、すべてプレースホルダーで渡す |
-> | ストアドプロシージャを使えば安全だと考える | 中で文字列を連結して実行していれば[同じ問題が起きる](https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html)ため、中のSQLも直す |
+> | ストアドプロシージャ（データベースに保存した処理）を使えば安全だと考える | 中で文字列を連結して実行していれば[同じ問題が起きる](https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html)ため、中のSQLも直す |
 
 ## 漏れたときの被害を小さくする
 
@@ -129,7 +129,7 @@ ORMは、コードのオブジェクトとテーブルの行を対応させる�
 
 ![管理者で接続するとすべてのテーブルと削除に届き、アプリ用のユーザーでは許可していない給与のテーブルと削除が断られ、注文と利用者のテーブルは読まれることを示した図](scene:sqli-privilege)
 
-テーブルの定義を変えるマイグレーションには、アプリとは別のユーザーを使います。
+テーブルの定義を変えるマイグレーションには、アプリとは別のユーザーを使います。次は、アプリ用のユーザー `app` に、注文の読み書きを許可するSQLです。
 
 ```sql
 GRANT SELECT, INSERT, UPDATE ON orders TO app;
@@ -144,7 +144,7 @@ GRANT SELECT, INSERT, UPDATE ON orders TO app;
 ## 見つけて、直し、確かめる
 
 > 1. 連結しているSQLを検索します。変数に組み立ててから渡す箇所は見つからないため、`execute` や `raw` の呼び出し元もたどります。
-> 2. [CodeQL](https://codeql.github.com/codeql-query-help/python/py-sql-injection/)などの静的解析で、入力がSQLに届く経路を探します。
+> 2. [CodeQL](https://codeql.github.com/codeql-query-help/python/py-sql-injection/)などの静的解析（実行せずに調べる方法）で、入力がSQLに届く経路を探します。
 > 3. プレースホルダーか、コードに書いた一覧に直します。
 > 4. 引用符を含む値で、テストを追加します。
 >
@@ -180,5 +180,5 @@ GRANT SELECT, INSERT, UPDATE ON orders TO app;
 
 | 渡し先 | 起きること | 防ぎ方 |
 | --- | --- | --- |
-| OSのコマンド | 別のコマンドを実行される | [シェルを使わず](https://www.ipa.go.jp/security/vuln/websecurity/os-command.html)、引数を配列で渡す |
+| OSのコマンド | 別のコマンドを実行される | コマンドの文字列を解釈する[シェルを使わず](https://www.ipa.go.jp/security/vuln/websecurity/os-command.html)、引数を配列で渡す |
 | ファイルのパス | `../` で、別のファイルを読まれる | [入力をファイル名に使わず](https://www.ipa.go.jp/security/vuln/websecurity/parameter.html)、IDから決める |

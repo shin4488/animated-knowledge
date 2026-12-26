@@ -13,12 +13,12 @@ VPCで決めることは、3つに分かれます。つながらないときも�
 | 決めること | 使うもの |
 | --- | --- |
 | 置く場所 | サブネット |
-| 通る経路 | ルートテーブル、ゲートウェイ |
-| 通してよい相手 | セキュリティグループ、ネットワークACL |
+| 通る経路 | ルートテーブル（宛先ごとの送り先の表）、ゲートウェイ（外との出入口） |
+| 通してよい相手 | セキュリティグループ（機器ごとの許可）、ネットワークACL（サブネットごとの許可） |
 
 > | 避ける | すること |
 > | --- | --- |
-> | 手元のPCから使うために、データベースを外に公開する | [踏み台のサーバーやVPN](https://docs.aws.amazon.com/vpc/latest/userguide/infrastructure-security.html)を通して接続する |
+> | 手元のPCから使うために、データベースを外に公開する | [中継用のサーバー（踏み台）やVPN（暗号化した通信路）](https://docs.aws.amazon.com/vpc/latest/userguide/infrastructure-security.html)を通して接続する |
 
 ## アドレスの範囲を分ける
 
@@ -45,18 +45,18 @@ VPCを作るときは、中で使うIPアドレスの範囲を決めます。範
 
 当てはまる行が複数あれば、[最も範囲の狭い行](https://docs.aws.amazon.com/vpc/latest/userguide/route-tables-priority.html)が選ばれます。書いた順番は関係ありません。
 
-サブネットの種類も、名前ではなく経路で決まります。インターネットゲートウェイへの経路があれば[パブリックサブネット](https://docs.aws.amazon.com/vpc/latest/userguide/VPC_Internet_Gateway.html)、なければプライベートサブネットです。
+サブネットの種類も、名前ではなく経路で決まります。外とつなぐインターネットゲートウェイへの経路があれば[パブリックサブネット](https://docs.aws.amazon.com/vpc/latest/userguide/VPC_Internet_Gateway.html)、なければプライベートサブネットです。
 
 > | 起きること | 原因 | 直し方 |
 > | --- | --- | --- |
-> | 新しいサブネットだけ、外と通信できない | ルートテーブルを割り当てていないため、[メインルートテーブル](https://docs.aws.amazon.com/vpc/latest/userguide/subnet-route-tables.html)が使われている | 目的に合うルートテーブルを割り当てる |
+> | 新しいサブネットだけ、外と通信できない | ルートテーブルを割り当てていないため、VPCに初めからある[メインルートテーブル](https://docs.aws.amazon.com/vpc/latest/userguide/subnet-route-tables.html)が使われている | 目的に合うルートテーブルを割り当てる |
 > | VPC同士を接続したのに、通信できない | 経路が、片方のVPCにしかない | [両方のルートテーブル](https://docs.aws.amazon.com/vpc/latest/peering/vpc-peering-routing.html)に、相手の範囲を書く |
 
 ## インターネットにつなぐ
 
 ### 外からも届くようにする
 
-インターネットゲートウェイは、VPCとインターネットの間をつなぎます。サブネットからの経路と、機器のパブリックIPアドレスの両方が必要です。
+インターネットゲートウェイで外とつなぐには、サブネットからの経路と、機器のパブリックIPアドレス（インターネットで通用するアドレス）の両方が必要です。
 
 ![インターネットゲートウェイが、プライベートIPアドレスとパブリックIPアドレスを書き換えて、外との通信を両方向に通すことを示した図](scene:vpc-internet-gateway)
 
@@ -85,11 +85,11 @@ VPCを作るときは、中で使うIPアドレスの範囲を決めます。範
 > | --- | --- | --- |
 > | パブリックサブネットに置いたのに、外と通信できない | 機器に、[パブリックIPアドレス](https://docs.aws.amazon.com/vpc/latest/userguide/VPC_Internet_Gateway.html)がない | 割り当てる。外から呼ばれないなら、プライベートサブネットに移し、NATゲートウェイを使う |
 > | NATゲートウェイを作ったのに、外に出られない | NATゲートウェイを、プライベートサブネットに置いている | [パブリックサブネット](https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateway-troubleshooting.html)に置き、アプリ側の経路をNATゲートウェイに向ける |
-> | NATゲートウェイの料金が増える | 通るデータの量でも課金される。S3との通信も通っている | S3には[ゲートウェイエンドポイント](https://docs.aws.amazon.com/vpc/latest/privatelink/gateway-endpoints.html)を作り、NATゲートウェイを通さない |
+> | NATゲートウェイの料金が増える | 通るデータの量でも課金される。ファイルを保管するS3との通信も通っている | S3へ直接つなぐ[ゲートウェイエンドポイント](https://docs.aws.amazon.com/vpc/latest/privatelink/gateway-endpoints.html)を作り、NATゲートウェイを通さない |
 
 ## 通信を許可する
 
-経路があっても、許可がなければ通りません。許可は、機器ごとのセキュリティグループと、サブネットごとのネットワークACLで決めます。作ったばかりのセキュリティグループは、[受信をすべて断り、送信をすべて許可](https://docs.aws.amazon.com/vpc/latest/userguide/vpc-security-groups.html)します。
+経路があっても、許可がなければ通りません。許可は、機器ごとのセキュリティグループと、サブネットごとのネットワークACLで決めます。作ったばかりのセキュリティグループは、[受信をすべて断り、送信をすべて許可](https://docs.aws.amazon.com/vpc/latest/userguide/vpc-security-groups.html)します。図のLBは、ロードバランサーです。
 
 ![ロードバランサー、アプリ、データベースにセキュリティグループを付け、データベースはアプリのグループからだけ受け付けることを示した図](scene:vpc-security-group)
 
@@ -121,12 +121,12 @@ AWSでは、互いに切り離された設備の単位をアベイラビリテ�
 
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
-> | 1つのゾーンの障害で、全体が止まる | データベースかNATゲートウェイが、1つのゾーンにしかない | 通り道にある機器を書き出し、[ゾーンごとに置く](https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateway-basics.html)。NATゲートウェイは、複数のゾーンに自動で広がる[リージョン単位のもの](https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateways-regional.html)も選べる |
-> | ロードバランサーを作るときに、2つ目のサブネットを求められる | Application Load Balancerには、[2つ以上のゾーンのサブネット](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/application-load-balancers.html#subnets-load-balancer)が要る | サブネットは、初めから役割ごとに2つのゾーンに作る |
+> | 1つのゾーンの障害で、全体が止まる | データベースかNATゲートウェイが、1つのゾーンにしかない | 通り道にある機器を書き出し、[ゾーンごとに置く](https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateway-basics.html)。NATゲートウェイは、複数のゾーンに自動で広がる[リージョン（ゾーンをまとめた地域）単位のもの](https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateways-regional.html)も選べる |
+> | ロードバランサーを作るときに、2つ目のサブネットを求められる | HTTP用のApplication Load Balancerには、[2つ以上のゾーンのサブネット](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/application-load-balancers.html#subnets-load-balancer)が要る | サブネットは、初めから役割ごとに2つのゾーンに作る |
 
 ## つながらないときに調べる
 
-最初に、エラーの文を見ます。`Connection refused` なら、返事が来ているので、宛先のプロセスとポートを調べます。タイムアウトなら、[経路と許可](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/TroubleshootingInstancesConnecting.html#TroubleshootingInstancesConnectionTimeout)を調べます。違いは、[TCP](topic:tcp)で説明しています。
+最初に、エラーの文を見ます。`Connection refused` なら、返事が来ているので、宛先のプログラムとポートを調べます。タイムアウトなら、[経路と許可](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/TroubleshootingInstancesConnecting.html#TroubleshootingInstancesConnectionTimeout)を調べます。違いは、[TCP](topic:tcp)で説明しています。
 
 ![アプリからデータベースまでに、セキュリティグループ、ルートテーブル、ネットワークACLの設定を通り、返事も経路とACLを通ることを示した図](scene:vpc-checkpoints)
 

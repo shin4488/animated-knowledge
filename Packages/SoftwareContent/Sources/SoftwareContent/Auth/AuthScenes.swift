@@ -26,7 +26,7 @@ enum AuthScenes {
             .init(id: "result", text: "", x: 0, width: 0.56, y: 180),
         ],
         steps: [
-            .init(caption: "ログインしていないリクエストは、認証で止めます。だれか分からないので、401を返します。", events: [
+            .init(caption: "ログインを示すCookieがないリクエストは、認証で止めます。だれか分からないので、401を返します。", events: [
                 .text("requestNote", "Cookieなし"),
                 .link(from: "request", to: "authentication", .request),
                 .text("authenticationNote", "分からない"),
@@ -102,7 +102,7 @@ enum AuthScenes {
                 .text("result", "候補を1秒に約130万個試せる"),
                 .mark(["valueA", "valueB", "result"], .failure),
             ], startsNewPage: true),
-            .init(caption: "Argon2idは、時間とメモリを多く使うハッシュです。利用者ごとに違うソルトを加えるため、同じパスワードでも値が変わります。", events: [
+            .init(caption: "Argon2idは、時間とメモリを多く使うハッシュです。利用者ごとの乱数（ソルト）を加えるため、同じパスワードでも値が変わります。", events: [
                 .text("title", "Argon2idとソルトで保存する"),
                 .text("valueA", "b371588d…"),
                 .text("valueB", "2db72564…"),
@@ -138,20 +138,20 @@ enum AuthScenes {
             .init(id: "token", text: "", x: 0, width: 1, y: 212, style: .label),
         ],
         steps: [
-            .init(caption: "セッションでは、IDだけを送ります。サーバーは、共有ストアをIDで検索して、利用者を特定します。", events: [
+            .init(caption: "セッションでは、IDだけを送ります。サーバーは、共通の保存先（共有ストア）をIDで検索して、利用者を特定します。", events: [
                 .text("sent", "k3v9を送る"),
                 .link(from: "browser", to: "server", .request),
                 .link(from: "server", to: "store", .request),
                 .text("stored", "k3v9 = 利用者42"),
                 .mark(["store", "stored"], .response),
             ]),
-            .init(caption: "トークンでは、利用者の番号と、発行元の署名を一緒に送ります。サーバーは署名を確かめ、中の番号を使います。検索は要りません。", events: [
+            .init(caption: "トークンでは、利用者の番号と、発行元が作った証明（署名）を送ります。サーバーは署名を確かめ、中の番号を使います。検索は要りません。", events: [
                 .text("token", "「利用者42」と署名を送る"),
                 .link(from: "client", to: "orders", .request),
                 .text("ordersCheck", "署名を検証"),
                 .mark(["orders", "ordersCheck"], .response),
             ]),
-            .init(caption: "APIが分かれていても、同じ公開鍵を持っていれば、それぞれが確かめられます。", events: [
+            .init(caption: "APIが分かれていても、署名を確かめる公開鍵を持っていれば、それぞれが確かめられます。", events: [
                 .link(from: "client", to: "stock", .request),
                 .text("stockCheck", "署名を検証"),
                 .mark(["stock", "stockCheck"], .response),
@@ -256,7 +256,7 @@ enum AuthScenes {
                 .message(from: 0, to: 2, "GET /authorize", detail: "state=x7f", tone: .request),
                 .note(at: 2, "本人を確認"),
             ]),
-            .init(caption: "確認が終わると、認可サーバーは認可コードを付けて、登録済みのURLへ戻します。アプリは、stateが最初に作った値と同じであることを確かめます。", events: [
+            .init(caption: "確認後、認可サーバーは交換用の認可コードを付けて、登録済みのURLへ戻します。アプリは、stateが最初の値と同じかを確かめます。", events: [
                 .message(from: 2, to: 0, "302", detail: "code=Splx&state=x7f", tone: .response),
                 .message(from: 0, to: 1, "/callback", detail: "code, state", tone: .request),
                 .note(at: 1, "stateが一致", tone: .response),

@@ -227,7 +227,7 @@ enum DatabaseIndexScenes {
             .init(caption: "8行を返すために、999,992行を読んで捨てました。インデックスで減らせる無駄は、この行に表れます。", message: 0, parts: [3]),
             .init(caption: "読んだページは10,308個です。1ページは8KBなので、約80MBを読んだことになります。", message: 0, parts: [4]),
             .init(caption: "インデックスを作ると、該当する行の場所を先に調べ、その行だけを読む形に変わりました。", message: 1, parts: [0]),
-            .init(caption: "読んだページは11個に減り、時間は28ミリ秒から0.04ミリ秒になりました。", message: 1, parts: [1, 2]),
+            .init(caption: "読んだページ（hit+read）は11個に減り、時間は28ミリ秒から0.04ミリ秒になりました。", message: 1, parts: [1, 2]),
         ]
     )
 }

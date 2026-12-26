@@ -346,7 +346,7 @@ enum ReactRenderingScenes {
                     .text("list", "memo(List)：呼ぶ"),
                     .mark(["list"] + rows, .request),
                 ], startsNewPage: true),
-                .init(caption: "関数をuseCallbackで包むと、前回と同じ関数が渡り、省けます。React Compilerを使えば、この書き換えは、ふつうは要りません。", events: [
+                .init(caption: "関数をuseCallbackで包むと、前回と同じ関数が渡り、省けます。これを自動で行うReact Compilerもあります。", events: [
                     .text("list", "memo(List)"), .text("prev-fn", "onSelect：関数1"), .text("next-fn", "onSelect：関数1"),
                     .link(from: "prev-items", to: "next-items", .response),
                     .link(from: "prev-fn", to: "next-fn", .response),

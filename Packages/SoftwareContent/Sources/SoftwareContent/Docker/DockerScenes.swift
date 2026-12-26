@@ -117,7 +117,7 @@ enum DockerScenes {
                 .init(id: "c2", text: "", x: 0.515, width: 0.455, y: 114),
             ],
             steps: [
-                .init(caption: "コンテナで動くのは、ホストのふつうのプロセスです。仮想マシンと違い、OSの中核であるカーネルを、ホストと共有します。", events: [
+                .init(caption: "コンテナで動くのは、ホスト（動かす側のマシン）のプロセスです。OSごと動かす仮想マシンと違い、カーネル（OSの中核）を共有します。", events: [
                     .mark(["p1", "p2"], .response),
                     .link(from: "c1", to: "k1", .request),
                     .link(from: "c2", to: "k2", .request),
@@ -159,7 +159,7 @@ enum DockerScenes {
                 .init(id: "status\($0)", text: "", x: 0.68, width: 0.32, y: row($0), style: .label)
             },
             steps: [
-                .init(caption: "Dockerfileの命令は上から順に実行され、結果が層として残ります。この例は、全体をコピーしてから、パッケージを入れます。", events:
+                .init(caption: "命令は上から順に実行され、結果が層として残ります。この例は、全体をコピーしてから、npm ciでパッケージを入れます。", events:
                     run(0, "実行", .request) + run(1, "実行", .request) + run(2, "実行", .request),
                     secondsPerEvent: 0.45),
                 .init(caption: "コードを1行直して、もう一度ビルドします。COPYの対象が変わったので、その下もすべてやり直しになり、パッケージを入れ直します。", events:
@@ -209,7 +209,7 @@ enum DockerScenes {
                     .text("result", "-p 8080:3000 で接続できる"),
                     .mark(["result"], .response),
                 ], startsNewPage: true, secondsPerEvent: 0.5),
-                .init(caption: "転送された通信は、コンテナのIPアドレスに届きます。アプリが127.0.0.1だけで待っていると、受け取れません。", events: [
+                .init(caption: "転送された通信は、コンテナのIPアドレスに届きます。アプリが127.0.0.1（自分自身）だけで待っていると、受け取れません。", events: [
                     .text("hostPort", "localhost:8080"), .text("containerPort", "172.17.0.2:3000"), .text("app", "127.0.0.1:3000"),
                     .link(from: "browser", to: "hostPort", .request),
                     .link(from: "hostPort", to: "containerPort", .request),
@@ -319,12 +319,12 @@ enum DockerScenes {
     private static let stop = SequenceDiagram(
         participants: ["docker stop", "PID 1のプロセス"],
         steps: [
-            .init(caption: "CMD node server.js と書くと、シェルがPID 1になり、アプリはその下で動きます。シェルは、届いたSIGTERMをアプリに伝えません。", events: [
+            .init(caption: "CMD node server.js と書くと、シェル（コマンドを受け付けるプログラム）がPID 1になり、SIGTERMをアプリに伝えません。", events: [
                 .note(at: 1, "シェル（下でアプリが動く）"),
                 .message(from: 0, to: 1, "SIGTERM", tone: .request),
                 .note(at: 1, "アプリに伝えない", tone: .failure),
             ]),
-            .init(caption: "アプリは知らないまま動き続け、10秒後にSIGKILLで強制終了されます。その時に処理していたリクエストは、途中で切れます。", events: [
+            .init(caption: "アプリは動き続け、10秒後にSIGKILLで強制終了されます。処理中のリクエストは切れ、終わり方を示す終了コードは137です。", events: [
                 .marker("10秒"),
                 .message(from: 0, to: 1, "SIGKILL", tone: .failure),
                 .note(at: 1, "強制終了（終了コード 137）", tone: .failure),
@@ -364,7 +364,7 @@ enum DockerScenes {
             steps: [
                 .init(caption: "docker run -m 200m で、メモリの上限を200MBにしました。動かすのは、1秒に20MBずつ使用量が増えるプログラムです。", events: show(0) + show(1), secondsPerEvent: 0.4),
                 .init(caption: "使用量は増え続け、9秒で193MBになりました。アプリのログには、まだ何の異常も出ていません。", events: show(2) + show(3), secondsPerEvent: 0.4),
-                .init(caption: "上限を超えようとすると、カーネルがSIGKILLで強制終了します。アプリは、エラーを記録することも、後始末をすることもできません。", events: [
+                .init(caption: "上限を超えようとすると、カーネルが強制終了します（OOMKilled：メモリ不足）。アプリは、エラーの記録も後始末もできません。", events: [
                     .text("name4", "10秒"),
                     .text("bar4", "SIGKILL"),
                     .mark(["name4", "bar4", "limit"], .failure),

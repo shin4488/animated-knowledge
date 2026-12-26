@@ -24,7 +24,7 @@ enum TLSScenes {
                 .note(at: 1, "内容を書き換える", tone: .failure),
                 .message(from: 1, to: 0, "200 OK", detail: "改ざん後", tone: .failure),
             ]),
-            .init(caption: "TLSを使うHTTPSでは、途中の機器には暗号化されたデータしか見えません。復号する鍵は、ブラウザとサーバーだけが持ちます。", events: [
+            .init(caption: "HTTPSでは、途中の機器には暗号化されたデータしか見えません。元に戻す（復号する）鍵は、ブラウザとサーバーだけが持ちます。", events: [
                 .message(from: 0, to: 1, "8f 2a c1 …", tone: .request),
                 .note(at: 1, "内容は読めない", tone: .response),
                 .message(from: 1, to: 2, "8f 2a c1 …", tone: .request),
@@ -137,7 +137,7 @@ enum TLSScenes {
                 .message(from: 2, to: 1, "200 OK", tone: .response),
                 .message(from: 1, to: 0, "200 OK", detail: "HTTPS", tone: .response),
             ]),
-            .init(caption: "アプリがこのヘッダーを見ないと、HTTPで届いたと判断し、HTTPSのURLへのリダイレクトを返します。", events: [
+            .init(caption: "アプリがこのヘッダーを見ないと、HTTPで届いたと判断し、HTTPSのURLへ移動させるリダイレクトを返します。", events: [
                 .message(from: 0, to: 1, "GET /", detail: "HTTPS", tone: .request),
                 .message(from: 1, to: 2, "GET /", detail: "HTTP", tone: .request),
                 .note(at: 2, "HTTPと判断", tone: .failure),

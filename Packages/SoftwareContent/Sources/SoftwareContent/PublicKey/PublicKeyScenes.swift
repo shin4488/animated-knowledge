@@ -31,7 +31,7 @@ enum PublicKeyScenes {
                 .message(from: 0, to: 2, "公開鍵", tone: .request),
                 .note(at: 1, "公開鍵をコピー", tone: .waiting),
             ], startsNewPage: true),
-            .init(caption: "相手は、公開鍵で暗号化して返します。戻せるのは秘密鍵だけなので、途中で見た第三者には読めません。", events: [
+            .init(caption: "相手は、公開鍵で暗号化して返します。元に戻す（復号する）には秘密鍵が要るので、途中で見た第三者には読めません。", events: [
                 .note(at: 2, "公開鍵で暗号化"),
                 .message(from: 2, to: 0, "暗号文", tone: .response),
                 .note(at: 1, "読めない", tone: .waiting),
@@ -61,7 +61,7 @@ enum PublicKeyScenes {
                 .text("result", "持ち主だけが読める"),
                 .mark(["result"], .response),
             ], secondsPerEvent: 0.6),
-            .init(caption: "署名には、作る人の秘密鍵を使います。だれでも検証でき、持ち主が作ったものだと分かります。", events: [
+            .init(caption: "署名には、作る人の秘密鍵を使います。だれでも公開鍵で検証でき、持ち主が作ったものだと分かります。", events: [
                 .text("title", "電子署名：作った人を確かめる"),
                 .mark(["private"], .note),
                 .text("privateWork", "署名する"),
@@ -96,7 +96,7 @@ enum PublicKeyScenes {
             .init(id: "sealedKey", text: "", x: 0.64, width: 0.36, y: 100),
         ],
         steps: [
-            .init(caption: "RSAで一度に暗号化できるのは、鍵の長さより小さいデータだけです。5MBのファイルは、直接には暗号化できません。", events: [
+            .init(caption: "RSAという公開鍵暗号で一度に暗号化できるのは、鍵の長さより小さいデータだけです。5MBのファイルは、直接には暗号化できません。", events: [
                 .text("fileKey", "公開鍵"),
                 .link(from: "file", to: "sealedFile", .failure, isBlocked: true),
                 .text("sealedFile", "190バイトまで"),
@@ -275,7 +275,7 @@ enum PublicKeyScenes {
         ],
         captions: [
             "RSAの鍵と署名は、同じ大きさです。強さを上げるために鍵を長くすると、署名も長くなり、計算も遅くなります。",
-            "楕円曲線を使うECDSA（P-256）とEd25519は、RSA-3072と同じ程度の強さを、64バイト以下で実現します。",
+            "ECDSA（P-256）とEd25519は、楕円曲線という計算を使います。64バイト以下で、RSA-3072と同じ程度の強さです。",
             "量子コンピューターに備えたML-DSAは、大きくなります。鍵や署名を保存する列や、ヘッダーの上限を確かめておきます。",
         ]
     )
@@ -283,12 +283,12 @@ enum PublicKeyScenes {
     private static let ssh = SequenceDiagram(
         participants: ["手元のPC", "サーバー"],
         steps: [
-            .init(caption: "先に、手元のPCがサーバーを確かめます。サーバーの署名を、known_hostsに記録した公開鍵で検証します。", events: [
+            .init(caption: "先に、手元のPCがサーバーを確かめます。サーバーの署名を、known_hostsというファイルに記録した公開鍵で検証します。", events: [
                 .message(from: 0, to: 1, "接続する", tone: .request),
                 .message(from: 1, to: 0, "サーバーの公開鍵", detail: "＋サーバーの署名", tone: .response),
                 .note(at: 0, "known_hostsと一致", tone: .response),
             ]),
-            .init(caption: "次に、サーバーが利用者を確かめます。手元の秘密鍵で作った署名を、authorized_keysの公開鍵で検証します。", events: [
+            .init(caption: "次に、サーバーが利用者を確かめます。手元の秘密鍵で作った署名を、authorized_keysに登録した公開鍵で検証します。", events: [
                 .note(at: 0, "この接続だけの値に署名"),
                 .message(from: 0, to: 1, "利用者の公開鍵", detail: "＋利用者の署名", tone: .request),
                 .note(at: 1, "authorized_keysと一致", tone: .response),

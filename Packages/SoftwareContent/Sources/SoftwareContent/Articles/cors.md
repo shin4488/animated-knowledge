@@ -1,10 +1,10 @@
 # CORS
 
-ブラウザは、別のオリジンの応答をJavaScriptに読ませません。CORSは、サーバーがその読み取りを許可する仕組みです。何が止まるのか、許可の伝え方、安全な設定、エラーの文から原因を探す方法までを扱います。
+ブラウザは、別のオリジン（URLのパスより前の部分）の応答をJavaScriptに読ませません。CORSは、サーバーがその読み取りを許可する仕組みです。何が止まるのか、許可の伝え方、安全な設定、エラーの文から原因を探す方法までを扱います。
 
 ## なぜブラウザが止めるのか
 
-ページのスクリプトは、利用者の端末で動きます。利用者のCookieを使った通信も、社内のネットワークへの接続もできます。
+ページのスクリプトは、利用者の端末で動きます。利用者のログインを示すCookieを使った通信も、社内のネットワークへの接続もできます。
 
 ![悪意のあるページのスクリプトがショップの注文を取得し、読めれば攻撃者に送られること、ブラウザが応答を渡さなければ防げることを順に示した図](scene:cors-why)
 
@@ -14,7 +14,7 @@
 
 ## 何が止まり、何が止まらないか
 
-オリジンは、スキーム、ホスト、ポートの組です。
+オリジンは、スキーム（`https` など）、ホスト（サーバー名）、ポートの組です。
 
 ![app.example.comのページと比べて、パスだけの違いは同じオリジン、スキーム、ホスト、ポートの違いは別のオリジンになることを示した図](scene:cors-origin)
 
@@ -25,7 +25,7 @@
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
 > | 画面ではエラーなのに、注文が登録されている | リクエストは届き、処理も終わっていた | エラーを見てすぐに再送せず、サーバーのログで確かめる |
-> | 表示できる画像を、canvasで加工すると `SecurityError` になる | 画素を読むにも、許可が要る | 画像のサーバーが許可のヘッダーを返し、`<img>` に `crossorigin` を付ける |
+> | 表示できる画像を、canvas（描画用の要素）で加工すると `SecurityError` になる | 画素を読むにも、許可が要る | 画像のサーバーが許可のヘッダーを返し、`<img>` に、許可を求める `crossorigin` を付ける |
 
 ## 許可の伝え方
 
@@ -39,7 +39,7 @@
 | `*` | だれに読まれてもよい、公開のデータやフォント |
 | 特定のオリジン | 利用者ごとに違うもの |
 
-書けるオリジンは[1つだけ](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Access-Control-Allow-Origin)です。複数を許可するときは、一覧と比べ、一致したものを返します。
+書けるオリジンは[1つだけ](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Access-Control-Allow-Origin)です。複数を許可するときは、一覧と比べ、一致したものを返します。`Vary: Origin` は、応答をオリジンごとに分けて保存させる指定です。
 
 ```js
 const allowed = new Set([
@@ -57,11 +57,11 @@ function cors(req, res) {
 
 ## 先に確認するリクエスト
 
-内容によっては、ブラウザが先に `OPTIONS` を送り、許可を確かめてから、本体のリクエストを送ります。この確認を、プリフライトと呼びます。
+内容によっては、ブラウザが先に `OPTIONS` というリクエストで許可を確かめてから、本体を送ります。この確認を、プリフライトと呼びます。
 
 ![GETとフォーム形式のPOSTはそのまま送り、JSONのPOST、Authorizationの付いたGET、PUTとDELETEは先にOPTIONSを送ることを表で示した図](scene:cors-preflight)
 
-フォーム形式とは、`Content-Type` が `application/x-www-form-urlencoded`、`multipart/form-data`、`text/plain` の[どれか](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS#simple_requests)であることです。サーバーは、`OPTIONS` に、許可するメソッドとヘッダーの名前を返します。
+フォーム形式は、`Content-Type` が `application/x-www-form-urlencoded`、`multipart/form-data`、`text/plain` の[どれか](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS#simple_requests)です。サーバーは、`OPTIONS` に、許可するメソッドとヘッダーの名前を返します。
 
 ```text
 HTTP/1.1 204 No Content
@@ -87,12 +87,12 @@ Access-Control-Max-Age: 600
 
 ![何も指定しないとCookieが付かず401になり、includeを指定しても許可が*では読めず、オリジンとAllow-Credentialsがそろうと読めることを示した図](scene:cors-credentials)
 
-図の `Allow-` は、`Access-Control-Allow-` を略したものです。ヘッダーがそろっていても、Cookie自体が送られないことがあります。
+図の `Allow-` は、`Access-Control-Allow-` の略です。ヘッダーがそろっていても、Cookie自体が送られないことがあります。
 
 | ページとAPI | Cookieに要る属性 |
 | --- | --- |
-| `app.example.com` と `api.example.com` | `SameSite=Lax` でも付く |
-| `app.example.com` と `api.example.net` | `SameSite=None; Secure`。[別のサイトのCookieを拒否するブラウザ](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS#third-party_cookies)では付かない |
+| `app.example.com` と `api.example.com` | `SameSite=Lax`（別サイトからは原則付けない）でも付く |
+| `app.example.com` と `api.example.net` | `SameSite=None; Secure`（HTTPS限定）。[別のサイトのCookieを拒否するブラウザ](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS#third-party_cookies)では付かない |
 
 ## 広く許可しすぎない
 
@@ -102,20 +102,20 @@ Access-Control-Max-Age: 600
 
 > | 避ける | すること |
 > | --- | --- |
-> | ファイルを直接開いて試すために、`null` を許可する（悪意のあるページも、[オリジンを `null` にできる](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Access-Control-Allow-Origin#null)） | `null` は許可せず、開発用のサーバーから開く |
-> | すべてのサブドメインを許可する（1つに[XSS](topic:xss)があると、APIも読まれる） | 使うオリジンだけを、一覧に書く |
+> | 直接開いたファイルのオリジン（`null`）を、試すために許可する（悪意のあるページも、[オリジンを `null` にできる](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Access-Control-Allow-Origin#null)） | `null` は許可せず、開発用のサーバーから開く |
+> | すべてのサブドメインを許可する（1つに[XSS](topic:xss)でスクリプトを入れられると、APIも読まれる） | 使うオリジンだけを、一覧に書く |
 > | 開発用の `localhost` を、本番でも許可する | 環境ごとに、一覧を分ける |
 
 ## 応答がキャッシュされるとき
 
-オリジンごとに許可の値を変えると、保存した応答が、別のページに返ることがあります。
+オリジンごとに許可の値を変えると、CDN（応答を保存する中継サーバー）などが、別のページ用の応答を返すことがあります。
 
 ![CDNが「appを許可」の応答を保存してwwwのページに返すとエラーになり、Vary: Originを付けると分けて保存することを示した図](scene:cors-vary)
 
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
 > | `<img>` で表示した画像を、後から `fetch` すると失敗する | ブラウザが、許可のない応答を保存していた | 許可しないときも、[`Vary: Origin`](https://fetch.spec.whatwg.org/#cors-protocol-and-http-caches) を付ける |
-> | [CDN](topic:cdn)を通すと、許可のヘッダーが消える | `Origin` が、元のサーバーに届いていない | CDNの設定で転送する（例：[CloudFront](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/header-caching.html#header-caching-web-cors)） |
+> | [CDN](topic:cdn)を通すと、許可のヘッダーが消える | `Origin` が、元のサーバーに届いていない | CDNの設定で転送する（例：AWSの[CloudFront](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/header-caching.html#header-caching-web-cors)） |
 
 ## APIを守る仕組みではない
 
@@ -126,7 +126,7 @@ CORSは、ブラウザの制限をゆるめる仕組みです。許可しなく�
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
 > | 許可したページ以外からも、APIを呼ばれる | `Origin` は、ブラウザの外では自由に書ける | [認証と認可](topic:auth)で、利用者を確かめる |
-> | 別のサイトから、更新の操作を送られる | フォーム形式のPOSTは、確認なしで届く | [CSRF](topic:csrf)の対策をする |
+> | 別のサイトから、更新の操作を送られる | フォーム形式のPOSTは、確認なしで届く | この攻撃（[CSRF](topic:csrf)）の対策をする |
 
 ## 同じオリジンに置く
 
@@ -134,7 +134,7 @@ CORSは、ブラウザの制限をゆるめる仕組みです。許可しなく�
 
 ![別のポートのAPIは読めず、開発用のサーバーや本番のプロキシに中継させると、同じオリジンだけで完結することを示した図](scene:cors-same-origin)
 
-開発用のサーバーには、中継の設定があります。Viteでは、[`server.proxy`](https://vite.dev/config/server-options#server-proxy) です。本番のnginxでは、次のように書きます。
+開発用のサーバーの中継は、開発ツールのViteなら [`server.proxy`](https://vite.dev/config/server-options#server-proxy) で設定します。本番のWebサーバーがnginxなら、次のように書きます。
 
 ```nginx
 location /api/ {

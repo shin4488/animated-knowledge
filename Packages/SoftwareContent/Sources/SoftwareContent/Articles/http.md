@@ -1,14 +1,14 @@
 # HTTP
 
-ブラウザやアプリがサーバーとデータをやり取りするためのプロトコルです。リクエストを送る前の準備から、メソッド、ステータスコード、Cookie、CORS、キャッシュ、バージョンごとの違い、障害の調べ方までを扱います。
+ブラウザやアプリがサーバーとデータをやり取りする手順を決めたプロトコルです。通信の準備から、メソッド、ステータスコード、Cookie、別のホストやポートのAPIを使うための許可（CORS）、キャッシュ、バージョンごとの違い、障害の調べ方までを扱います。
 
 ## 通信が始まるまで
 
-HTTPは、クライアントがリクエストを送り、サーバーがレスポンスを返すプロトコルです。クライアントはブラウザやスマートフォンのアプリなど、リクエストを送る側を指します。`https://` で始まるURLを開くと、リクエストを送る前に、[DNS](topic:dns)の名前解決、[TCP](topic:tcp)接続、[TLS](topic:tls)ハンドシェイクの3つの準備が行われます。
+HTTPでは、クライアント（ブラウザやアプリなど、送る側）がリクエストを送り、サーバーがレスポンスを返します。`https://` で始まるURLを開くと、リクエストを送る前に、ホスト名からIPアドレスを調べる[DNS](topic:dns)の名前解決、データを順番どおりに届ける[TCP](topic:tcp)の接続、暗号化の準備をする[TLS](topic:tls)のハンドシェイクの3つが行われます。
+
+図の `ClientHello` などは、TLSのメッセージ名です。`time_connect` などは、リクエストを送るコマンドのcurlで計測できる項目で、開始からの累計です。数値は例です。
 
 ![ブラウザがDNSリゾルバーからIPアドレスを受け取り、WebサーバーとTCP接続、TLSハンドシェイクを行い、最後にHTTPリクエストを送ってレスポンスを受け取る図](scene:connection)
-
-図の `time_connect` などの名前は、curlで計測できる項目です。値はすべて開始からの累計で、図の数値は例です。
 
 TCPとTLSの準備にかかる時間は、サーバーまでの往復時間に比例します。サーバーの処理が速くても、離れた地域のサーバーに毎回新しく接続すると応答は遅くなります。
 
@@ -38,7 +38,7 @@ HTTP/1.1以降は、[接続を閉じずに次のリクエストでも使う](htt
 >
 > | 避ける | すること |
 > | --- | --- |
-> | 外部のAPIを呼ぶたびに、HTTPクライアントを作る | 1つを使い回し、接続を再利用する。Pythonのrequestsなら [`Session`](https://requests.readthedocs.io/en/latest/user/advanced/#session-objects) を使う |
+> | 外部のAPIを呼ぶたびに、HTTPクライアントを作る | 1つを使い回し、接続を再利用する。PythonのHTTPライブラリrequestsなら [`Session`](https://requests.readthedocs.io/en/latest/user/advanced/#session-objects) を使う |
 
 ## メッセージの構造
 
@@ -59,8 +59,8 @@ HTTP/1.1以降は、[接続を閉じずに次のリクエストでも使う](htt
 >
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
-> | URLに入れたトークンが漏れる | [URLはサーバーやプロキシのログに残る](https://www.rfc-editor.org/rfc/rfc9110.html#section-17.9) | パスワードやトークンは、ヘッダーかボディに入れる |
-> | JSONを送ったのに、400や415が返る | `Content-Type` が違う | `curl -v` で、`>` で始まる行に `application/json` があるかを見る |
+> | URLに入れた認証用のトークンが漏れる | [URLはサーバーや中継サーバーのログに残る](https://www.rfc-editor.org/rfc/rfc9110.html#section-17.9) | パスワードやトークンは、ヘッダーかボディに入れる |
+> | JSONを送ったのに、400や415のエラーが返る | `Content-Type` が違う | 通信の内容を表示する `curl -v` で、`>` で始まる行に `application/json` があるかを見る |
 
 ## メソッドと再送
 
@@ -80,14 +80,14 @@ HTTP/1.1以降は、[接続を閉じずに次のリクエストでも使う](htt
 
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
-> | 注文や決済が、二重に登録される | 応答が届かず、POSTを再送した | キーを受け取り、キーの列に一意制約を付ける。[Stripe](https://docs.stripe.com/api/idempotent_requests)も同じ方法 |
-> | 操作していないのに、データが消える | [クローラーや先読みがGETを送った](https://www.rfc-editor.org/rfc/rfc9110.html#section-9.2.1) | GETで更新や削除をしない |
+> | 注文や決済が、二重に登録される | 応答が届かず、POSTを再送した | キーを受け取り、キーの列に一意制約（重複を禁じる設定）を付ける。決済サービスの[Stripe](https://docs.stripe.com/api/idempotent_requests)も同じ方法 |
+> | 操作していないのに、データが消える | [検索エンジンの巡回や、ブラウザの先読みがGETを送った](https://www.rfc-editor.org/rfc/rfc9110.html#section-9.2.1) | GETで更新や削除をしない |
 > | 応答のないAPIを、待ち続ける | タイムアウトがない。Pythonのrequestsは[指定しないと待ち続ける](https://requests.readthedocs.io/en/latest/user/quickstart/#timeouts) | タイムアウトを必ず設定する |
-> | 一斉の再試行で、相手がさらに遅くなる | 同じ間隔で、何度も再送した | 回数に上限を付け、1秒、2秒、4秒と延ばし、ランダムな時間を足す。[`Retry-After`](https://developer.mozilla.org/ja/docs/Web/HTTP/Reference/Headers/Retry-After) があれば、その時間だけ待つ |
+> | 一斉の再試行で、相手がさらに遅くなる | 同じ間隔で、何度も再送した | 回数に上限を付け、1秒、2秒、4秒と延ばし、ランダムな時間を足す。[`Retry-After`](https://developer.mozilla.org/ja/docs/Web/HTTP/Reference/Headers/Retry-After) で時間が示されれば、それだけ待つ |
 
 ## ステータスコード
 
-ステータスコードは処理の結果を表します。先頭の数字が2なら成功、3なら移動やキャッシュの利用、4ならリクエスト側の問題、5ならサーバー側の問題です。
+ステータスコードは、先頭の数字が2なら成功、3なら移動やキャッシュの利用、4ならリクエスト側の問題、5ならサーバー側の問題を表します。
 
 | コード | 意味 | 返る場面の例 |
 | --- | --- | --- |
@@ -101,7 +101,7 @@ HTTP/1.1以降は、[接続を閉じずに次のリクエストでも使う](htt
 | 404 | 対象がない | 削除済みの注文を開いた |
 | 429 | 回数の上限を超えた | 短い時間にAPIを呼びすぎた |
 
-本番環境では、アプリの手前に[リバースプロキシやロードバランサー](topic:proxy)を置き、リクエストを中継させることが多いです。この記事では、どちらもプロキシと呼びます。5xxは、アプリとプロキシのどちらが返したかで調べる場所が変わります。
+本番環境では、アプリの手前に、リクエストを中継し、複数のサーバーに振り分ける[リバースプロキシやロードバランサー](topic:proxy)を置くことが多いです。この記事では、どちらもプロキシと呼びます。5xxは、アプリとプロキシのどちらが返したかで調べる場所が変わります。
 
 ![ブラウザ、プロキシ、アプリの間で、200、404、500、502、504がそれぞれどこで決まるかを順に示した図](scene:status-codes)
 
@@ -117,12 +117,12 @@ HTTP/1.1以降は、[接続を閉じずに次のリクエストでも使う](htt
 > | 起きること | 原因 | 直し方 |
 > | --- | --- | --- |
 > | アプリのログに、同じ時刻のリクエストがない | アプリに届く前に失敗した | プロキシのログを見る |
-> | 504が返る | nginxは、アプリの応答を[60秒](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_read_timeout)（初期値）で待つのをやめる | 時間を延ばす前に、処理を短くするか、[非同期の処理](topic:message-queue)に分ける |
+> | 504が返る | プロキシに使うnginxは、アプリの応答を[60秒](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_read_timeout)（初期値）で待つのをやめる | 時間を延ばす前に、処理を短くするか、後で実行する[非同期の処理](topic:message-queue)に分ける |
 > | 転送先を直しても、古い転送先へ移動する | 301が、ブラウザに保存されている | 恒久的な移動だと確定するまで、302を使う |
 
 ## ステートレスとCookie
 
-HTTPは[ステートレス](https://www.rfc-editor.org/rfc/rfc9110.html#section-3.3)なプロトコルで、サーバーは各リクエストを単独で解釈します。前のリクエストでログインに成功していても、次のリクエストが同じ利用者からのものだとは分かりません。そのため、利用者を識別する情報をリクエストごとに送ります。Webサイトでは主に[Cookie](topic:cookie)を使い、APIでは `Authorization` ヘッダーにトークンを入れることが多いです。
+HTTPは[ステートレス](https://www.rfc-editor.org/rfc/rfc9110.html#section-3.3)なプロトコルで、サーバーは各リクエストを単独で解釈します。前のリクエストでログインに成功していても、次のリクエストが同じ利用者からのものだとは分かりません。そのため、利用者を識別する情報をリクエストごとに送ります。Webサイトでは主に、ブラウザが保存する[Cookie](topic:cookie)を使い、APIでは `Authorization` ヘッダーにトークンを入れることが多いです。
 
 ![ログイン後にSet-CookieでセッションIDを受け取り、次のリクエストでCookieとして送ると利用者を特定でき、Cookieがないと401になることを示した図](scene:cookie)
 
@@ -130,13 +130,13 @@ HTTPは[ステートレス](https://www.rfc-editor.org/rfc/rfc9110.html#section-
 
 ![セッションをサーバーAのメモリに置くとサーバーBで401になり、共有ストアに置くとどちらでも200になることを示した図](scene:session-store)
 
-> ログイン用のCookieには、次の属性を付けます。
+> ログイン用のCookieには、JavaScriptから読めなくする `HttpOnly`、HTTPSだけで送る `Secure`、別サイトからの送信を制限する `SameSite` を付けます。
 >
 > ```text
 > Set-Cookie: session_id=k3v9; Path=/; HttpOnly; Secure; SameSite=Lax
 > ```
 >
-> 属性の働き、Cookieが保存されない条件、ログインが切れるときの調べ方は、[Cookie](topic:cookie)の記事で扱っています。
+> 詳しい働き、保存されない条件、ログインが切れるときの調べ方は、[Cookie](topic:cookie)の記事で扱っています。
 >
 > | 起きること | 原因 | 直し方 |
 > | --- | --- | --- |
@@ -144,7 +144,7 @@ HTTPは[ステートレス](https://www.rfc-editor.org/rfc/rfc9110.html#section-
 
 ## 別オリジンへのリクエスト（CORS）
 
-[オリジン](https://developer.mozilla.org/ja/docs/Glossary/Origin)は、スキーム、ホスト、ポートの組です。`https://app.example.com` と `https://api.example.com` はホストが違うため、別のオリジンになります。ブラウザは、ページのJavaScriptが別オリジンのレスポンスを読むことを、サーバーの許可がない限り禁止します。サーバーがヘッダーで許可を伝える仕組みを[CORS](https://developer.mozilla.org/ja/docs/Web/HTTP/Guides/CORS)と呼びます。
+[オリジン](https://developer.mozilla.org/ja/docs/Glossary/Origin)は、スキーム（`https` の部分）、ホスト、ポートの組です。`https://app.example.com` と `https://api.example.com` はホストが違うため、別のオリジンになります。ブラウザは、ページのJavaScriptが別オリジンのレスポンスを読むことを、サーバーの許可がない限り禁止します。サーバーがヘッダーで許可を伝える仕組みを[CORS](https://developer.mozilla.org/ja/docs/Web/HTTP/Guides/CORS)と呼びます。
 
 ![JSONのPOSTではブラウザが先にOPTIONSで許可を確認し、許可がなければPOSTを送らず、GETではサーバーが処理してもJavaScriptがレスポンスを読めないことを示した図](scene:cors)
 
@@ -166,7 +166,7 @@ HTTPは[ステートレス](https://www.rfc-editor.org/rfc/rfc9110.html#section-
 
 ![CSSファイルを取得して保存し、30秒後は通信せずに使い、90秒後はETagで確認して304を受け取り、更新後は200で新しい内容を受け取る図](scene:cache)
 
-期限内のキャッシュは、サーバー側のファイルを更新しても使われ続けます。そこで、CSSやJavaScriptのファイル名には、内容から計算したハッシュを入れます。
+期限内のキャッシュは、サーバー側のファイルを更新しても使われ続けます。そこで、CSSやJavaScriptのファイル名には、内容から計算した短い文字列（ハッシュ）を入れます。
 
 ![app.jsの内容だけを変えると古いキャッシュが使われ、ファイル名にハッシュを入れてHTMLを毎回確認すると新しいファイルが取得されることを示した図](scene:cache-deploy)
 
@@ -180,7 +180,7 @@ HTTPは[ステートレス](https://www.rfc-editor.org/rfc/rfc9110.html#section-
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
 > | デプロイしたのに、画面が変わらない | 期限内の古いキャッシュを使っている | ファイル名にハッシュを入れ、HTMLは `no-cache` にする |
-> | 別の利用者の情報が表示される | 途中の[CDN](topic:cdn)が、利用者ごとのレスポンスを保存した | [`private`](https://www.rfc-editor.org/rfc/rfc9111.html#section-5.2.2.7) か `no-store` を付ける |
+> | 別の利用者の情報が表示される | 配信を代行する[CDN](topic:cdn)が、利用者ごとのレスポンスを保存した | [`private`](https://www.rfc-editor.org/rfc/rfc9111.html#section-5.2.2.7) か `no-store` を付ける |
 >
 > 次のコマンドで `Age` が表示されれば、CDNなど途中のキャッシュから返されています。
 >
@@ -194,13 +194,13 @@ HTTPは[ステートレス](https://www.rfc-editor.org/rfc/rfc9110.html#section-
 
 ![CSS、JS、画像の3つを1つの接続で取得するとき、HTTP/1.1は順番に受信し、HTTP/2はフレームが混ざって届き早く終わることを比べた図](scene:multiplexing)
 
-実際のブラウザは、HTTP/1.1では同じサーバーに複数の接続を開いて並行に取得します。それでも接続の数には上限があり、接続ごとにTCPとTLSの準備が必要になります。
+実際のブラウザは、HTTP/1.1では同じサーバーに複数の接続を開いて並行に取得します。それでも接続の数には上限があり、接続ごとに準備が必要です。
 
-HTTP/2にも、TCPに由来する制約が残ります。TCPは届いたデータの順序を接続全体で守るため、パケットが1つ失われると、[同じ接続の後続のデータも待たされます](https://www.rfc-editor.org/rfc/rfc9114.html#section-1.1)。この現象をヘッドオブラインブロッキングと呼びます。
+HTTP/2にも、TCPに由来する制約が残ります。TCPは届いたデータの順序を接続全体で守るため、分割したデータ（パケット）が1つ失われると、[同じ接続の後続のデータも待たされます](https://www.rfc-editor.org/rfc/rfc9114.html#section-1.1)。この現象をヘッドオブラインブロッキングと呼びます。
 
 ![JSのパケットが1つ失われたとき、HTTP/2ではCSSと画像も再送を待ち、HTTP/3ではJSだけが待つことを比べた図](scene:packet-loss)
 
-HTTP/3は、TCPの代わりにUDPの上で動く[QUIC](topic:quic)を使います。QUICは[接続の準備とTLSの鍵の交換を同時に行う](https://www.rfc-editor.org/rfc/rfc9000.html#section-7)ため、最初のリクエストまでの往復も減ります。
+HTTP/3は、TCPの代わりに[QUIC](topic:quic)を使います。QUICは、再送をしないUDPの上で再送や順序を管理し、[接続の準備とTLSの鍵の交換を同時に行う](https://www.rfc-editor.org/rfc/rfc9000.html#section-7)ため、最初のリクエストまでの往復も減ります。
 
 > どのバージョンで応答したかを、次のコマンドで確かめます。`2` ならHTTP/2です。
 >
@@ -211,7 +211,7 @@ HTTP/3は、TCPの代わりにUDPの上で動く[QUIC](topic:quic)を使いま�
 > | 場面 | すること |
 > | --- | --- |
 > | HTTP/2やHTTP/3を有効にしたい | アプリのコードより先に、プロキシやCDNの設定を見る |
-> | HTTP/3で接続されない | ファイアウォールで、UDPの443番ポートを許可する |
+> | HTTP/3で接続されない | 通信を制限するファイアウォールで、UDPの443番ポートを許可する |
 
 ## 障害を調べる順序
 
@@ -221,7 +221,7 @@ HTTP/3は、TCPの代わりにUDPの上で動く[QUIC](topic:quic)を使いま�
 
 | 症状 | 次に確認すること |
 | --- | --- |
-| `Could not resolve host` | ホスト名の誤り、DNSのレコード（`dig example.com +short`） |
+| `Could not resolve host` | ホスト名の誤り、DNSの登録内容（`dig example.com +short` で調べる） |
 | `Connection refused` | サーバーのプロセス、待ち受けているポート |
 | 接続のタイムアウト | ファイアウォール、接続先のIPアドレス |
 | `certificate has expired` | 証明書の期限、自動更新の処理 |

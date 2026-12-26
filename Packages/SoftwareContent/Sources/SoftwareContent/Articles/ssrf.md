@@ -11,7 +11,7 @@ URLを受け取る機能を使って、攻撃者が選んだ接続先へ、サ�
 | 機能 | 利用者が変えられるもの |
 | --- | --- |
 | 画像の取り込み、リンクのプレビュー | 取りに行くURL |
-| Webhookの登録 | 通知の送り先 |
+| Webhook（指定のURLへ送る通知）の登録 | 通知の送り先 |
 | HTMLからのPDF作成 | HTMLに書かれた、画像やCSSのURL |
 | 別のAPIの呼び出し | URLに連結した、IDやパス |
 
@@ -24,7 +24,7 @@ URLを受け取る機能を使って、攻撃者が選んだ接続先へ、サ�
 
 ![アプリと同じサーバーの管理用のポート、内部のサーバー、クラウドのメタデータの3つに、アプリから接続できることを順に示した図](scene:ssrf-targets)
 
-メタデータは、動いているサーバー自身の設定を返す仕組みです。EC2の[認証情報](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/instance-metadata-security-credentials.html)も、ここから取得します。
+EC2のアプリも、[認証情報](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/instance-metadata-security-credentials.html)をメタデータから取得します。
 
 応答が利用者に見えない機能でも、[内部のサーバーの有無を調べる](https://docs.gitlab.com/development/secure_coding_guidelines/#server-side-request-forgery-ssrf)ことには使えます。
 
@@ -43,7 +43,7 @@ URLを受け取る機能を使って、攻撃者が選んだ接続先へ、サ�
 
 ![URLが許可した文字で始まっていても、@の前はユーザー名で、ホスト名は/の手前まで続くため、別のサイトに接続することを部分ごとに示した図](scene:ssrf-host)
 
-[OWASP](https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html)も、一部分ではなく、全体の一致で比べることを勧めています。
+Webの安全対策を扱う団体[OWASP](https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html)も、一部分ではなく、全体の一致で比べることを勧めています。次の `urlsplit` は、URLを部分に分ける関数です。
 
 ```python
 ALLOWED = {"img.example.com"}
@@ -64,11 +64,11 @@ ok = u.scheme == "https" and u.hostname in ALLOWED
 
 URLの仕様も、IPアドレスで制限するなら、文字列ではなく[数値に変えて比べる](https://www.rfc-editor.org/rfc/rfc3986.html#section-7.4)よう求めています。
 
-断る範囲は、自分のサーバー、社内、メタデータのほかにも[多くあります](https://www.iana.org/assignments/iana-ipv4-special-registry/iana-ipv4-special-registry.xhtml)。自分で並べず、ライブラリの判定を使います。Pythonでは、[`is_global`](https://docs.python.org/3/library/ipaddress.html#ipaddress.IPv4Address.is_global) が真のものだけを許可します。
+断る範囲は、自分のサーバー、社内、メタデータのほかにも[多くあります](https://www.iana.org/assignments/iana-ipv4-special-registry/iana-ipv4-special-registry.xhtml)。自分で並べず、ライブラリの判定を使います。Pythonでは、外部のアドレスかを示す [`is_global`](https://docs.python.org/3/library/ipaddress.html#ipaddress.IPv4Address.is_global) が真のものだけを許可します。
 
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
-> | 社内のIPアドレスは断れたのに、メタデータに届く | 社内で使う範囲だけを断っている。Goの `IsPrivate` も、127.0.0.1と169.254.169.254では偽になる | 断るものではなく、外部として許可するものを判定する |
+> | 社内のIPアドレスは断れたのに、メタデータに届く | 社内で使う範囲だけを断っている。Goの判定関数 `IsPrivate` も、127.0.0.1と、メタデータの169.254.169.254では偽になる | 断るものではなく、外部として許可するものを判定する |
 > | 外部ではないIPアドレスが、確認を通る | `is_global` は、一斉送信用のマルチキャスト（224.0.0.1など）でも真になる | `is_multicast` も確かめる |
 
 ## 確認した後で、接続先が変わる
@@ -77,7 +77,7 @@ IPアドレスを確かめても、確認と接続の間に、ずれが残るこ
 
 ![1回目の名前解決で外部のIPを確かめた後、接続のための2回目で内部のIPが返り、内部のサーバーにつながることと、1回だけ調べて確かめたIPに接続する方法を、順に示した図](scene:ssrf-rebinding)
 
-DNSの応答には、保存してよい時間（TTL）があります。攻撃者が[自分のDNS](topic:dns)でこれを短くすると、アプリが続けて2回名前解決したときの応答を変えられます。この攻撃を、DNSリバインディングと呼びます。
+DNSの応答には、保存してよい時間（TTL）があります。攻撃者が[自分のDNS](topic:dns)でこれを短くすると、アプリが続けて2回名前を調べたときの応答を変えられます。この攻撃を、DNSリバインディングと呼びます。
 
 ![外部のサーバーが内部のURLへの302を返し、自動でリダイレクトするライブラリが内部に接続することと、自動リダイレクトを止めて移動先も確かめる方法を示した図](scene:ssrf-redirect)
 
@@ -87,7 +87,7 @@ Pythonの `urllib` と `requests`、Node.jsの `fetch` は、初期設定でリ�
 
 ![スキームとポート、名前解決、IPの範囲、接続、応答の順に確かめ、file、内部のIP、内部への302が、それぞれどこで止まるかを示した図](scene:ssrf-checks)
 
-次は、図の2から4を行う関数です。スキームとポート、応答は、呼び出す側で確かめます。
+次は、図の2（`getaddrinfo`）から4（`create_connection`）を行う関数です。スキームとポート、応答は、呼び出す側で確かめます。
 
 ```python
 import ipaddress, socket, ssl
@@ -106,20 +106,20 @@ def open_checked(host):
         raw, server_hostname=host)
 ```
 
-返った接続を、`http.client` の `HTTPSConnection` の `sock` に入れて使うと、名前は調べ直されません。
+返った接続を、HTTP用の `http.client` の `HTTPSConnection` の `sock` に入れて使うと、名前は調べ直されません。
 
-IPアドレスに接続しても、`server_hostname` に元のホスト名を渡せば、[証明書](topic:tls)は元のホスト名で確かめられます。
+IPアドレスに接続しても、`server_hostname` に元のホスト名を渡せば、本物のサーバーかを、[証明書](topic:tls)で確かめられます。
 
 IPv4だけを使うのは、IPv6には、内部のIPv4アドレスを含む書き方があるためです。Python 3.13で試すと、10.0.3.8を含む `64:ff9b::a00:308` でも、`is_global` は真でした。
 
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
-> | Node.jsの `lookup` で確かめているのに、`127.0.0.1` に接続する | URLのホスト名がIPアドレスだと、`lookup` は呼ばれない | ホスト名がIPアドレスのときは、その値を先に確かめる |
+> | Node.jsの、名前を調べる `lookup` で確かめているのに、`127.0.0.1` に接続する | URLのホスト名がIPアドレスだと、`lookup` は呼ばれない | ホスト名がIPアドレスのときは、その値を先に確かめる |
 > | 接続に失敗した後、別のIPアドレスでつながる | 1つのホスト名に複数のIPアドレスがあり、2つ目を確かめていない | 接続する直前に、毎回確かめる。Goでは、[`net.Dialer` の `Control`](https://pkg.go.dev/net#Dialer) で行える |
 
 ## ネットワークでも止める
 
-コードの確認には、漏れが残ることがあります。[VPC](topic:vpc)などのネットワークでも、内部への通信を止めます。
+コードの確認には、漏れが残ることがあります。クラウドの自分専用のネットワーク（[VPC](topic:vpc)）や、それを区切ったサブネットでも、内部への通信を止めます。
 
 ![アプリが直接取りに行くと内部のサーバーに届き、取得の処理を別のサブネットに分けると、外部には届き内部には届かないことを比べた図](scene:ssrf-network)
 
@@ -131,8 +131,8 @@ IPv4だけを使うのは、IPv6には、内部のIPv4アドレスを含む書�
 
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
-> | セキュリティグループで禁止したのに、メタデータに届く | [メタデータへの通信は、制限の対象外](https://docs.aws.amazon.com/vpc/latest/userguide/vpc-security-groups.html) | IMDSv2だけを許可する。使わないなら、メタデータを無効にする |
-> | IMDSv2だけにすると、動かなくなる処理がある | IMDSv1を使う、古いSDKが残っている | CloudWatchの[`MetadataNoToken`](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/instance-metadata-transition-to-version-2.html) が0になってから切り替える |
+> | セキュリティグループ（機器ごとの通信の許可）で禁止したのに、メタデータに届く | [メタデータへの通信は、制限の対象外](https://docs.aws.amazon.com/vpc/latest/userguide/vpc-security-groups.html) | IMDSv2だけを許可する。使わないなら、メタデータを無効にする |
+> | IMDSv2だけにすると、動かなくなる処理がある | IMDSv1を使う、AWSの古いライブラリが残っている | 監視サービスCloudWatchで、トークンなしの回数（[`MetadataNoToken`](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/instance-metadata-transition-to-version-2.html)）が0になってから切り替える |
 
 ## 応答をそのまま返さない
 
@@ -154,7 +154,7 @@ IPv4だけを使うのは、IPv6には、内部のIPv4アドレスを含む書�
 > git grep -nE "requests\.|urlopen|httpx|fetch\(|axios|http\.Get"
 > ```
 >
-> `connected` は、接続しようとしたIPアドレスを記録する配列です。`create_connection` は、この配列に記録して `Connected` 例外を投げる関数に置き換えています。`answers` は、名前を調べるたびに、渡した値を順に返します。
+> `create_connection` は、接続しようとしたIPアドレスを配列 `connected` に記録し、`Connected` 例外を投げる関数に置き換えています。名前を調べる関数は、テスト用ライブラリpytestの `monkeypatch` で、渡した値を順に返す `answers` に置き換えます。
 >
 > ```python
 > def test_内部を指す名前には接続しない(
@@ -179,7 +179,7 @@ IPv4だけを使うのは、IPv6には、内部のIPv4アドレスを含む書�
 ### 攻撃されたおそれがあるとき
 
 > 1. 該当する機能を止めます。サーバーの電源を切るなど、[記録を消す操作はしません](https://www.ipa.go.jp/security/sme/f55m8k0000001wpz-att/outline_guidance_incident.pdf)。
-> 2. アプリのログと通信のログを、別の場所に保存します。[VPCフローログには、メタデータへの通信が残らない](https://docs.aws.amazon.com/vpc/latest/userguide/flow-logs-limitations.html)ため、記録がなくても、届いていないとは言えません。
-> 3. メタデータに届いたおそれがあれば、サーバーに割り当てたロールの[発行済みの認証情報を無効にします](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_use_revoke-sessions.html)。同じロールを使う、ほかの処理も止まります。
-> 4. CloudTrailで、そのロールが行った操作を調べます。S3のファイルの読み取りなどは、[初期設定では記録されません](https://docs.aws.amazon.com/awscloudtrail/latest/userguide/logging-data-events-with-cloudtrail.html)。
+> 2. アプリのログと、通信のログ（VPCフローログなど）を、別の場所に保存します。[VPCフローログには、メタデータへの通信が残らない](https://docs.aws.amazon.com/vpc/latest/userguide/flow-logs-limitations.html)ため、記録がなくても、届いていないとは言えません。
+> 3. メタデータに届いたおそれがあれば、サーバーに割り当てた権限（ロール）の[発行済みの認証情報を無効にします](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_use_revoke-sessions.html)。同じロールを使う、ほかの処理も止まります。
+> 4. AWSの操作記録（CloudTrail）で、そのロールが行った操作を調べます。保管サービスS3のファイルの読み取りなどは、[初期設定では記録されません](https://docs.aws.amazon.com/awscloudtrail/latest/userguide/logging-data-events-with-cloudtrail.html)。
 > 5. 接続されたおそれのある、内部のサーバーのパスワードやAPIキーを変えます。

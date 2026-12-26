@@ -47,13 +47,13 @@ enum JWTScenes {
             ("gLRFF0l4aKsQsGHfwwXgqehMhwJPXCXnQrmQkBBKzgvAXWjyKF3Wk94EfctMfSSgvY7qw0dybd0SWJfjDllUhA", DiagramTone.response.color),
         ],
         steps: [
-            .init(caption: "JWTは、「.」で区切った3つの部分からなる文字列です。順に、ヘッダー、ペイロード、署名です。"),
+            .init(caption: "JWTは、「.」で区切った3つの部分からなる文字列です。順に、ヘッダー、ペイロード（中身）、署名です。"),
             .init(caption: "ヘッダーをBase64urlから戻すと、署名の方式（alg）、トークンの種類（typ）、使った鍵の名前（kid）が読めます。", part: 0, title: "ヘッダー", lines: [
                 #"{ "alg": "ES256","#,
                 #"  "typ": "at+jwt","#,
                 #"  "kid": "k1" }"#,
             ]),
-            .init(caption: "ペイロードには、発行元、宛先、利用者、期限が入ります。戻すのに鍵は要らないため、受け取った人はだれでも読めます。", part: 1, title: "ペイロード", lines: [
+            .init(caption: "ペイロードには、発行元（iss）、宛先（aud）、利用者（sub）、期限（exp）が入ります。鍵がなくても、だれでも読めます。", part: 1, title: "ペイロード", lines: [
                 #"{ "iss": "https://id.example","#,
                 #"  "aud": "orders-api","#,
                 #"  "sub": "42","#,

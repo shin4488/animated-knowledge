@@ -1,6 +1,6 @@
 # トランザクション
 
-データベースへの複数の操作を、1つのまとまりとして確定・取り消しする仕組みです。同時に更新したときに起きる問題、ロックと制約による防ぎ方、デッドロック、長いトランザクションの影響までを扱います。
+データベースへの複数の操作を、1つのまとまりとして確定・取り消しする仕組みです。同時に更新したときに起きる問題と防ぎ方、処理が互いに待って止まる状態、長いトランザクションの影響までを扱います。
 
 ## まとめて確定する
 
@@ -18,7 +18,7 @@
 
 ## 分離レベル
 
-複数のトランザクションを同時に実行したとき、互いの変更がどこまで見えるかを、分離レベルと呼びます。
+複数のトランザクションを同時に実行したとき、互いの変更がどこまで見えるかを、分離レベルと呼びます。図は、2つの分離レベルを比べています。
 
 ![READ COMMITTEDでは読み直すとほかの処理が確定した3が見え、REPEATABLE READでは最初の10が見え続けることを比べた図](scene:tx-isolation)
 
@@ -28,7 +28,7 @@
 | REPEATABLE READ | トランザクションで最初に読んだ時点で、確定しているもの |
 | SERIALIZABLE | 上と同じ。1つずつ順に実行した結果と食い違うおそれがあれば、失敗させる |
 
-表は[PostgreSQLの動作](https://www.postgresql.org/docs/16/transaction-iso.html)です。同じ名前でも、データベースによって細かい動作が違います。初期設定は、PostgreSQLがREAD COMMITTED、MySQL（InnoDB）が[REPEATABLE READ](https://dev.mysql.com/doc/refman/8.4/en/innodb-transaction-isolation-levels.html)です。
+表は[PostgreSQLの動作](https://www.postgresql.org/docs/16/transaction-iso.html)です。同じ名前でも、データベースによって細かい動作が違います。初期設定は、PostgreSQLがREAD COMMITTED、MySQL（標準の保存方式InnoDB）が[REPEATABLE READ](https://dev.mysql.com/doc/refman/8.4/en/innodb-transaction-isolation-levels.html)です。
 
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
@@ -65,7 +65,7 @@ WHERE id = 1 AND stock > 0;
 
 同時に実行されると、後のSQLは先のSQLの確定を待ち、更新後の値から計算します。更新した件数が0なら、在庫切れと判断できます。
 
-アプリ側で複雑な判断が必要なら、読むときに行をロックします。ほかの処理を待たせるこの方法を、悲観的ロックと呼びます。
+アプリ側で複雑な判断が必要なら、読むときに行をロックし、トランザクションが終わるまで、ほかの処理の更新を待たせます。この方法を、悲観的ロックと呼びます。
 
 ![処理AがFOR UPDATEで行をロックし、処理Bは待った後に更新後の9を受け取って8に更新する図](scene:tx-row-lock)
 
@@ -73,7 +73,7 @@ WHERE id = 1 AND stock > 0;
 
 ![2人が同じバージョンを開き、先に保存したAは成功し、後のBはバージョンが変わったため更新が0件になることを示した図](scene:tx-optimistic)
 
-行がまだない場合は、ロックでは防げません。重複してはいけない値には、一意制約を付けます。
+行がまだない場合は、ロックでは防げません。重複してはいけない値には、一意制約（同じ値の登録を断る設定）を付けます。
 
 ![存在の確認と追加を2つの処理が同時に行うとクーポンが2枚になり、一意制約があると2件目が拒否されることを示した図](scene:tx-uniqueness)
 
@@ -105,7 +105,7 @@ PostgreSQLは、ロックを1秒待った時点でデッドロックかどうか
 > | --- | --- | --- |
 > | 互いに相手のロックを待つ | 行をロックする順序が、処理ごとに違う | すべての処理で、IDの小さい順にロックする |
 > | ロックがぶつかりやすい | 1つのトランザクションが長く、多くの行を持ち続ける | 関係する更新だけにまとめ、すぐに確定する |
-> | 関係のない行まで待たされる | MySQLは、使えるインデックスがないと[読んだ行をすべてロックする](https://dev.mysql.com/doc/refman/8.4/en/innodb-locks-set.html) | `WHERE` の列に、[インデックス](topic:database-index)を作る |
+> | 関係のない行まで待たされる | MySQLは、使えるインデックス（検索用に値を並べたデータ）がないと[読んだ行をすべてロックする](https://dev.mysql.com/doc/refman/8.4/en/innodb-locks-set.html) | `WHERE` の列に、[インデックス](topic:database-index)を作る |
 > | それでも、まれに `deadlock detected` が出る | 順序をそろえても、[すべては防げない](https://dev.mysql.com/doc/refman/8.4/en/innodb-deadlocks-handling.html) | 回数の上限を決めて、トランザクション全体をやり直す |
 >
 > 複数の行は、更新の前に、番号の順でまとめてロックします。
@@ -135,7 +135,7 @@ PostgreSQLは、ロックを1秒待った時点でデッドロックかどうか
 > | `ALTER TABLE` で、サービス全体が止まる | 長いトランザクションの終了を待つ間、後から来た `SELECT` も待たされる | `SET lock_timeout = '3s'` のように、待つ時間の上限を決める |
 > | `idle in transaction` の接続が残る | `BEGIN` の後、確定も取り消しもしていない | 例外が起きても、必ず `ROLLBACK` する |
 >
-> 待たせている処理は、次のSQLで探します。`blocked_by` が、待たせている側の `pid` です。
+> 待たせている処理は、PostgreSQLの接続の一覧 `pg_stat_activity` から、次のSQLで探します。`blocked_by` が、待たせている側の `pid`（接続ごとの番号）です。
 >
 > ```sql
 > SELECT pid, state, now() - xact_start AS age,

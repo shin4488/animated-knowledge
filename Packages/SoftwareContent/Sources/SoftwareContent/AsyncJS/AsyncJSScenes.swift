@@ -289,7 +289,7 @@ enum AsyncJSScenes {
     private static let abort = SequenceDiagram(
         participants: ["検索画面", "サーバー"],
         steps: [
-            .init(caption: "次の検索を始めるときに、前の検索をabortで取り消します。前のfetchは、AbortErrorで終わります。", events: [
+            .init(caption: "次の検索を始めるときに、前の検索をabortで取り消します。前のfetchは、AbortErrorというエラーで終わります。", events: [
                 .message(from: 0, to: 1, "/search?q=to", tone: .request),
                 .note(at: 0, "abort()：to を取り消す"),
                 .message(from: 0, to: 1, "/search?q=tokyo", tone: .request),

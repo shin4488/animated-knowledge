@@ -131,7 +131,7 @@ enum CookieScenes {
             steps: [
                 .init(caption: "別サイトのリンクから開くGETです。Strictだけが付かず、最初に開いたページでは、ログインしていない状態になります。", events: fill(0, [true, true, false]), secondsPerEvent: 0.35),
                 .init(caption: "別サイトのフォームから送るPOSTです。Laxも付きません。", events: fill(1, [true, false, false]), secondsPerEvent: 0.35),
-                .init(caption: "別サイトのページにある画像、fetch、iframeからの通信です。アドレスバーのURLが変わらない通信には、Noneだけが付きます。", events: fill(2, [true, false, false]), secondsPerEvent: 0.35),
+                .init(caption: "画像、埋め込み（iframe）、JavaScriptのfetchです。別サイトを開いたまま送る通信には、Noneだけが付きます。", events: fill(2, [true, false, false]), secondsPerEvent: 0.35),
                 .init(caption: "同じサイトからの通信には、どの値でも付きます。サブドメインのblog.example.comから送った場合も同じです。", events: fill(3, [true, true, true]), secondsPerEvent: 0.35),
             ]
         )
@@ -145,7 +145,7 @@ enum CookieScenes {
                 .message(from: 1, to: 2, "POST /return", detail: "Cookieなし", tone: .failure),
                 .note(at: 2, "だれか分からない", tone: .failure),
             ]),
-            .init(caption: "戻り先ではログインを確かめず、303で注文のページへ移動させます。移動はGETなので、LaxのCookieが付きます。", events: [
+            .init(caption: "戻り先ではログインを確かめず、303の応答で注文のページへ移動させます。移動はGETなので、LaxのCookieが付きます。", events: [
                 .message(from: 2, to: 1, "303", detail: "/orders/7へ", tone: .response),
                 .message(from: 1, to: 2, "GET /orders/7", detail: "Cookieあり", tone: .request),
                 .note(at: 2, "利用者42", tone: .response),
@@ -351,7 +351,7 @@ enum CookieScenes {
                 .init(caption: "ログインの応答に、Set-Cookieがあるかを見ます。なければ、発行する処理か、途中のプロキシを調べます。", events: stop(at: 0), secondsPerEvent: 0.5),
                 .init(caption: "あるのに保存されていなければ、ブラウザが断っています。属性と大きさを見ます。", events: stop(at: 1), startsNewPage: true, secondsPerEvent: 0.5),
                 .init(caption: "保存されていても、次のリクエストに付かなければ、送り先とSameSiteを見ます。", events: stop(at: 2), startsNewPage: true, secondsPerEvent: 0.4),
-                .init(caption: "付いているのに401になるなら、原因はサーバー側です。セッションの期限と保存場所を見ます。", events: stop(at: 3), startsNewPage: true, secondsPerEvent: 0.35),
+                .init(caption: "付いているのに401（未ログイン）になるなら、原因はサーバー側です。セッションの期限と保存場所を見ます。", events: stop(at: 3), startsNewPage: true, secondsPerEvent: 0.35),
             ]
         )
     }()

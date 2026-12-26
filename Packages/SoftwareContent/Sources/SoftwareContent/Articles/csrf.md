@@ -1,6 +1,6 @@
 # CSRF
 
-別のサイトが、ログイン中のブラウザに、本人の知らないリクエストを送らせる攻撃です。正式には、クロスサイトリクエストフォージェリと呼びます。成立する条件、`SameSite` で防げない場合、送り元の確かめ方、正しい操作が403になるときの調べ方を扱います。
+別のサイトが、ログイン中のブラウザに、本人の知らないリクエストを送らせる攻撃です。正式には、クロスサイトリクエストフォージェリと呼びます。成立する条件、Cookieの設定で防げない場合、送り元の確かめ方、正しい操作が403になるときの調べ方を扱います。
 
 ## 本人の知らない操作
 
@@ -20,7 +20,7 @@
 
 ## CORSでは防げない
 
-[CORS](topic:cors)は、別のオリジンの応答を、JavaScriptに読ませるかどうかの仕組みです。リクエストが届くことは、必ずしも止めません。
+[CORS](topic:cors)は、別のオリジン（URLのパスより前の部分）の応答を、JavaScriptに読ませるかどうかの仕組みです。リクエストが届くことは、必ずしも止めません。
 
 ![フォーム形式のPOSTは許可を確かめずに届いて変更が終わり、JSONのPOSTは先にOPTIONSで確かめて止まることを順に示した図](scene:csrf-cors)
 
@@ -35,15 +35,15 @@ JSONのAPIでも、本文の型を示す `Content-Type` を見ないと、許可
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
 > | JSONのAPIなのに、攻撃される | `Content-Type` を見ずに、本文をJSONとして読んでいる | [`application/json` 以外を断る](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html#disallowing-simple-content-types) |
-> | 型を確かめているのに、攻撃される | 届いた `Origin` をそのまま `Access-Control-Allow-Origin` に返し、Cookieも許可している | 許可するオリジンを、一覧で決める |
+> | 型を確かめているのに、攻撃される | 届いた `Origin`（送り元）をそのまま `Access-Control-Allow-Origin`（読み取りを許す相手）に返し、Cookieも許可している | 許可するオリジンを、一覧で決める |
 
 ## SameSiteで防げない場合
 
-[Cookie](topic:cookie)に `SameSite=Lax` を付けると、別サイトからのPOSTには付きません。それでも、次の3つの場合は、攻撃が成立します。
+`SameSite` は、別サイトからの送信を制限する[Cookie](topic:cookie)の設定です。`Lax` なら、別サイトからのPOSTには付きません。それでも、次の3つの場合は、攻撃が成立します。
 
 ![GETで更新する処理、同じサイトのサブドメインからのPOST、SameSiteを書いていないCookieの3つで、Cookieが付いて攻撃が成立することを示した図](scene:csrf-same-site-gaps)
 
-OWASPも、`SameSite` は[ほかの対策に重ねるもの](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html#limitations-of-samesite)としています。
+Webの安全対策を扱う団体OWASPも、`SameSite` は[ほかの対策に重ねるもの](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html#limitations-of-samesite)としています。
 
 > | 避ける | すること |
 > | --- | --- |
@@ -58,16 +58,16 @@ OWASPも、`SameSite` は[ほかの対策に重ねるもの](https://cheatsheets
 
 ![フォームに入れたCSRFトークンが一致すれば受け付け、値を知らない別サイトからの送信は403で断ることを示した図](scene:csrf-token)
 
-自分で作らず、フレームワークの機能を使います。`fetch` で送る画面では、値をページから取り出して、ヘッダーに入れます。
+自分で作らず、フレームワークの機能を使います。JavaScriptから送る画面では、値をページから取り出して、ヘッダーに入れます。
 
 | 値の比べ方 | 向く場面 |
 | --- | --- |
 | セッションに保存した値と比べる | サーバーにセッションがある |
-| Cookieに入れた値と比べる | セッションがない。サブドメインにCookieを書き換えられても通らないよう、[ログインごとの値と結び付けて署名する](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html#signed-double-submit-cookie-recommended) |
+| Cookieに入れた値と比べる | セッションがない。サブドメインにCookieを書き換えられても通らないよう、[ログインごとの値と結び付けて署名（書き換えを見つける値）を付ける](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html#signed-double-submit-cookie-recommended) |
 
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
-> | トークンがあるのに、攻撃される | [XSS](topic:xss)で入り込んだスクリプトは、画面のトークンを読める | XSSを直す。トークンでは防げない |
+> | トークンがあるのに、攻撃される | [XSS](topic:xss)（ページにスクリプトを入れる攻撃）で入り込んだスクリプトは、画面のトークンを読める | XSSを直す。トークンでは防げない |
 
 ## ヘッダーで確かめる
 
@@ -75,7 +75,7 @@ OWASPも、`SameSite` は[ほかの対策に重ねるもの](https://cheatsheets
 
 ![アプリの画面、サブドメイン、別サイト、古いブラウザからの更新で、Sec-Fetch-Siteの値と、受け付けるか断るかを示した図](scene:csrf-fetch-site)
 
-Flaskで、更新の前に確かめる例です。どちらのヘッダーもないリクエストは断るため、Webhookのようにブラウザ以外が呼ぶURLは、別に扱います。
+PythonのFlaskで、更新の前に確かめる例です。どちらのヘッダーもないリクエストは断るため、Webhook（外部からの通知）のようにブラウザ以外が呼ぶURLは、別に扱います。
 
 ```python
 APP_ORIGIN = "https://shop.example.com"
@@ -108,9 +108,9 @@ CSRFは、ブラウザが自動で付ける値を使う攻撃です。自動で�
 
 | 本人を確かめる方法 | 自動で付くか | 送り元の確認 |
 | --- | --- | --- |
-| Cookie、Basic認証 | 付く | 要る |
+| Cookie、Basic認証（名前とパスワードを送る方式） | 付く | 要る |
 | `Authorization: Bearer` の[トークン](topic:auth) | 付かない | 要らない |
-| Webhookの署名 | 付かない | 要らない |
+| Webhookの署名（送り主を確かめる値） | 付かない | 要らない |
 
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
@@ -122,14 +122,14 @@ CSRFは、ブラウザが自動で付ける値を使う攻撃です。自動で�
 
 ![別のタブでログインし直すと有効なトークンが変わり、古いフォームからの送信が403になり、画面を開き直すと受け付けられることを、時間の帯で示した図](scene:csrf-stale-token)
 
-> 権限がない403と区別するため、まずログで理由を見ます。Railsの初期設定では、トークンの不一致に[422](https://guides.rubyonrails.org/configuring.html#config-action-dispatch-rescue-responses)を返します。
+> 権限がない403と区別するため、まずログで理由を見ます。RubyのRailsの初期設定では、トークンの不一致に[422](https://guides.rubyonrails.org/configuring.html#config-action-dispatch-rescue-responses)を返します。
 >
 > | 起きること | 原因 | 直し方 |
 > | --- | --- | --- |
 > | ログインした後に、戻るボタンで開いた画面から送ると失敗する | [ログインでトークンが変わる](https://docs.djangoproject.com/en/5.2/ref/csrf/#why-might-a-user-encounter-a-csrf-validation-failure-after-logging-in) | 開き直すことを案内する |
 > | 特定の人だけ、何度送っても失敗する | Cookieが保存されず、毎回新しいセッションになる | リクエストに、Cookieが付いているかを見る |
-> | [プロキシ](topic:proxy)を置いた後、全員が失敗する | アプリが受け取るホスト名やスキームが、`Origin` と違う | 公開しているオリジンを設定に書く。Djangoでは[`CSRF_TRUSTED_ORIGINS`](https://docs.djangoproject.com/en/5.2/ref/settings/#csrf-trusted-origins) |
-> | 画面を[CDN](topic:cdn)に置いた後、失敗する | ほかの人のトークンが入った画面を、配っている | トークンの入る画面は、共有のキャッシュに保存しない |
+> | [プロキシ](topic:proxy)（中継するサーバー）を置いた後、全員が失敗する | アプリが受け取るホスト名やスキーム（`https` など）が、`Origin` と違う | 公開しているオリジンを設定に書く。PythonのDjangoでは[`CSRF_TRUSTED_ORIGINS`](https://docs.djangoproject.com/en/5.2/ref/settings/#csrf-trusted-origins) |
+> | 画面を、配信用のサーバー（[CDN](topic:cdn)）に置いた後、失敗する | ほかの人のトークンが入った画面を、配っている | トークンの入る画面は、共有のキャッシュに保存しない |
 
 ## 見つけて、直ったことを確かめる
 
@@ -137,7 +137,7 @@ CSRFは、ブラウザが自動で付ける値を使う攻撃です。自動で�
 
 ![URLの一覧から、GETで更新する処理と、確認を外した処理を見つけ、署名を確かめるWebhookは外してよいことを示した図](scene:csrf-review)
 
-確認を外した箇所は、検索で探せます。Django、Rails、Spring Securityの書き方です。
+確認を外した箇所は、検索で探せます（Django、Rails、JavaのSpring Securityの例）。
 
 ```bash
 git grep -nE 'csrf_exempt|skip_forgery|verify_authenticity|csrf.*disable'
@@ -158,7 +158,7 @@ def test_rejects_cross_site():
 > 攻撃されたおそれがあるときは、次の順に進めます。
 >
 > 1. 更新の処理に確認を入れ、同じ攻撃を止めます。
-> 2. アクセスログで、更新のリクエストのうち、`Referer` が別サイトか空のものを探します。攻撃者は、[空にして送ることもできます](https://www.ipa.go.jp/security/vuln/websecurity/csrf.html)。
+> 2. アクセスログで、更新のリクエストのうち、`Referer`（送り元のページ）が別サイトか空のものを探します。攻撃者は、[空にして送ることもできます](https://www.ipa.go.jp/security/vuln/websecurity/csrf.html)。
 > 3. 見つかった利用者に、メールアドレスや送金先が本人の設定かを確かめ、違えば戻します。変えられたアドレスからは、パスワードを再設定されるおそれがあります。
 >
 > 本人が気付けるように、重要な変更をしたときは、[登録済みのメールアドレスに通知](https://www.ipa.go.jp/security/vuln/websecurity/csrf.html)します。メールアドレスの変更なら、変更前の宛先に送ります。

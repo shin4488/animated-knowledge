@@ -19,7 +19,7 @@ enum CSRFScenes {
     private static let flow = SequenceDiagram(
         participants: ["別サイト", "ブラウザ", "アプリ"],
         steps: [
-            .init(caption: "利用者がアプリにログインし、ブラウザがCookieを保存します。この例のCookieは、SameSite=Noneで発行されています。", events: [
+            .init(caption: "利用者がログインすると、ブラウザがCookieを保存します。この例は、別サイトからでも付く設定（SameSite=None）です。", events: [
                 .message(from: 1, to: 2, "ログイン", tone: .request),
                 .message(from: 2, to: 1, "Set-Cookie", tone: .response),
             ]),
@@ -118,7 +118,7 @@ enum CSRFScenes {
                 .init(caption: "JSONを受け取るAPIに、別サイトから3つの形式で送ります。フォーム形式は届きますが、JSONとして読めず、エラーになります。", events: fill(0, [
                     ("届く", .note), ("エラー", .response), ("415", .response),
                 ]), secondsPerEvent: 0.35),
-                .init(caption: "text/plainも、許可を確かめずに届きます。本文がJSONの形なら、型を見ないアプリは、そのまま処理します。", events: fill(1, [
+                .init(caption: "ただの文字を示すtext/plainも、許可を確かめずに届きます。本文がJSONの形なら、型を見ないアプリは、そのまま処理します。", events: fill(1, [
                     ("届く", .note), ("処理する", .failure), ("415", .response),
                 ]), secondsPerEvent: 0.35),
                 .init(caption: "JSONの型を付けると、ブラウザが止めます。型を見て、JSON以外を415で断れば、どの形式でも処理されません。", events: fill(2, [
@@ -146,7 +146,7 @@ enum CSRFScenes {
                     .text("result", "退会する"),
                     .mark(["result", "shop"], .failure),
                 ], secondsPerEvent: 0.6),
-                .init(caption: "サブドメインは、同じサイトです。blogに入り込んだスクリプトがshopへPOSTすると、SameSite=StrictでもCookieが付きます。", events: [
+                .init(caption: "サブドメインは、同じサイトです。blogに入ったスクリプトがshopへ送ると、最も厳しいStrictでもCookieが付きます。", events: [
                     .mark(["blog"], .failure),
                     .link(from: "blog", to: "shop", .failure),
                     .text("request", "POST /email  Strictも付く"),
@@ -168,7 +168,7 @@ enum CSRFScenes {
     private static let token = SequenceDiagram(
         participants: ["別サイト", "ブラウザ", "アプリ"],
         steps: [
-            .init(caption: "アプリは、フォームに推測できない値（CSRFトークン）を入れて返し、同じ値をセッションに保存します。", events: [
+            .init(caption: "アプリは、フォームに推測できない値（CSRFトークン）を入れて返し、同じ値を利用者ごとの記録（セッション）に保存します。", events: [
                 .message(from: 1, to: 2, "GET /settings", tone: .request),
                 .note(at: 2, "9f2cを保存"),
                 .message(from: 2, to: 1, "フォーム", detail: "csrf=9f2c", tone: .response),
@@ -236,7 +236,7 @@ enum CSRFScenes {
             ],
             steps: [
                 .init(caption: "Cookieは、別サイトのフォームから送ったリクエストにも、ブラウザが付けます。送り元の確認が要ります。", message: 0, parts: [0, 1]),
-                .init(caption: "Authorizationヘッダーのトークンは、ブラウザが自動では付けません。APIは、ログインしていないリクエストとして断ります。", message: 1, parts: [0, 1]),
+                .init(caption: "本人を示すトークンは、Authorizationヘッダーに自動では付きません。APIは、ログインしていないと判断して断ります。", message: 1, parts: [0, 1]),
                 .init(caption: "付けられるのは、トークンを持つ自分のコードだけです。このAPIでは、CSRFの確認は要りません。", message: 2, parts: [0, 1]),
             ]
         )

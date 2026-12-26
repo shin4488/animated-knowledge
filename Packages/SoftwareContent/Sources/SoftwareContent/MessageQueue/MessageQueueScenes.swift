@@ -150,13 +150,13 @@ enum MessageQueueScenes {
                 .message(from: 1, to: 2, "+100", tone: .failure),
                 .note(at: 2, "200ポイント", tone: .failure),
             ], secondsPerEvent: 0.7),
-            .init(caption: "ポイントを足すときに、依頼のIDも記録します。2つの更新は、同じトランザクションで確定します。", events: [
+            .init(caption: "ポイントを足すときに、依頼のIDも記録します。2つの更新は、1つのトランザクションで、まとめて確定します。", events: [
                 .message(from: 0, to: 1, "注文1001", tone: .request),
                 .message(from: 1, to: 2, "IDを記録", tone: .note),
                 .message(from: 1, to: 2, "+100", tone: .request),
                 .note(at: 2, "100ポイント", tone: .response),
             ], startsNewPage: true),
-            .init(caption: "2回目は、IDの記録が一意制約で0件になります。処理済みと分かるので、ポイントは足さず、完了だけを伝えます。", events: [
+            .init(caption: "2回目は、IDの記録が一意制約（重複を断る設定）で0件になります。処理済みと分かるので、ポイントは足さず、完了だけを伝えます。", events: [
                 .message(from: 0, to: 1, "注文1001", detail: "2回目", tone: .request),
                 .message(from: 1, to: 2, "IDを記録", tone: .note),
                 .message(from: 2, to: 1, "0件", tone: .waiting),

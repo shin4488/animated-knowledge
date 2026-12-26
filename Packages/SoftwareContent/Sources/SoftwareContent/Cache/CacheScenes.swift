@@ -182,7 +182,7 @@ enum CacheScenes {
                     readers.map { .link(from: $0, to: "db", .failure) } + [
                         .mark(["db"], .failure), .text("result", "同じ集計が4回"), .mark(["result"], .failure),
                     ], secondsPerEvent: 0.4),
-                .init(caption: "作り直すのを1つに限ります。先にロックを取った処理1だけが集計し、ほかは少し待ちます。", events: [
+                .init(caption: "作り直すのを1つに限ります。先に作り直す権利（ロック）を取った処理1だけが集計し、ほかは少し待ちます。", events: [
                     .mark(["r0"], .note), .text("r0", "作り直す"),
                     .mark(["r1", "r2", "r3"], .waiting), .text("r1", "待つ"), .text("r2", "待つ"), .text("r3", "待つ"),
                     .link(from: "r0", to: "db", .request),
@@ -265,7 +265,7 @@ enum CacheScenes {
                     .mark(["new"], .failure),
                     .text("result", "保存できない"), .mark(["result"], .failure),
                 ]),
-                .init(caption: "allkeys-lruは、しばらく使われていないキーから消します。期限のないセッションも対象になり、利用者のログインが切れます。", events: [
+                .init(caption: "allkeys-lruは、長く使われていないキーから消します。期限のないセッション（ログインの記録）も消え、ログインが切れます。", events: [
                     .text("policy", "allkeys-lru"), .mark(["policy"], .request),
                     .mark(["key0", "ttl0", "used0"], .failure),
                     .text("result", "session:8が消える"), .mark(["result"], .failure),
@@ -322,7 +322,7 @@ enum CacheScenes {
                 .message(from: 0, to: 2, "商品1を読む", tone: .request),
                 .message(from: 2, to: 0, "1200円", tone: .response),
             ], startsNewPage: true),
-            .init(caption: "ただし、すべてを流すとデータベースも止まります。同時に読む数に上限を付け、超えた分は503を返して断ります。", events: [
+            .init(caption: "ただし、すべてを流すとデータベースも止まります。同時に読む数に上限を付け、超えた分は503（一時的に利用不可）を返して断ります。", events: [
                 .note(at: 0, "同時に20件まで"),
                 .note(at: 0, "超えた分は 503", tone: .failure),
             ]),

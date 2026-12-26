@@ -1,6 +1,6 @@
 # 認証と認可
 
-ログインした人を確かめ、その人に許した操作だけを通す仕組みです。パスワードの保存、セッションとトークンの選び方、外部のアカウントを使うログイン、データごとの権限、不具合の調べ方までを扱います。
+ログインした人を確かめ、その人に許した操作だけを通す仕組みです。パスワードの保存、ログインを保つ方法（セッションとトークン）の選び方、外部のアカウントを使うログイン、データごとの権限、不具合の調べ方までを扱います。
 
 ## 2つの確認
 
@@ -11,7 +11,7 @@
 | 比べる点 | 認証 | 認可 |
 | --- | --- | --- |
 | 確かめること | だれか | してよいか |
-| 使うもの | パスワード、セッション、トークン | 役割、データの持ち主 |
+| 使うもの | パスワード、セッション、トークン | 役割（管理者など）、データの持ち主 |
 | 断るとき | 401 | 403。データの有無も[隠すなら404](https://www.rfc-editor.org/rfc/rfc9110.html#section-15.5.4) |
 
 > | 起きること | 原因 | 防ぎ方 |
@@ -25,7 +25,7 @@
 
 ![パスワードをそのまま保存すると漏れた時点で読まれ、SHA-256では候補を速く試され、Argon2idとソルトでは試せる回数が大きく減ることを比べた図](scene:auth-password)
 
-ソルトは、利用者ごとに作るランダムな値で、ハッシュと一緒に保存します。図の回数は、M2のMacで、Node.jsの1つのスレッドを使って測った例です。Argon2idは、[OWASPが勧める最小の設定](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html)（メモリ19MiB、繰り返し2回）で測りました。
+ソルトは、ハッシュと一緒に保存します。図の回数は、M2のMacのNode.jsで、並列にせず1つずつ計算して測った例です。Argon2idは、Webの安全対策を扱う団体[OWASPが勧める最小の設定](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html)（メモリ19MiB、繰り返し2回）で測りました。
 
 ```python
 from argon2 import PasswordHasher
@@ -39,7 +39,7 @@ ph.verify(saved, "sakura123")
 
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
-> | 正しいパスワードで、他人にログインされる | [ほかのサービスから漏れた組み合わせ](https://cheatsheetseries.owasp.org/cheatsheets/Credential_Stuffing_Prevention_Cheat_Sheet.html)を試された | 多要素認証や[パスキー](topic:passkey)を使えるようにし、失敗の回数を制限する |
+> | 正しいパスワードで、他人にログインされる | [ほかのサービスから漏れた組み合わせ](https://cheatsheetseries.owasp.org/cheatsheets/Credential_Stuffing_Prevention_Cheat_Sheet.html)を試された | パスワード以外でも確かめる多要素認証や、端末の鍵を使う[パスキー](topic:passkey)を使えるようにし、失敗の回数を制限する |
 > | 古い方式のハッシュが残り続ける | 元のパスワードが分からず、まとめて変換できない | ログインに成功したときに、新しい方式で計算し直す |
 
 ## セッションとトークン
@@ -63,7 +63,7 @@ ph.verify(saved, "sakura123")
 
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
-> | セッションIDやトークンを、ページに入り込んだスクリプトに盗まれる | [`localStorage`](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html) に置いた値は、JavaScriptで読める | `HttpOnly` のCookieに入れ、[XSS](topic:xss)と[CSRF](topic:csrf)の対策もする |
+> | セッションIDやトークンを、ページに入り込んだスクリプトに盗まれる | ブラウザの保存場所の [`localStorage`](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html) に置いた値は、JavaScriptで読める | JavaScriptに見せない `HttpOnly` のCookieに入れ、この攻撃（[XSS](topic:xss)）と、別のサイトから操作させる攻撃（[CSRF](topic:csrf)）の対策もする |
 > | 他人が用意したセッションIDで、ログインさせられる | ログインの前と後で、同じIDを使っている | ログインに成功したら、IDを作り直す |
 
 ## 期限と失効
@@ -72,7 +72,7 @@ ph.verify(saved, "sakura123")
 
 ![15分でログアウトすると、セッションはすぐ無効になり、期限60分のトークンは45分、期限10分のトークンは5分使えることを、帯の長さで比べた図](scene:auth-revocation)
 
-APIに送る期限の短いトークンをアクセストークン、それを取り直すためのトークンをリフレッシュトークンと呼びます。リフレッシュトークンを1回ごとに新しいものへ替え、古いものが使われたら盗まれたとみなす方式を、[ローテーション](https://www.rfc-editor.org/rfc/rfc9700.html#section-4.14.2)と呼びます。
+APIに送る期限の短いトークンをアクセストークン、それを認可サーバー（発行元）から取り直すためのトークンをリフレッシュトークンと呼びます。リフレッシュトークンを1回ごとに新しいものへ替え、古いものが使われたら盗まれたとみなす方式を、[ローテーション](https://www.rfc-editor.org/rfc/rfc9700.html#section-4.14.2)と呼びます。
 
 ![2つの処理が同じリフレッシュトークンを使うと再利用とみなされてログアウトし、取り直す処理を1つにまとめると防げることを示した図](scene:auth-refresh-race)
 
@@ -92,11 +92,11 @@ APIに送る期限の短いトークンをアクセストークン、それを�
 
 ![ブラウザが認可サーバーで本人確認を受け、認可コードを自分のアプリに渡し、アプリのサーバーがIDトークンに交換してセッションを始める図](scene:auth-code-flow)
 
-`state` とPKCEで防げる攻撃、`scope` による範囲の指定、エラーの調べ方は、[OAuthとOpenID Connect](topic:oauth)の記事で扱っています。
+`state` などの値で防げる攻撃、`scope` による許可の範囲の指定、エラーの調べ方は、[OAuthとOpenID Connect](topic:oauth)の記事で扱っています。
 
 ## データごとの権限
 
-ログインの仕組みが正しくても、URLやリクエストに含まれるIDを変えるだけで、他人のデータが見えることがあります。[OWASP API Security Top 10](https://api-security.owasp.org/editions/2023/en/0xa1-broken-object-level-authorization)では、1番目に挙がっています。
+ログインの仕組みが正しくても、URLやリクエストに含まれるIDを変えるだけで、他人のデータが見えることがあります。APIの危険をまとめた[OWASP API Security Top 10](https://api-security.owasp.org/editions/2023/en/0xa1-broken-object-level-authorization)では、1番目に挙がっています。
 
 ![番号だけで検索すると他人の注文が返り、条件にログイン中の利用者を加えると404になることを、表の行の色で示した図](scene:auth-ownership)
 

@@ -1,6 +1,6 @@
 # Reactの描画
 
-stateを変えてから画面が変わるまでに、Reactが何をするかを説明します。更新した値が古いまま見える、入力欄の中身が別の行にずれる、`useEffect` が止まらない、入力が遅いといった不具合の、原因と直し方までを扱います。
+Reactは、画面を作るJavaScriptのライブラリです。state（画面の元になる、変わる値）を変えてから画面が変わるまでの動きと、更新した値が古いまま見える、入力欄の中身が別の行にずれる、通信が止まらない、入力が遅いといった不具合の原因と直し方を説明します。
 
 ## 状態から画面を作る
 
@@ -11,7 +11,7 @@ stateを変えてから画面が変わるまでに、Reactが何をするかを�
 | 用語 | 意味 |
 | --- | --- |
 | コンポーネント | 画面の一部を返す関数 |
-| state | コンポーネントが覚えておく、変わる値 |
+| state | コンポーネントが覚えておく、変わる値。`useState` で作り、`setCount` などの関数で変える |
 | props | 親のコンポーネントから渡される値 |
 | DOM | ブラウザが持つ、画面の要素のデータ |
 
@@ -31,7 +31,7 @@ stateを変えてから画面が変わるまでに、Reactが何をするかを�
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
 > | 画面を見ているだけで、保存や計測の通信が何度も飛ぶ | コンポーネントの本体に書いた処理は、呼ばれるたびに動く | 本体では[計算だけ](https://ja.react.dev/learn/keeping-components-pure)を行う。操作に応じた処理は、`onClick` などの関数に書く |
-> | 開発環境でだけ、ログが2回ずつ出る | [`StrictMode`](https://ja.react.dev/reference/react/StrictMode) が、計算以外の処理を見つけるために、2回呼ぶ | 本番では1回になる。外さずに、2回呼ばれても同じ結果になるように書く |
+> | 開発環境でだけ、ログが2回ずつ出る | 開発用の検査機能 [`StrictMode`](https://ja.react.dev/reference/react/StrictMode) が、計算以外の処理を見つけるために、2回呼ぶ | 本番では1回になる。外さずに、2回呼ばれても同じ結果になるように書く |
 
 ## 呼ばれるコンポーネントの範囲
 
@@ -39,13 +39,13 @@ stateを変えると、そのコンポーネントから下が、順に呼ばれ
 
 ![Cartのstateを変えるとCart、CartList、2つのItem、Totalの5つが呼ばれ、AppとHeaderは呼ばれず、DOMが変わるのはTotalだけであることを木の形で示した図](scene:react-tree)
 
+呼ばれるきっかけは、次の3つです。表のcontextは、離れた子孫に、propsを使わずに値を渡す仕組みです。
+
 | 呼ばれるきっかけ | 補足 |
 | --- | --- |
 | 自分のstateが変わった | 前と同じ値なら、更新は無視される |
 | 親が呼ばれた | propsが同じでも、呼ばれる |
 | 使っているcontextの値が変わった | 途中のコンポーネントが呼ばれなくても、[呼ばれる](https://ja.react.dev/reference/react/memo#updating-a-memoized-component-using-a-context) |
-
-contextは、離れた子孫に、propsを使わずに値を渡す仕組みです。
 
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
@@ -61,7 +61,7 @@ stateの値は、[1回の呼び出しの中では変わりません](https://ja.
 
 ![setCount(count + 1)を3回呼ぶと1にする予約が3つ並んで結果は1になり、c => c + 1を渡すと前の結果に足して3になることを比べた図](scene:react-batch)
 
-`createRoot` を使うReact 18以降では、`await` や `setTimeout` の後の更新も、[まとめて反映されます](https://ja.react.dev/blog/2022/03/29/react-v18#new-feature-automatic-batching)。
+`createRoot`（表示の起点を作る関数）を使うReact 18以降では、`await` で待った後や、`setTimeout` で遅らせた後の更新も、[まとめて反映されます](https://ja.react.dev/blog/2022/03/29/react-v18#new-feature-automatic-batching)。
 
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
@@ -70,7 +70,7 @@ stateの値は、[1回の呼び出しの中では変わりません](https://ja.
 
 ## `key` で、前回の行と対応させる
 
-Reactは、前回と今回の結果を、[親子関係の中での位置](https://ja.react.dev/learn/preserving-and-resetting-state)で対応させます。一覧の中では、`key` が同じものを、同じ行と見なします。
+Reactは、前回と今回の結果を、[親子関係の中での位置](https://ja.react.dev/learn/preserving-and-resetting-state)で対応させます。一覧の中では、行に付けた `key` が同じものを、同じ行と見なします。
 
 ![配列の番号をkeyにすると並びを逆にしたとき「2個」の入力がバナナの行に残り、商品のIDをkeyにするとりんごの行と一緒に移動することを比べた図](scene:react-key)
 
@@ -78,7 +78,7 @@ Reactは、前回と今回の結果を、[親子関係の中での位置](https:
 
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
-> | 1行足すと、ほかの行の入力まで消える | `key` を、呼び出しのたびに `Math.random()` で作っている。毎回、別の行と見なされる | データのIDを使う。なければ、行を足すときに作り、データと一緒に持つ |
+> | 1行足すと、ほかの行の入力まで消える | `key` を、呼び出しのたびに `Math.random()` の乱数で作っている。毎回、別の行と見なされる | データのIDを使う。なければ、行を足すときに作り、データと一緒に持つ |
 > | 編集する人を切り替えても、前の人の入力が残る | 同じ位置に、同じコンポーネントがある | `<Edit key={user.id} />` と書き、[人ごとに作り直させる](https://ja.react.dev/learn/preserving-and-resetting-state#resetting-a-form-with-a-key) |
 > | 1文字打つたびに、入力欄のフォーカスが外れる | コンポーネントの中で、別のコンポーネントを定義している。毎回、[違う種類と見なされる](https://ja.react.dev/learn/preserving-and-resetting-state#different-components-at-the-same-position-reset-state) | 定義を、外に出す |
 
@@ -111,13 +111,13 @@ useEffect(() => {
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
 > | 前に選んだ人の情報に、戻ってしまう | 遅れて届いた、古い応答で上書きした | 上のコードのように、後始末で印を付けて捨てる |
-> | 値を変えても、前の値で動き続ける | 使っている値を、依存に書いていない | [lint](https://ja.react.dev/reference/eslint-plugin-react-hooks/lints/exhaustive-deps)で、書き忘れを見つける |
+> | 値を変えても、前の値で動き続ける | 使っている値を、依存に書いていない | [lint](https://ja.react.dev/reference/eslint-plugin-react-hooks/lints/exhaustive-deps)（コードの検査ツール）で見つける |
 > | 画面を開き直すたびに、同じ処理が増える | タイマーや接続を、止めていない | `return () => clearInterval(timer)` のように、始めたものを止める |
 > | 開発環境でだけ、通信が2回飛ぶ | `StrictMode` が、後始末の漏れを見つけるために、[1回多く動かす](https://ja.react.dev/reference/react/StrictMode#fixing-bugs-found-by-re-running-effects-in-development) | 後始末があれば、そのままでよい |
 
 ## 遅いときは、測ってから直す
 
-操作の遅れを感じないなら、呼び出しを[減らす必要はありません](https://ja.react.dev/reference/react/memo#should-you-add-memo-everywhere)。遅い操作は、[React DevTools](https://ja.react.dev/learn/react-developer-tools)の「Profiler」で記録します。
+操作の遅れを感じないなら、呼び出しを[減らす必要はありません](https://ja.react.dev/reference/react/memo#should-you-add-memo-everywhere)。遅い操作は、ブラウザの拡張機能 [React DevTools](https://ja.react.dev/learn/react-developer-tools)の、時間を測る「Profiler」で記録します。
 
 ![1文字打ったときの記録でListに35ミリ秒かかり、呼ばれた理由が親にあると分かり、省いた後は文字が出るまでが約100ミリ秒から約35ミリ秒になることを示した図](scene:react-profile)
 
@@ -131,7 +131,7 @@ useEffect(() => {
 >
 > | 表示される理由 | 対応 |
 > | --- | --- |
-> | The parent component rendered. | 親のstateを下に移すか、`memo` で包む |
+> | The parent component rendered. | 親のstateを下に移すか、`memo`（propsが同じなら呼び出しを省く関数）で包む |
 > | Props changed | 値が同じなら、毎回作らずに、同じものを渡す |
 > | Context changed | contextを読む部分を、別のコンポーネントに分ける |
 > | Hooks changed | 自分のstateなどが変わった。表示する件数を減らすか、後に回す（次の節） |
@@ -149,7 +149,7 @@ useEffect(() => {
 
 ## 省けない呼び出しは、後に回す
 
-打った文字で一覧を絞り込むときは、一覧の呼び出しを省けません。React 18で入った `useDeferredValue` を使うと、[入力欄を先に描けます](https://ja.react.dev/reference/react/useDeferredValue#deferring-re-rendering-for-a-part-of-the-ui)。
+打った文字で一覧を絞り込むときは、一覧の呼び出しを省けません。React 18で入った `useDeferredValue`（値の反映を後に回す関数）を使うと、[入力欄を先に描けます](https://ja.react.dev/reference/react/useDeferredValue#deferring-re-rendering-for-a-part-of-the-ui)。
 
 ![入力欄と一覧を一緒に描くと文字が出るまで約400ミリ秒かかり、useDeferredValueで一覧を後に回すと約20ミリ秒になることを比べた図](scene:react-deferred)
 

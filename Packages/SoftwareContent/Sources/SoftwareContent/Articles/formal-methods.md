@@ -14,11 +14,11 @@
 | 原因がすぐ分かる | 誤りに至る手順が、そのまま出力される |
 | 設計を変えやすい | 変えた後に、同じ検査をやり直せる |
 
-> [AWSの技術者の報告](https://lamport.azurewebsites.net/tla/formal-methods-amazon.pdf)では、DynamoDBの設計から、最短でも35段階の手順でしか起きない不具合が見つかりました。
+> [AWSの技術者の報告](https://lamport.azurewebsites.net/tla/formal-methods-amazon.pdf)では、データベースのDynamoDBの設計から、最短でも35段階の手順でしか起きない不具合が見つかりました。
 >
 > | 向く設計 | 例 |
 > | --- | --- |
-> | 複数の処理が、同じデータを更新する | 在庫、予約、ロック |
+> | 複数の処理が、同じデータを更新する | 在庫、予約、ロック（1つずつ使わせる仕組み） |
 > | 途中の停止や再試行がある | 決済、ジョブの実行 |
 > | 状態の種類と、変わる条件が多い | 注文、申請の承認 |
 
@@ -34,7 +34,7 @@
 | 調べる範囲 | 選んだ入力と順序 | 決めた範囲のすべて |
 | 見つからないもの | 試していない順序 | コードを書くときの誤り |
 
-見つからないものが違うため、どちらか一方ではなく、両方を使います。
+見つからないものが違うため、両方を使います。
 
 ## 3つの段階
 
@@ -44,11 +44,11 @@
 
 | 段階 | ツールの例 |
 | --- | --- |
-| 1 書く | 日本語の箇条書き、[TLA+](https://lamport.azurewebsites.net/tla/tla.html)、[Alloy](https://alloytools.org/) |
-| 2 調べる | [TLC](https://docs.tlapl.us/using:tlc:start)（TLA+用）、Alloy、[Z3](https://github.com/Z3Prover/z3) |
+| 1 書く | 日本語の箇条書き、設計を書く言語の[TLA+](https://lamport.azurewebsites.net/tla/tla.html)、[Alloy](https://alloytools.org/) |
+| 2 調べる | [TLC](https://docs.tlapl.us/using:tlc:start)（TLA+用）、Alloy、[Z3](https://github.com/Z3Prover/z3)（条件を満たす値を探す） |
 | 3 証明する | [Lean](https://lean-lang.org/)、[Rocq](https://rocq-prover.org/) |
 
-> 意識せずに使っていることもあります。AWSの[IAM Access Analyzer](https://docs.aws.amazon.com/IAM/latest/UserGuide/access-analyzer-concepts.html)は、権限の設定を論理式に変えて、外部からアクセスできるかを判定します。
+> 意識せずに使っていることもあります。AWSの[IAM Access Analyzer](https://docs.aws.amazon.com/IAM/latest/UserGuide/access-analyzer-concepts.html)は、権限の設定を論理式（真偽が決まる式）に変えて、外部からアクセスできるかを判定します。
 
 ## 段階1：設計を書く
 
@@ -58,7 +58,7 @@
 
 ### ツールが読める形にする
 
-ツールで調べるときは、同じ内容をTLA+などの言語で書きます。
+ツールで調べるときは、同じ内容をTLA+などの言語で書きます。図の `==` は定義、`/\` は「かつ」、`\/` は「または」、`\E` は「どれかの」です。
 
 ![TLA+の仕様で、状態を表す変数、操作の条件と結果、起こりうる操作の一覧、守るべき性質を順に示した図](scene:fm-specification)
 
@@ -90,7 +90,7 @@
 > | --- | --- |
 > | 期限を長くする、保存の直前に期限を確かめる（その後に止まると、同じことが起きる） | 保存のSQLに、番号の条件を付ける |
 > | 1つ直したら、検査を終える | 同じ性質で検査し直す。反例の順序は、自動テストにも残す |
-> | 1つのデータベースで済む更新に、期限付きのロックを使う | [トランザクション](topic:transaction)の仕組みを、先に検討する |
+> | 1つのデータベースで済む更新に、期限付きのロックを使う | 複数の更新をまとめる[トランザクション](topic:transaction)を、先に検討する |
 >
 > ```sql
 > UPDATE reports
@@ -113,12 +113,14 @@ LeanやRocqを使うと、証明に抜けがないかを、機械が確かめま
 
 ## 止まらないことも確かめる
 
-性質には、2つの種類があります。何もしないシステムも安全性は満たすため、活性も別に確かめます。
+性質には、2つの種類があります。
 
 | 種類 | 意味 | 例 |
 | --- | --- | --- |
 | 安全性 | 悪いことが、決して起きない | 古い結果で上書きしない |
 | 活性 | よいことが、いつか起きる | 注文は、いつか完了か失敗になる |
+
+何もしないシステムも安全性は満たすため、活性も別に確かめます。
 
 ![再試行に上限がないと待機と実行中を繰り返して終わらず、3回までにすると必ず完了か失敗に進むことを示した図](scene:fm-liveness)
 
@@ -133,7 +135,7 @@ LeanやRocqを使うと、証明に抜けがないかを、機械が確かめま
 
 ![処理の数と取得の上限を増やすと、状態の数が81、625、5,393、52,271と増えることを帯の長さで示した図](scene:fm-state-count)
 
-小さい範囲でも役に立ちます。[分散システムの障害を調べた研究](https://www.usenix.org/conference/osdi14/technical-sessions/presentation/yuan)では、ほとんどの障害が3台以下で再現できました。
+小さい範囲でも役に立ちます。複数台で動く[分散システムの障害を調べた研究](https://www.usenix.org/conference/osdi14/technical-sessions/presentation/yuan)では、ほとんどの障害が3台以下で再現できました。
 
 > 1. 過去に障害が起きた部分か、議論がまとまらない部分を、1つ選びます。
 > 2. 状態・操作・性質を、日本語の箇条書きで書きます。ここまでなら、ツールは要りません。

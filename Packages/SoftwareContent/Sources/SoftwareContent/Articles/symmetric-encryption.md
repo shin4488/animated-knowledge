@@ -1,6 +1,6 @@
 # 共通鍵暗号（AES）
 
-同じ鍵で暗号化し、同じ鍵で元に戻す方式です。守れる範囲、方式とノンスの選び方、改ざんを見つける仕組み、保存する形、データベースの列を暗号化したときの検索、鍵の保管と入れ替え、復号に失敗したときの調べ方までを扱います。
+同じ鍵で暗号化し、同じ鍵で元に戻す（復号する）方式です。守れる範囲、方式の選び方、改ざんを見つける仕組み、保存する形、データベースの列を暗号化したときの検索、鍵の保管と入れ替え、復号に失敗したときの調べ方までを扱います。
 
 ## 暗号化で守れるもの
 
@@ -12,17 +12,17 @@
 
 | 暗号化する場所 | 防げること | 防げないこと |
 | --- | --- | --- |
-| ディスク（[RDSの暗号化](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Overview.Encryption.html)など） | ディスクやスナップショットの持ち出し | SQLを実行できる人による閲覧 |
+| ディスク（AWSのデータベースである[RDSの暗号化](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Overview.Encryption.html)など） | ディスクや、その複製の持ち出し | SQLを実行できる人による閲覧 |
 | アプリで、列ごと | SQLを実行できる人や、書き出したファイルを見た人による閲覧 | アプリの乗っ取り |
 
-ネットワークを通る間の暗号化は、[TLS](topic:tls)が受け持ちます。
+ネットワークを通る間の暗号化は、HTTPSで使う[TLS](topic:tls)が受け持ちます。
 
 ### 似ている変換との違い
 
 | 変換 | 元に戻せる人 | 使う場面 |
 | --- | --- | --- |
 | Base64 | だれでも | バイト列を、文字として送る |
-| ハッシュ | いない | [パスワードの確認](topic:auth)、内容の比較 |
+| ハッシュ（決まった長さの値への変換） | いない | [パスワードの確認](topic:auth)、内容の比較 |
 | 暗号化 | 鍵を持つ人 | 後で元の値が必要なデータ |
 
 > | 起きること | 原因 | 防ぎ方 |
@@ -46,7 +46,7 @@ AESが一度に暗号化するのは、16バイト（1ブロック）だけで�
 
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
-> | 同じ値の行が、暗号文でも同じになる | ECBを使っている。Javaの [`Cipher.getInstance("AES")`](https://docs.oracle.com/en/java/javase/21/security/java-cryptography-architecture-jca-reference-guide.html) と、MySQLの [`AES_ENCRYPT`](https://dev.mysql.com/doc/refman/8.4/en/encryption-functions.html#function_aes-encrypt) は、何も指定しないとECBになる | `AES/GCM/NoPadding` のように、方式まで書く |
+> | 同じ値の行が、暗号文でも同じになる | ECBを使っている。暗号化に使うJavaの [`Cipher.getInstance("AES")`](https://docs.oracle.com/en/java/javase/21/security/java-cryptography-architecture-jca-reference-guide.html) と、MySQLの [`AES_ENCRYPT`](https://dev.mysql.com/doc/refman/8.4/en/encryption-functions.html#function_aes-encrypt) は、方式を指定しないとECBになる | `AES/GCM/NoPadding` のように、方式まで書く |
 > | 独自に組み合わせた方式が、破られる | 弱い点に、作った人が気付けない | 次の節のAES-GCMを、広く使われているライブラリで使う |
 
 ## ノンスを使い回さない
@@ -60,7 +60,7 @@ GCMで、暗号化のたびに変える値を、ノンス（1回だけ使う値�
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
 > | 同じノンスが、2回使われる | 固定の値にしている。または、連番が再起動で0に戻る | 暗号化のたびに、安全な乱数で12バイトを作る |
-> | ノンスや鍵が推測される | `Math.random()` など、予測できる乱数で作った | `os.urandom` や `crypto.randomBytes` を使う |
+> | ノンスや鍵が推測される | `Math.random()` など、予測できる乱数で作った | `os.urandom` や `crypto.randomBytes` など、予測できない乱数を使う |
 > | 件数が増えると、乱数でも同じ値が出やすくなる | 1つの鍵で、暗号化しすぎている | 1つの鍵では[2の32乗（約43億）回まで](https://csrc.nist.gov/pubs/sp/800/38/d/final)にし、その前に鍵を替える |
 
 ## 改ざんを見つける
@@ -90,12 +90,12 @@ saved = nonce + box.encrypt(nonce, b"090-0000-0000", aad)
 phone = box.decrypt(saved[:12], saved[12:], aad)
 ```
 
-Pythonの[cryptography](https://cryptography.io/en/latest/hazmat/primitives/aead/)では、タグは暗号文の後ろに付きます。
+Pythonの暗号ライブラリ[cryptography](https://cryptography.io/en/latest/hazmat/primitives/aead/)では、タグは暗号文の後ろに付きます。
 
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
-> | 改ざんされた内容を、処理してしまう | Node.jsの `update()` は、[タグを確かめる前の内容](https://nodejs.org/api/crypto.html#decipherupdatedata-inputencoding-outputencoding)を返す | `final()` が成功してから使う |
-> | 4バイトのタグでも、復号できる | Node.js 25以前は、[短いタグも受け付ける](https://nodejs.org/api/deprecations.html#DEP0182) | `authTagLength: 16` を指定する |
+> | 改ざんされた内容を、処理してしまう | Node.jsで少しずつ復号する `update()` は、[タグを確かめる前の内容](https://nodejs.org/api/crypto.html#decipherupdatedata-inputencoding-outputencoding)を返す | 最後にタグを確かめる `final()` が成功してから使う |
+> | 4バイトのタグでも、復号できる | Node.js 25以前は、[短いタグも受け付ける](https://nodejs.org/api/deprecations.html#DEP0182) | タグの長さを、`authTagLength: 16` で指定する |
 
 ## 保存する形
 
@@ -107,12 +107,12 @@ Pythonの[cryptography](https://cryptography.io/en/latest/hazmat/primitives/aead
 
 ![暗号文どうしを比べても見つからず、HMACの列を足すと完全一致で探せるが、前方一致では探せないことを順に示した図](scene:aes-search)
 
-HMACは、鍵を使うハッシュです。同じ値の行が同じになるため、「AとBの電話番号は同じ」ということは、データを見た人に分かります。
+HMACは、同じ番号の行で同じ値になるため、「AとBの電話番号は同じ」ということは、データを見た人に分かります。
 
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
-> | 検索用の値から、電話番号を当てられる | 鍵のないSHA-256を使った。090で始まる番号は1億通りなので、すべて計算できる | 暗号化とは別の鍵で、HMACを計算する |
-> | 同じ番号を、2回登録できる | 暗号文は毎回違うため、一意制約が効かない | 検索用の列に、制約を付ける |
+> | 検索用の値から、電話番号を当てられる | 鍵を使わないハッシュのSHA-256で計算した。090で始まる番号は1億通りなので、すべて計算できる | 暗号化とは別の鍵で、HMACを計算する |
+> | 同じ番号を、2回登録できる | 暗号文は毎回違うため、重複を断る一意制約が効かない | 検索用の列に、制約を付ける |
 > | 並べ替えや集計が、遅くなる | すべての行を、アプリで復号している | 並べ替えに使う列は、暗号化が必要かを先に決める |
 
 ## 鍵を保管し、入れ替える
@@ -133,7 +133,7 @@ HMACは、鍵を使うハッシュです。同じ値の行が同じになるた�
 > | --- | --- | --- |
 > | 入れ替えの途中で、一部のサーバーだけ復号に失敗する | 新しい鍵を知らないサーバーが残っているのに、v2の鍵で書き始めた | 復号できる状態を先に全台へ配り、その後で暗号化を切り替える |
 > | 漏れたデータキーで、読まれ続ける | [KMSの鍵の自動更新](https://docs.aws.amazon.com/kms/latest/developerguide/rotate-keys.html)では、データキーもデータも変わらない | 新しいデータキーで、データを暗号化し直す |
-> | パスワードを鍵にしたら、破られた | パスワードは候補が少なく、順に試される | [scryptやArgon2id](https://cryptography.io/en/latest/hazmat/primitives/key-derivation-functions/)で、ソルトを加えて鍵を作る。プログラムだけが使う鍵は、乱数で作る |
+> | パスワードを鍵にしたら、破られた | パスワードは候補が少なく、順に試される | 計算に時間のかかる[scryptやArgon2id](https://cryptography.io/en/latest/hazmat/primitives/key-derivation-functions/)で、ソルト（鍵ごとに変える乱数）を加えて鍵を作る。プログラムだけが使う鍵は、乱数で作る |
 
 ## 復号に失敗したとき
 
