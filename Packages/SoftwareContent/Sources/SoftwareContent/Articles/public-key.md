@@ -26,7 +26,7 @@
 
 ![公開鍵だけでは5MBのファイルを暗号化できず、ファイルを共通鍵で、共通鍵を公開鍵で暗号化して送り、受け取った人が秘密鍵で共通鍵を取り出してファイルを戻すことを順に示した図](scene:pk-hybrid)
 
-図の190バイトは、乱数を混ぜるOAEPという方式とSHA-256（内容から32バイトの値を作るハッシュ関数）を使う場合の上限です。古い方式のPKCS#1 v1.5は、[互換のため](https://www.rfc-editor.org/rfc/rfc8017.html#section-7)だけに残されています。
+図の190バイトは、乱数を混ぜるOAEPという方式とSHA-256（内容から32バイトの値を作るハッシュ関数）を使う場合の上限です。古い暗号化の方式（PKCS#1 v1.5）は、[互換のため](https://www.rfc-editor.org/rfc/rfc8017.html#section-7)だけに残されています。
 
 ## 鍵交換で、同じ鍵を作る
 
@@ -130,7 +130,7 @@ const ok = verify(null, body, publicKey, signature); // true
 
 ![PCがknown_hostsの記録と署名でサーバーを確かめ、サーバーがauthorized_keysの登録と、別の接続では使えない署名で利用者を確かめること、サーバーの公開鍵が記録と違うと接続を止めることを順に示した図](scene:pk-ssh)
 
-署名する値は、[SSHの仕様](https://www.rfc-editor.org/rfc/rfc4252.html#section-7)で決められています。[Git](topic:git)のコミットも、SSHの鍵で署名できます。
+図の「この接続だけの値」は、[SSHの仕様](https://www.rfc-editor.org/rfc/rfc4252.html#section-7)で決められています。[Git](topic:git)のコミットも、SSHの鍵で署名できます。
 
 ![作者の名前だけでは別の人が花子に見せかけたコミットを見分けられず、前もって登録した花子の公開鍵で署名を確かめると、花子が作ったかが分かることを順に示した図](scene:pk-commit)
 

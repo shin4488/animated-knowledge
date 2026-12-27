@@ -54,7 +54,7 @@ enum TCPScenes {
                 ], startsNewPage: true),
                 .init(caption: "送り直しが届くと、順番どおりに渡します。", events: [
                     .together([.link(from: "sent2", to: "held2", .request, label: "もう一度送る"), .text("held2", "2", .request)]),
-                    .together([.link(from: "held2", to: "read2", .response), .text("read2", "2", .response)]),
+                    .together([.link(from: "held2", to: "read2", .response), .text("read2", "2", .response), .text("result", "")]),
                     .together([.link(from: "held3", to: "read3", .response), .text("read3", "3", .response)]),
                     .together([.link(from: "held4", to: "read4", .response), .text("read4", "4", .response)]),
                     .text("result", "アプリは、1から4を順番どおりに読める", .response),
@@ -112,10 +112,10 @@ enum TCPScenes {
         participants: ["クライアント", "OS\nサーバー側", "アプリ\nサーバー側"],
         steps: [
             .init(caption: "接続したいことを、相手に伝えます。", events: [
-                .message(from: 0, to: 1, "SYN", detail: "接続したい\n自分の番号は\n1000から", tone: .request),
+                .message(from: 0, to: 1, "SYN", detail: "接続したい\n順番を示す\n番号は1000から", tone: .request),
             ]),
             .init(caption: "サーバーのOSが、受け入れます。", events: [
-                .message(from: 1, to: 0, "SYN-ACK", detail: "受け入れる\n自分の番号は\n5000から", tone: .response),
+                .message(from: 1, to: 0, "SYN-ACK", detail: "受け入れる\n順番を示す\n番号は5000から", tone: .response),
             ]),
             .init(caption: "3回目の合図で、接続が完成します。", events: [
                 .message(from: 0, to: 1, "ACK", detail: "確認した", tone: .request),
@@ -147,7 +147,7 @@ enum TCPScenes {
                 .note(at: 0, "Connection refused\n（すぐに失敗）", tone: .failure),
             ]),
             .init(caption: "途中で捨てられると、返事が来ません。", events: [
-                .marker("返事がない場合（サーバーの停止中も同じ）"),
+                .marker("返事がない場合（サーバー停止中にも起こる）"),
                 .message(from: 0, to: 1, "SYN", detail: "接続したい", tone: .request),
                 .note(at: 1, "通さずに捨てる", tone: .failure),
                 .note(at: 0, "返事を待つ", tone: .waiting),
@@ -185,7 +185,7 @@ enum TCPScenes {
                 .message(from: 0, to: 1, "最後のデータ", tone: .request, isLost: true),
                 .note(at: 1, "後に続くデータがなく\n失われたと気付けない", tone: .waiting),
                 .note(at: 0, "ACKが来ない\n往復の時間から決めた分だけ待つ", tone: .waiting),
-                .marker("0.3秒後（往復に0.1秒かかる場合）"),
+                .marker("0.3秒後（Linuxで、往復0.1秒の場合）"),
                 .message(from: 0, to: 1, "最後のデータ", detail: "再送", tone: .request),
                 .message(from: 1, to: 0, "ACK", detail: "届いた", tone: .response),
             ], startsNewPage: true),
@@ -286,7 +286,7 @@ enum TCPScenes {
             groups: [
                 .init(title: "先に閉じた側：多いだけなら、異常ではない", lanes: lanes("TIME_WAIT", color: DiagramTone.note.color, length: 60, after: "消える")),
                 .init(title: "閉じられた後、closeを忘れた側", lanes: lanes("CLOSE_WAIT のまま消えない", color: DiagramTone.failure.color, length: 120) + [
-                    .init(name: "次の接続", segments: [.init(start: 30, end: 120, label: "プロセスの上限に達し、受け取れない", color: DiagramTone.failure.color, style: .text)]),
+                    .init(name: "次の接続", segments: [.init(start: 30, end: 120, label: "プロセスの接続数が上限で、受け取れない", color: DiagramTone.failure.color, style: .text)]),
                 ]),
             ],
             steps: [

@@ -78,9 +78,9 @@ enum ProxyScenes {
                 .init(caption: "どのパスへのリクエストも、同じように分けます。", events: [
                     .together([.link(from: "L4Address", to: "L4", .request), .mark(["L4Address"], .request)]),
                     .text("L4Path", "HTTPの内容\n見ない", .waiting),
-                    .together([.link(from: "L4", to: "a", .request), .text("a", "サーバーA\n1件目", .request)]),
-                    .together([.link(from: "L4", to: "b", .request), .text("b", "サーバーB\n2件目", .request)]),
-                    .text("L4Note", "同じ役割のサーバーに分けて送る\nパスやホスト名では、送り先を変えられない", .note),
+                    .together([.link(from: "L4", to: "a", .request), .text("a", "サーバーA\n接続1", .request)]),
+                    .together([.link(from: "L4", to: "b", .request), .text("b", "サーバーB\n接続2", .request)]),
+                    .text("L4Note", "接続ごとに、同じ役割のサーバーへ分ける\nパスやホスト名では、送り先を変えられない", .note),
                 ]),
                 .init(caption: "注文のリクエストは、注文用のサーバーに送ります。", events: [
                     .together([.link(from: "L7Path", to: "L7", .request), .mark(["L7Path"], .request)]),
@@ -210,7 +210,8 @@ enum ProxyScenes {
                 .init(title: "良い例：先に、Aへ送るのをやめる", lanes: [
                     routing(until: 18),
                     .init(name: "SIGTERM", segments: [
-                        .init(start: 26, end: 43, label: "Aに終了の合図", color: DiagramTone.note.color, style: .text),
+                        .init(start: 26, end: 28, color: DiagramTone.note.color),
+                        .init(start: 28, end: 43, label: "終了の合図", color: DiagramTone.note.color, style: .text),
                     ]),
                     .init(name: "サーバーA", segments: [
                         request(0, 14, "完了"), request(16, 48, "最後まで処理して完了"), stopped(50),

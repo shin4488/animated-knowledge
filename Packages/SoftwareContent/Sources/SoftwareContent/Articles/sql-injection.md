@@ -58,7 +58,7 @@ db.execute(
 | データベース | [node-postgres](https://node-postgres.com/features/queries)（値を渡したとき）、Pythonの[psycopg 3](https://www.psycopg.org/psycopg3/docs/basic/from_pg2.html#server-side-binding) |
 | ライブラリ | psycopg2、PHPのPDO（[MySQLでの初期設定](https://www.php.net/manual/en/ref.pdo-mysql.php)） |
 
-IPA（情報処理推進機構）は、原理的に問題が起きなくなる、[データベース側の方式のほうが優れている](https://www.ipa.go.jp/security/vuln/websecurity/sql.html)としています。
+どちらでも防げますが、IPA（情報処理推進機構）は、原理的に問題が起きなくなる、[データベース側の方式のほうが優れている](https://www.ipa.go.jp/security/vuln/websecurity/sql.html)としています。
 
 > | 避ける | すること |
 > | --- | --- |
@@ -72,7 +72,7 @@ IPA（情報処理推進機構）は、原理的に問題が起きなくなる�
 
 ![並び順の列をプレースホルダーで渡すと並び替わらず、コードに書いた一覧から選ぶと並び替わり、一覧にない入力は既定の順になることを示した図](scene:sqli-order-by)
 
-`items` が空でないときの例です。
+商品名の配列 `items`（1件以上）は件数分の `?` で渡し、並び順は一覧から選ぶ例です。
 
 ```python
 SORTS = {"price": "price DESC", "new": "id DESC"}

@@ -130,7 +130,7 @@ enum AuthScenes {
                     .together([save("A", "Argon2id", "b371588d…\n＋ソルトA", .response), save("B", "Argon2id", "2db72564…\n＋ソルトB", .response)]),
                     .text("valueNote", "同じパスワードでも、違う値", .response),
                     .text("leakHead", "データベースが漏れても"),
-                    .text("leak", "候補を1秒に約30個しか計算できず\n探し当てにくい", .response),
+                    .text("leak", "候補を1秒に約65個しか計算できず\n探し当てにくい", .response),
                 ], startsNewPage: true),
                 .init(caption: "ログインでは、計算し直して比べます。", events: [
                     .text("title", "ログインのとき"),
@@ -239,7 +239,7 @@ enum AuthScenes {
                 .init(title: "セッション", lanes: [
                     .init(name: "状態", segments: [
                         .init(start: 0, end: 15, label: "使える", color: valid),
-                        .init(start: 15, end: 60, label: "共有ストアから消すと、すぐに使えない", color: valid, style: .text),
+                        .init(start: 15, end: 60, label: "共有ストアから消すと、もう使えない", color: valid, style: .text),
                     ]),
                 ], result: "ログアウト後 0分"),
                 .init(title: "期限が60分のトークン", lanes: [
@@ -413,7 +413,7 @@ enum AuthScenes {
                     .text("title", "401が返る：値は付いていた"),
                     pass(["sent", "verified"]),
                     .together([.mark(["verified"], .failure), .link(from: "verified", to: "allowed", .failure, isBlocked: true)]),
-                    .text("verifiedNote", "検証に失敗\n→ 期限、署名の鍵\n宛先、セッションの\n有無を見る", .failure),
+                    .text("verifiedNote", "検証に失敗\n→ 期限、署名の鍵、\n宛先、セッションの\n有無を見る", .failure),
                 ], startsNewPage: true),
                 .init(caption: "403なら、本人の確認は済み、許可で止まっています。", events: [
                     .text("title", "403か404が返る"),

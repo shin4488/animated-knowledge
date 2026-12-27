@@ -187,7 +187,7 @@ enum PublicKeyScenes {
             ], startsNewPage: true),
             .init(caption: "相手の署名があれば、すり替えに気付けます。", events: [
                 .marker("送る数に、相手の署名を付ける場合"),
-                .note(at: 0, "届いた公開鍵は、すり替えられる\n→ 本物を、前もって手に入れておく"),
+                .note(at: 0, "相手の公開鍵は、前もって手に入れる\n（届いたものは、すり替えられるため）"),
                 .message(from: 2, to: 1, "19", detail: "＋19への署名", tone: .request),
                 .note(at: 1, "相手の秘密鍵がなく、\n21への署名は作れない", tone: .failure),
                 .message(from: 1, to: 0, "21", detail: "＋19への署名", tone: .failure),
@@ -261,7 +261,7 @@ enum PublicKeyScenes {
             ]),
             .init(caption: "コピーを送るだけで、検証に成功します。", events: [
                 .message(from: 1, to: 2, "同じ通知", detail: "＋同じ署名", tone: .failure),
-                .note(at: 2, "検証に成功し、2回目と\n分からず、また100円を足す\n→ 送られるたびに増える", tone: .failure),
+                .note(at: 2, "検証に成功、2回目と気付かず\nまた100円を足す\n→ 送られるたびに増える", tone: .failure),
             ]),
             .init(caption: "署名のほかに、番号と時刻も確かめます。", events: [
                 .marker("番号と送信時刻も確かめる場合"),

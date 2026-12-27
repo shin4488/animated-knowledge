@@ -98,7 +98,7 @@ const json = JSON.stringify(user)
 
 ## HTMLやファイルを受け取る
 
-![太字を使える投稿欄では、エスケープするとタグがそのまま見えるため、許可したものだけを残す（サニタイズ）こと、許可の一覧にある太字とリンクは残し、一覧にないjavascriptのURL、onerror、scriptを除くことと、除くものを一覧にすると書き漏らしたonfocusが動くことを示した図](scene:xss-sanitize)
+![太字やリンクを使える投稿欄では、エスケープするとタグがそのまま見えるため、許可したものだけを残す（サニタイズ）こと、許可の一覧にある太字とリンクは残し、一覧にないjavascriptのURL、onerror、scriptを除くことと、除くものを一覧にすると書き漏らしたonfocusが動くことを示した図](scene:xss-sanitize)
 
 自分で置換を書かず、[DOMPurify](https://github.com/cure53/DOMPurify)などのライブラリを使います。ブラウザの [`setHTML()`](https://developer.mozilla.org/en-US/docs/Web/API/Element/setHTML) でもできますが、未対応のブラウザがあります。
 
@@ -114,7 +114,7 @@ const json = JSON.stringify(user)
 
 ## 漏れに備えるCSP
 
-[CSP（Content Security Policy）](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CSP)は、許可していないスクリプトを、ブラウザに止めさせる設定です。
+[CSP（Content Security Policy）](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CSP)は、エスケープに加えて、許可していないスクリプトをブラウザに止めさせる設定です。
 
 ![CSPがないと、エスケープの漏れで入り込んだスクリプトも動き、CSPがあるとnonceの値が同じスクリプトだけが動くことと、値が応答ごとに変わるため前の値では動かないことを示した図](scene:xss-csp)
 

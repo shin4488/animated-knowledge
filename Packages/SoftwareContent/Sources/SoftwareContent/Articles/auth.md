@@ -19,7 +19,7 @@
 
 ## パスワードの保存
 
-![パスワードをそのまま保存すると漏れたときに読まれ、元に戻せない値（ハッシュ）に変えても、SHA-256では候補を1秒に約130万個試され、Argon2idとソルトでは約30個に減ること、ソルトをハッシュと一緒に保存することと、ログインのときに計算し直して比べることを示した図](scene:auth-password)
+![パスワードをそのまま保存すると漏れたときに読まれ、元に戻せない値（ハッシュ）に変えても、SHA-256では候補を1秒に約130万個試され、Argon2idとソルトでは約65個に減ること、ソルトをハッシュと一緒に保存することと、ログインのときに計算し直して比べることを示した図](scene:auth-password)
 
 図の回数は、M2のMacのNode.jsで、1つずつ計算して測った例です。Argon2idには、Webの安全対策を扱う団体[OWASPが勧める最小の設定](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html)（メモリ19MiB、繰り返し2回）を使いました。
 
@@ -82,7 +82,7 @@ Cookieの動きは[Cookie](topic:cookie)、セッションの保存場所は[HTT
 
 ## 外部のアカウントでログインする
 
-![ブラウザが認可サーバーで本人の確認を受け、認可コードを自分のアプリに渡し、アプリのサーバーがブラウザを通さずにIDトークンへ交換して、セッションを始める図](scene:auth-code-flow)
+![ブラウザが認可サーバーで本人の確認を受け、認可コードを自分のアプリに渡し、アプリのサーバーが、始めたのと同じブラウザかをstateの値で確かめ、ブラウザを通さずにIDトークンへ交換して、セッションを始める図](scene:auth-code-flow)
 
 図は、だれがログインしたかを伝える仕組み（[OpenID Connect](https://openid.net/specs/openid-connect-core-1_0.html)）の流れです。防げる攻撃と、エラーの調べ方は、[OAuthとOpenID Connect](topic:oauth)で扱います。
 

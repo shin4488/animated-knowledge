@@ -65,7 +65,7 @@ CMD ["node", "server.js"]
 
 ![アプリからlocalhostにつなぐと自分のコンテナを指して失敗し、dbという名前でつなぐとDockerがIPアドレスに変えてデータベースのコンテナに届くこと、初期設定のネットワークでは名前を使えず、作ったネットワークを両方に指定することを比べた図](scene:docker-localhost)
 
-Docker Compose（複数のコンテナを動かすツール）は、[同じネットワークを自動で作り](https://docs.docker.com/compose/how-tos/networking/)、設定に書いた名前で接続できるようにします。図の最後は、`docker run` の[初期設定のネットワーク](https://docs.docker.com/engine/network/drivers/bridge/)です。
+Docker Compose（複数のコンテナを動かすツール）は、[1つのネットワークを自動で作り](https://docs.docker.com/compose/how-tos/networking/)、設定に書いた名前で接続できるようにします。図の最後の[初期設定のネットワーク](https://docs.docker.com/engine/network/drivers/bridge/)は使いません。
 
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |

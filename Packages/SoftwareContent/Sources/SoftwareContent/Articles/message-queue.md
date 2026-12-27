@@ -44,9 +44,9 @@ Kafkaのメッセージは、読んでも消えず、決めた期間は残りま
 
 ## 同じメッセージが2回届く
 
-![隠す時間（可視性タイムアウト）の30秒より処理が長いと別のワーカーにも渡って2回実行され、処理しながら延長すると1回で済み、途中で止まったときは別のワーカーが代わることを比べた図](scene:mq-visibility)
+![隠す時間（可視性タイムアウト）の30秒より処理が長いと別のワーカーにも渡って2回実行され、処理しながら延長するとふつうは1回で済み、途中で止まったときは別のワーカーが代わることを比べた図](scene:mq-visibility)
 
-延長しても、完了を伝える直前に止まれば2回届きます。
+延長しても、完了を伝える直前に止まったときなどは、2回届きます。
 
 ![2回届くたびにポイントを足すと200になり、依頼のIDを同じトランザクションで記録すると2回目を飛ばして100のままになり、この性質を冪等と呼ぶことを示した図](scene:mq-idempotent)
 
@@ -63,7 +63,7 @@ WHERE user_id = 8;
 COMMIT;
 ```
 
-Kafkaには、結果を1回分にする機能もありますが、[Kafkaから読んでKafkaに書く処理](https://kafka.apache.org/44/design/design/#message-delivery-semantics)が対象です。
+Kafkaには、結果を1回分にする機能もありますが、[Kafkaから読んでKafkaに書く処理](https://kafka.apache.org/44/design/design/#message-delivery-semantics)が対象です。データベースの更新は対象外なので、IDを記録します。
 
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
@@ -141,7 +141,7 @@ Kafkaには、結果を1回分にする機能もありますが、[Kafkaから�
 
 ![FOR UPDATEだけでは、2つのワーカーが同じ行を取ろうとすると片方が待ち、SKIP LOCKEDを付けると別々の行を取り、止まったワーカーの行は5分後に取り直せることを示した図](scene:mq-skip-locked)
 
-PostgreSQLの [`FOR UPDATE SKIP LOCKED`](https://www.postgresql.org/docs/16/sql-select.html#SQL-FOR-UPDATE-SHARE) を使うSQLです。終わったら、`status` を `done` に変えます。
+PostgreSQLの [`FOR UPDATE SKIP LOCKED`](https://www.postgresql.org/docs/16/sql-select.html#SQL-FOR-UPDATE-SHARE) で、依頼を1件取るSQLです。処理が終わったら、`status` を `done` に変えます。
 
 ```sql
 UPDATE jobs

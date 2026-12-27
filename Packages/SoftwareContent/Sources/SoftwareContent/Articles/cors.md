@@ -6,7 +6,7 @@
 
 ![悪意のあるサイトのスクリプトが、利用者のブラウザで動き、Cookieを使ってショップの注文を取得すること、応答を読めれば、社内のサーバーの応答も含めて攻撃者に届くこと、実際のブラウザは応答をスクリプトに渡さないことを順に示した図](scene:cors-why)
 
-この制限を、[同一オリジンポリシー](https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Same-origin_policy)と呼びます。
+この制限を、[同一オリジンポリシー](https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Same-origin_policy)と呼びます。Chromeは、公開のサイトから社内への接続に、[利用者の許可](https://developer.chrome.com/blog/local-network-access)も求めます。
 
 ## 何が止まり、何が止まらないか
 

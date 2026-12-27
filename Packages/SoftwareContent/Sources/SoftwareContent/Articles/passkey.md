@@ -96,7 +96,7 @@ function verifyLogin(res, challenge, passkey) {
 
 ## ログイン画面を作る
 
-![ページを開いたときにgetを呼んで待ち、入力欄に触れるとパスキーとパスワードが同じ一覧に並び、パスキーがある人は署名で、ない人は同じ画面でパスワードを選んでログインすることを示した図](scene:passkey-autofill)
+![入力欄のautocompleteにwebauthnを書き、ページを開いたときに、mediationをconditionalにしたgetを呼んで選ばれるまで待ち、入力欄に触れるとパスキーとパスワードが同じ一覧に並び、パスキーがある人は署名で、ない人は同じ画面でパスワードを選んでログインすることを示した図](scene:passkey-autofill)
 
 候補に出るのは、[Chrome 108、Safari 16.1、Firefox 122から](https://passkeys.dev/device-support/)です。JSONを引数の形に変える `parseRequestOptionsFromJSON()` は、[2025年3月](https://developer.mozilla.org/en-US/docs/Web/API/PublicKeyCredential/parseRequestOptionsFromJSON_static)から、主要なブラウザで使えます。
 

@@ -56,7 +56,7 @@ ok = (u.scheme == "https"
 
 ![どのサイトのURLも受け取る機能で、10.0.3.8は文字の確認で断れるが、同じIPを表す整数と、社内のIPを登録したドメイン名は確認を通って社内に接続することと、IPに変換した後で確かめればどれも断れること、断るIPを並べずに外部のIPだけを許可することを示した図](scene:ssrf-notation)
 
-判定には、Pythonなら [`is_global`](https://docs.python.org/3/library/ipaddress.html#ipaddress.IPv4Address.is_global) を使います。数値で比べることは[URLの仕様](https://www.rfc-editor.org/rfc/rfc3986.html#section-7.4)に、断る範囲は[IANAの一覧](https://www.iana.org/assignments/iana-ipv4-special-registry/iana-ipv4-special-registry.xhtml)にあります。
+判定には、Pythonなら [`is_global`](https://docs.python.org/3/library/ipaddress.html#ipaddress.IPv4Address.is_global) を使います。文字列ではなく数値で比べることは、[URLの仕様](https://www.rfc-editor.org/rfc/rfc3986.html#section-7.4)も求めています。断る範囲は、[IANAの一覧](https://www.iana.org/assignments/iana-ipv4-special-registry/iana-ipv4-special-registry.xhtml)にあります。
 
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
@@ -98,7 +98,7 @@ def open_checked(host):
 
 - `AF_INET` でIPv4だけを使います。10.0.3.8を含むIPv6の `64:ff9b::a00:308` でも、`is_global` が真になるためです。
 - `server_hostname` は、[証明書](topic:tls)で本物のサーバーかを確かめるために渡します。
-- 返した接続は、`http.client` の `HTTPSConnection` の `sock` に入れて使います。
+- 返した接続を、`http.client` の `HTTPSConnection` の `sock` に入れて使うと、名前は調べ直されません。
 
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |

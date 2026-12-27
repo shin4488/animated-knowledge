@@ -25,11 +25,11 @@ CDNは、各地の拠点に、通信を中継する[リバースプロキシ](to
 
 ![サイトの名前をDNSでCDNに向けておくと、DNSがCDNのIPアドレスを返してブラウザが近くの拠点につながり、1回目は拠点がオリジンから取り寄せて保存し、2回目は拠点だけで返すことを順に示した図](scene:cdn-request)
 
-近い拠点につなぐため、CloudFrontは[DNS](topic:dns)の答えを変え、Cloudflareは[同じIPアドレスを各地の拠点で使います](https://developers.cloudflare.com/fundamentals/concepts/cloudflare-ip-addresses/)。応答は、[リクエストが来た拠点](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/HowCloudFrontWorks.html)にだけ保存されます。
+近い拠点につなぐため、CloudFrontは[DNS](topic:dns)の答えを変え、Cloudflareは[同じIPアドレスを各地の拠点で使います](https://developers.cloudflare.com/fundamentals/concepts/cloudflare-ip-addresses/)。応答は、[拠点ごとに保存](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/HowCloudFrontWorks.html)されます。
 
 ![中間のキャッシュがないと3つの拠点がそれぞれオリジンから取り寄せ、中間のキャッシュがあると東京の拠点が取り寄せた応答をロンドンと米国の拠点も受け取れるため、オリジンに届くのが1件になることを比べた図](scene:cdn-tier)
 
-中間のキャッシュは、CloudFrontの [Origin Shield](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/origin-shield.html)、Cloudflareの [Tiered Cache](https://developers.cloudflare.com/cache/how-to/tiered-cache/) で使えます。
+中間のキャッシュを1か所にまとめるには、CloudFrontでは [Origin Shield](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/origin-shield.html)、Cloudflareでは [Tiered Cache](https://developers.cloudflare.com/cache/how-to/tiered-cache/) を有効にします。
 
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |

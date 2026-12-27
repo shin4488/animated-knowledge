@@ -195,7 +195,7 @@ enum DNSScenes {
             ],
             steps: [
                 .init(caption: "登録を変えても、保存された古い答えが残ります。", group: 0, until: 67),
-                .init(caption: "移る時刻は、リゾルバーが保存した時刻で違います。", group: 0, until: 130),
+                .init(caption: "使うリゾルバーが違うと、答えの残り時間も違います。", group: 0, until: 130),
                 .init(caption: "TTLを短くする前の答えが、消えるのを待ちます。", group: 1, until: 72),
                 .init(caption: "登録を変えると、1分ほどで新しいサーバーに移ります。", group: 1, until: 130),
             ],

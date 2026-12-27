@@ -59,10 +59,10 @@ enum TLSScenes {
             ]),
             .init(caption: "接続先が本物かを、ブラウザが確かめます。", events: [
                 .marker("2. 接続先を確かめる（ここから暗号化）"),
-                .message(from: 1, to: 0, "証明書", detail: "ホスト名と公開鍵に、\n認証局が署名したデータ", tone: .response),
+                .message(from: 1, to: 0, "証明書", detail: "ホスト名と公開鍵に、\n認証局（発行元）が署名", tone: .response),
                 .note(at: 0, "認証局の署名を検証\n→ このホスト名の公開鍵", tone: .response),
                 .note(at: 0, "証明書は、だれでもコピーできる\n→ 本当の持ち主かは、まだ不明"),
-                .message(from: 1, to: 0, "サーバーの署名、Finished", detail: "持ち主だけが持つ秘密鍵で、\nこの接続のために作った値", tone: .response),
+                .message(from: 1, to: 0, "サーバーの署名、Finished（完了）", detail: "持ち主だけが持つ秘密鍵で、\nこの接続のために作った値", tone: .response),
                 .note(at: 0, "公開鍵で検証できた\n→ 対になる秘密鍵を持つ、本物", tone: .response),
             ], startsNewPage: true),
             .init(caption: "1往復待つだけで、リクエストを送れます。", events: [
@@ -81,7 +81,7 @@ enum TLSScenes {
         ],
         blocks: BlockDiagram(
             blocks: [
-                .init(id: "title", text: "クライアントが、3つを順に確かめる", x: 0, width: 1, y: 0, style: .label),
+                .init(id: "title", text: "クライアントが、3つを確かめる", x: 0, width: 1, y: 0, style: .label),
                 .init(id: "root", text: "ルート証明書\n認証局の大もと", x: 0.03, width: 0.42, y: 52, lines: 2),
                 .init(id: "middle", text: "中間証明書\nふだんの署名に使う", x: 0.03, width: 0.42, y: 148, lines: 2),
                 .init(id: "leaf", text: "サーバー証明書\nwww.example.com", x: 0.03, width: 0.42, y: 234, lines: 2),

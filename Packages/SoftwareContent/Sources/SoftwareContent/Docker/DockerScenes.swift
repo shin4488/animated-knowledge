@@ -261,7 +261,7 @@ enum DockerScenes {
 
     private static let localhost = RegionDiagram(
         regions: [
-            .init(title: "同じネットワーク", x: 0, width: 1, y: 28, height: 172, steps: 0 ... 2),
+            .init(title: "作ったネットワーク（初期設定とは別）", x: 0, width: 1, y: 28, height: 172, steps: 0 ... 2),
             .init(title: "初期設定のネットワーク", x: 0, width: 1, y: 28, height: 172, steps: 3 ... 3, tones: [3: .failure]),
             .init(title: "appコンテナ", x: 0.02, width: 0.42, y: 52, height: 142),
             .init(title: "dbコンテナ", x: 0.56, width: 0.42, y: 52, height: 142),
@@ -288,7 +288,7 @@ enum DockerScenes {
                 .init(caption: "コンテナの名前を、接続先に書きます。", events: [
                     .text("title", "名前 db でつなぐ場合"), .text("app", "アプリ\n接続先はdb"),
                     .together([.link(from: "app", to: "docker", .request, label: "dbはどこ？"), .text("docker", "Docker", .request)]),
-                    .together([.text("docker", "Docker\ndb → 172.23.0.2", .response), .text("dockerNote", "同じネットワークなら\n名前をIPアドレスに変える", .response)]),
+                    .together([.text("docker", "Docker\ndb → 172.23.0.2", .response), .text("dockerNote", "このネットワークでは\n名前をIPアドレスに変える", .response)]),
                     .together([.link(from: "app", to: "db", .response, label: "接続"), .mark(["db"], .response)]),
                 ], startsNewPage: true),
                 .init(caption: "ポートの公開は、ホストから使うときだけです。", events: [

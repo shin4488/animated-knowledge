@@ -197,14 +197,14 @@ enum HTTPScenes {
                     .link(from: "proxy3", to: "app3", .failure, isBlocked: true),
                     .text("proxy3", "正しい応答を\n受け取れない", .failure),
                     .together([.link(from: "proxy3", to: "code3", .failure), .text("code3", "502\n中継の失敗", .failure)]),
-                    .text("result", "502を決めたのは、プロキシ\n→ プロキシのログから調べる", .note),
+                    .text("result", "502を決めたのは、プロキシ\n→ アプリのログには残らない", .note),
                 ]),
                 .init(caption: "アプリは、処理を続けていることがあります。", events: [
                     .together([.link(from: "browser", to: "proxy", .request), .text("proxy4", "中継する"), .text("result", "")]),
                     .together([.link(from: "proxy4", to: "app4", .request), .text("app4", "処理に\n90秒かかる", .waiting)]),
                     .text("proxy4", "60秒で\n待つのをやめる", .failure),
                     .together([.link(from: "proxy4", to: "code4", .failure), .text("code4", "504\n時間切れ", .failure)]),
-                    .text("result", "504を決めたのも、プロキシ\n→ プロキシのログから調べる", .note),
+                    .text("result", "504を決めたのも、プロキシ\n→ アプリの遅い処理を探す", .note),
                 ]),
             ]
         )

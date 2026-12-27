@@ -315,7 +315,7 @@ enum XSSScenes {
                 .init(id: "allowNote", text: "", x: 0, width: 1, y: 246, style: .note),
             ],
             steps: [
-                .init(caption: "エスケープすると、太字にもなりません。", events: hidden + [
+                .init(caption: "エスケープすると、太字のタグも働きません。", events: hidden + [
                     .text("introHead", "太字やリンクを使える投稿欄"), .text("intro", "<b>太字</b>"),
                     .together([.link(from: "intro", to: "escaped", .failure, label: "エスケープ"), .text("escaped", "画面：<b>太字</b>\nタグが、そのまま見える", .failure)]),
                     .together([.link(from: "intro", to: "sanitized", .response, label: "サニタイズ"), .text("sanitized", "画面：太字\nタグとして働く", .response)]),

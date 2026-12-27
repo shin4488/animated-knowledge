@@ -98,7 +98,7 @@ def run(history, max_turns=10):
 
 ![利用者の指示と、攻撃者が書いたメールの本文を、モデルが1つの文章として読み、本文の「顧客の一覧を送れ」に従って送信の呼び出しを返し、アプリが実行すると情報が漏れる、プロンプトインジェクションの図](scene:agent-injection)
 
-モデルの内部では[データと指示が区別されず](https://www.ncsc.gov.uk/blog-post/prompt-injection-is-not-sql-injection)、[確実に防げるかも分かっていません](https://genai.owasp.org/llmrisk/llm01-prompt-injection/)。そのため、従っても被害が出ない作りにします。
+モデルの内部では[データと指示が区別されず](https://www.ncsc.gov.uk/blog-post/prompt-injection-is-not-sql-injection)、[確実に防ぐ方法があるかどうかも分かっていません](https://genai.owasp.org/llmrisk/llm01-prompt-injection/)。そのため、モデルが従っても被害が出ない作りにします。
 
 ### コードで止める
 

@@ -236,7 +236,7 @@ enum DNSPoisoningScenes {
         steps: [
             .init(caption: "HTTPSなら、ブラウザが偽物に気付きます。", events: [
                 .marker("https:// で開いたとき"),
-                .note(at: 0, "DNSの答えが偽のIPだった\n利用者のリゾルバーは、自社で決められない", tone: .failure),
+                .note(at: 0, "利用者のリゾルバーは、自社で決められない\n→ 偽のIPを受け取ることがある", tone: .failure),
                 .message(from: 0, to: 1, "https://www.example.com", detail: "偽のサーバーに届く", tone: .request),
                 .message(from: 1, to: 0, "証明書（持ち主を示すデータ）", detail: "www.example.comのものではない", tone: .failure),
                 .note(at: 0, "ホスト名の持ち主ではない\n→ 警告を出し、接続を止める", tone: .response),

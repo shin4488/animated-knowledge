@@ -28,6 +28,8 @@ TCPが届けるのは[区切りのないバイトの並び](https://www.rfc-edit
 
 ![待ち受けがないとRSTが返ってすぐに拒否され、途中で捨てられるかサーバーが停止中だと、SYNを送り直した後にタイムアウトすることを比べた図](scene:tcp-connect-errors)
 
+Linuxでは、同じネットワークのサーバーが止まっていると、約3秒で `No route to host` になることもあります。
+
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
 > | 起動しているコンテナに、別のコンテナから接続すると、拒否される | アプリが、コンテナの中からしか届かない `127.0.0.1` で待ち受けている（公開したポートを通すと、拒否ではなく[切断](topic:docker)になる） | すべてのアドレスを表す `0.0.0.0` で待ち受ける |
@@ -36,7 +38,7 @@ TCPが届けるのは[区切りのないバイトの並び](https://www.rfc-edit
 
 ## 失われたデータを送り直す
 
-![途中のデータが失われると同じ番号のACKが続いて再送され、最後のデータが失われると時間を待ってから再送されることを示した図](scene:tcp-retransmit)
+![途中のデータが失われると、同じ番号のACK（届いた知らせ）が続いて再送され、最後のデータが失われると、往復の時間から決めた分だけ待ってから再送されることを示した図](scene:tcp-retransmit)
 
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
@@ -75,7 +77,7 @@ ACKを待たずに送れる量は、次の2つの上限のうち、小さいほ�
 
 ### 残っている状態を見分ける
 
-![TIME_WAITは60秒で消え、closeを忘れた側のCLOSE_WAITは消えずに増え、プロセスが開ける接続の数の上限に達すると次の接続を受け取れないことを、3つの接続で比べた図](scene:tcp-remaining-states)
+![TIME_WAITは60秒で消えるため、多いだけなら異常ではないことと、closeを忘れた側のCLOSE_WAITは消えずに増え、プロセスが開ける接続の数の上限に達すると次の接続を受け取れないことを、3つの接続で比べた図](scene:tcp-remaining-states)
 
 > 状態ごとの数は、Linuxでは、`ss` の結果から状態の列を `awk` で取り出して数えます。
 >
@@ -102,7 +104,7 @@ ACKを待たずに送れる量は、次の2つの上限のうち、小さいほ�
 
 ![通信がない間にNATなどが接続の記録を消すと、次の送信が拒否されるか、返事がなくなること、keepaliveを送ると記録が残ることを示した図](scene:tcp-idle)
 
-記録を消すまでの時間は機器によって違い、AWSのNATゲートウェイは[350秒](https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateway-troubleshooting.html#nat-gateway-troubleshooting-timeout)です。HTTPのKeep-Aliveは、応答の後も接続を使い回す設定で、図のkeepaliveとは別のものです。
+記録を消すまでの時間は、NATやファイアウォールごとに違い、AWSのNATゲートウェイは[350秒](https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateway-troubleshooting.html#nat-gateway-troubleshooting-timeout)です。HTTPのKeep-Aliveは、応答の後も接続を使い回す設定で、図のkeepaliveとは別のものです。
 
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |

@@ -69,7 +69,7 @@ claims = jwt.decode(
 
 ![送る人が自由に書けるalgをHS256に変え、公開鍵の文字列を共通鍵として使ったHS256の署名が、algに従うAPIでは一致し、方式をRS256だけに決めると断れることを順に示した図](scene:jwt-alg-confusion)
 
-`alg` に従うAPIでは、`alg` を `none` にして、署名を消したトークンも通ります。PyJWTの1.5.0から2.3.0にも、図の攻撃が一部の形式の公開鍵で通る[脆弱性](https://github.com/jpadilla/pyjwt/security/advisories/GHSA-ffqj-6fqr-9h24)がありました（2.4.0で修正）。
+`alg` に従うAPIでは、`alg` を `none` にして、署名を消したトークンも通ります。PyJWTの1.5.0から2.3.0にも、すべての方式を許可していると、図の攻撃が一部の形式の公開鍵で通る[脆弱性](https://github.com/jpadilla/pyjwt/security/advisories/GHSA-ffqj-6fqr-9h24)がありました（2.4.0で修正）。
 
 > | 避ける | すること |
 > | --- | --- |

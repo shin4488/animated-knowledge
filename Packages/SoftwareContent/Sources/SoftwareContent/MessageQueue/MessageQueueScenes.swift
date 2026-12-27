@@ -234,7 +234,7 @@ enum MessageQueueScenes {
                     .together([.link(from: "queue0", to: "a0", .request, label: "渡す"), .text("a", "処理に45秒かかる", .request), .text("hideShort", "隠す", .note)]),
                     .together([.link(from: "a20", to: "queue20", .note, label: "20秒で延長"), .text("extended", "さらに30秒隠す", .note)]),
                     .together([.link(from: "a45", to: "queue45", .response, label: "完了"), .text("removed", "依頼を消す", .response)]),
-                    .text("bNote", "Bには渡らないので、1回で済む", .response),
+                    .text("bNote", "ふつうはBに渡らず、1回で済む", .response),
                 ], startsNewPage: true),
                 .init(caption: "本当に止まったときは、別のワーカーに渡ります。", events: [
                     .text("title", "延長する前に、ワーカーAが止まった場合"),

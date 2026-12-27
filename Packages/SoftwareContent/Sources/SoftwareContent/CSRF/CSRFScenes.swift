@@ -116,15 +116,15 @@ enum CSRFScenes {
                 .init(id: "headFormat", text: "送る型\nContent-Type", x: 0, width: 0.27, y: 24, style: .label, lines: 2),
                 .init(id: "headBrowser", text: "ブラウザが\n許可を確認", x: 0.33, width: 0.19, y: 24, style: .label, lines: 2),
                 .init(id: "headAPI", text: "APIの動き", x: 0.62, width: 0.38, y: 24, style: .label, lines: 2),
-                .init(id: "conclusion", text: "", x: 0, width: 1, y: 360, style: .note),
+                .init(id: "conclusion", text: "", x: 0, width: 1, y: 374, style: .note),
             ] + rows.indices.flatMap { row -> [BlockDiagram.Block] in
-                let y = 66 + CGFloat(row) * 92 + (row > 0 ? 14 : 0)
+                let y = 66 + CGFloat(row) * 106
                 return [
                     .init(id: "format\(row)", text: rows[row], x: 0, width: 0.27, y: y + 7, lines: 2),
                     .init(id: "browser\(row)", text: "", x: 0.33, width: 0.19, y: y + 7, lines: 2),
                     .init(id: "ignore\(row)", text: "", x: 0.62, width: 0.38, y: y),
                     .init(id: "check\(row)", text: "", x: 0.62, width: 0.38, y: y + 29),
-                    .init(id: "note\(row)", text: "", x: 0, width: 1, y: y + 59, style: .note, lines: row == 0 ? 2 : 1),
+                    .init(id: "note\(row)", text: "", x: 0, width: 1, y: y + 59, style: .note, lines: row == 2 ? 1 : 2),
                 ]
             },
             steps: [
@@ -137,7 +137,7 @@ enum CSRFScenes {
                 .init(caption: "型を見ないAPIだけが、攻撃されます。", events: [
                     .together([.link(from: "format1", to: "browser1", .request), .text("browser1", "しない", .note)]),
                     .together([.link(from: "browser1", to: "ignore1", .failure), .text("ignore1", "型を見ない：処理する", .failure)]),
-                    .text("note1", "fetchなら本文をJSONの形にして送れる → 読めてしまう", .failure),
+                    .text("note1", "fetchなら本文をJSONの形にして送れる → 読めてしまう\nフォームの型を付けても、同じように送れる", .failure),
                     .together([.link(from: "browser1", to: "check1", .request), .text("check1", "型を見る：415で断る", .response)]),
                 ]),
                 .init(caption: "JSON形式は、ブラウザが先に止めます。", events: [

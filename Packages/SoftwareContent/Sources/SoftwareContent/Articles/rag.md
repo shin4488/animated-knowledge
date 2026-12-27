@@ -62,7 +62,7 @@
 
 ![文書と質問を、埋め込みモデルでそれぞれ512個の数字に変換し、数字が似ている文書ほど質問の近くに置いて近い3件を選ぶと、同じ単語がなくても正しい文書が1位になるベクトル検索の図](scene:rag-similarity)
 
-近さは[コサイン類似度](https://aistudio.google.com/docs/embeddings)（2つのベクトルの向きの近さ）で、後の図も含め、英語用のモデルで測った例です。日本語の文書には、日本語に対応したモデルを使います。
+近さは[コサイン類似度](https://aistudio.google.com/docs/embeddings)（2つのベクトルの向きの近さ）です。後の図も含め、英語用のモデルで測った例で、モデルが違えば値も順位も変わります。日本語の文書には、日本語に対応したモデルを使います。
 
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
@@ -100,7 +100,7 @@
 
 ## 資料にないことを答えさせない
 
-資料が足りないと、[答えを控えずに間違えることが多い](https://arxiv.org/abs/2411.06037)と報告されています。
+資料が足りないと、[モデルは答えを控えずに間違えることが多い](https://arxiv.org/abs/2411.06037)と報告されています。
 
 ![どの文書にもない株価の質問でも近い順に3件が返り、そのまま渡すと誤った答えになり、資料になければ見つからないと答えるよう指示すると窓口を案内できることを比べた図](scene:rag-no-answer)
 
@@ -162,7 +162,7 @@ COMMIT;
 
 ### 直す前後を比べる
 
-検索の[再現率](https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/rag/rag-information-retrieval#evaluate-your-search-results)は、モデルの答えがなくても測れます。
+検索は、正しい文書が上位に入った割合（[再現率](https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/rag/rag-information-retrieval#evaluate-your-search-results)）で、モデルの答えがなくても測れます。
 
 ![16の質問で正しい文書の順位を測り、3位以内に入る質問（再現率）が、ベクトル検索だけの13問から、単語の検索を足して14問、見出しに言葉を足して15問に増えることを示した図](scene:rag-evaluation)
 

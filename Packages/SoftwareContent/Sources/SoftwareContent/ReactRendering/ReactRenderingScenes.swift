@@ -507,7 +507,7 @@ enum ReactRenderingScenes {
                 .init(caption: "次の文字が来たら、最新の文字で描き直します。", group: 1, until: 440),
             ],
             end: 445,
-            axisLabel: "打ってからの時間（1行1ミリ秒、200行の例）"
+            axisLabel: "1文字目からの時間（1行1ミリ秒、200行の例）"
         )
     }()
 }

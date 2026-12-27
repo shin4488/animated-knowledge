@@ -44,7 +44,7 @@ enum TransactionScenes {
                 .text("accountNote", "まだ確定していない", .note),
                 .text("app", "途中で\n停止", .failure),
                 .together([.text("account1", "口座1：1,000円", .response), .text("accountNote", "取り消して戻す", .response)]),
-                .text("result", "どちらの口座も、始める前のまま\n（エラーや切断、ROLLBACKの実行でも同じ）", .response),
+                .text("result", "どちらの口座も、始める前のまま\n（切断や、エラー後に取り消すROLLBACKでも同じ）", .response),
             ], startsNewPage: true),
             .init(caption: "最後まで進むと、2つが同時に確定します。", events: [
                 .text("title", "トランザクションにまとめ、最後まで進んだ場合"),
@@ -123,7 +123,7 @@ enum TransactionScenes {
             ]),
             .init(caption: "2個売れたのに、1個しか減っていません。", events: [
                 .text("stock", "在庫\n9個\n正しくは8個", .failure),
-                .text("result", "これが、更新の消失（ロストアップデート）\nどちらの処理にも、エラーは出ない", .failure),
+                .text("result", "これが、更新の消失（ロストアップデート）\n初期設定の分離レベルでは、エラーも出ない", .failure),
             ]),
         ]
     )

@@ -249,7 +249,7 @@ enum CookieScenes {
                     page("5. 1つのサイトに保存できる数にも、上限がある", ["先に保存した\n1〜31個目", "後から保存した\n32〜200個目"]) + [
                         .together([.link(from: "cookie0", to: "result0", .failure, isBlocked: true), .text("result0", "消える", .failure)]),
                         .together([.link(from: "cookie1", to: "result1", .response), .text("result1", "残る", .response)]),
-                        .text("note", "上限を超えた分、先に保存したものが消える", .failure),
+                        .text("note", "上限を超えると、先のものからまとめて消える", .failure),
                     ], startsNewPage: true),
             ]
         )

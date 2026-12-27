@@ -30,11 +30,11 @@
 
 ## 同じ鍵で、元に戻す
 
-広く使われている方式は[AES](https://csrc.nist.gov/pubs/fips/197/final)で、鍵の長さは16、24、32バイトから選びます。
+共通鍵暗号で広く使われているのは[AES](https://csrc.nist.gov/pubs/fips/197/final)で、鍵の長さは16、24、32バイトから選びます。
 
 ![平文と鍵から暗号文を作り、同じ鍵で元に戻し、1ビットだけ違う鍵では戻せないことを順に示した図](scene:aes-round-trip)
 
-図では、暗号化のたびに変える値を省いています。
+図では、暗号化のたびに変える値（次の節で扱うノンス）を省いています。
 
 ### 方式によって、安全さが変わる
 
@@ -109,7 +109,7 @@ PostgreSQLなら、`bytea` 型の列に入れます。文字列型の列に入�
 
 ![KMSの鍵では長いデータを直接暗号化できないため、KMSが作ったデータキーでデータを暗号化し、暗号化した鍵を一緒に保存して元のデータキーを捨て、読むときにKMSで鍵を元に戻すことを順に示した図](scene:aes-envelope)
 
-KMSは、クラウドの鍵管理サービスです。4,096バイトは、[AWS KMSの上限](https://docs.aws.amazon.com/kms/latest/APIReference/API_Encrypt.html)です。
+4,096バイトは、[AWS KMSの上限](https://docs.aws.amazon.com/kms/latest/APIReference/API_Encrypt.html)です。
 
 ### 鍵を入れ替える
 

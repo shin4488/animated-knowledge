@@ -46,7 +46,7 @@ Cookie: session=k3v9
 
 ![別サイトのリンク、別サイトからのPOST、画面を移らない画像やfetch、同じサイトからの通信に、None、Lax、Strictのそれぞれが付くかと、SameSiteを書かないときの動きがブラウザで違うことを順に示した表](scene:cookie-same-site)
 
-ログイン用のCookieは、`Lax` から始めます（[書かないときの動き](https://developer.mozilla.org/ja/docs/Web/HTTP/Reference/Headers/Set-Cookie#samesitesamesite-value)）。同じサイトでもオリジンが違う `fetch` では、`credentials: "include"` の指定も要ります（[CORS](topic:cors)）。
+ログイン用のCookieは、[省略せずに](https://developer.mozilla.org/ja/docs/Web/HTTP/Reference/Headers/Set-Cookie#samesitesamesite-value)、`Lax` から始めます。同じサイトでもオリジンが違う `fetch` では、`credentials: "include"` の指定も要ります（[CORS](topic:cors)）。
 
 ### 外部のサイトから戻るとき
 

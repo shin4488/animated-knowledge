@@ -59,7 +59,7 @@
 
 ![盗んだコードを攻撃者のログインに差し込むと、stateも秘密の値も正しいためsakuraとしてログインでき、PKCEを使うと、ログインごとの値のハッシュが合わず認可サーバーが交換を断ることを順に示した図](scene:oauth-pkce)
 
-[盗んだコードを差し込む攻撃](https://www.rfc-editor.org/rfc/rfc9700.html#section-4.5)は、アプリに秘密の値があっても防げません。
+この攻撃を、[認可コードインジェクション](https://www.rfc-editor.org/rfc/rfc9700.html#section-4.5)と呼びます。
 
 ### `nonce`：このログインのIDトークンか
 

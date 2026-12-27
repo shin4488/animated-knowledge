@@ -399,7 +399,7 @@ enum SymmetricEncryptionScenes {
     }()
 
     private static let envelope = SequenceDiagram(
-        participants: ["KMS\n鍵管理サービス", "アプリ\n暗号化する", "データベース\n保存する"],
+        participants: ["KMS\nクラウドの鍵管理", "アプリ\n暗号化する", "データベース\n保存する"],
         steps: [
             .init(caption: "データ用の鍵を、KMSに作ってもらいます。", events: [
                 .marker("エンベロープ暗号化：1. 鍵を作る"),

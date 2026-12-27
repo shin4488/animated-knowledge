@@ -135,7 +135,7 @@ enum VPCScenes {
         let kinds: [(route: String, target: String, kind: String, tone: DiagramTone)] = [
             ("0.0.0.0/0\nすべての宛先", "インターネット\nゲートウェイ", "パブリック\nサブネット", .request),
             ("0.0.0.0/0\nすべての宛先", "NAT\nゲートウェイ", "プライベート\nサブネット", .response),
-            ("0.0.0.0/0 の\n行がない", "VPCの中だけ", "プライベート\nサブネット", .response),
+            ("0.0.0.0/0 の\n行がない", "インターネット\nには出ない", "プライベート\nサブネット", .response),
         ]
         func y(_ index: Int) -> CGFloat { 58 + CGFloat(index) * 46 }
         func match(_ index: Int, _ tone: DiagramTone) -> BlockDiagram.Event {
@@ -202,11 +202,11 @@ enum VPCScenes {
     private static let internetGateway = SequenceDiagram(
         participants: ["サーバー\nVPCの中", "インターネット\nゲートウェイ", "外部のPC\nVPCの外"],
         steps: [
-            .init(caption: "外とつなぐには、経路とIPアドレスの両方が要ります。", events: [
+            .init(caption: "外とつなぐには、経路とパブリックIPが要ります。", events: [
                 .marker("インターネットゲートウェイ：外との出入口"),
                 .note(at: 0, "1. サブネットの経路を足す\n0.0.0.0/0 → この出入口", tone: .request),
                 .note(at: 0, "プライベートIPの 10.0.0.8 は、\nインターネットでは使えない", tone: .waiting),
-                .note(at: 1, "2. 外でも使えるパブリックIPの\n203.0.113.8 も割り当てる", tone: .request),
+                .note(at: 0, "2. サーバーにもう1つ割り当てる\n外でも使えるパブリックIP\n203.0.113.8", tone: .request),
             ]),
             .init(caption: "出るときは、送信元が書き換わります。", events: [
                 .marker("中から外へ送る"),

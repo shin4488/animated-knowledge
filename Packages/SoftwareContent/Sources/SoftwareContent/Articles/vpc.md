@@ -137,7 +137,7 @@ VPCフローログ（通信の記録）は、先に有効にしておきます�
 
 ![フローログの1件を、記録した機器、送信元と宛先、ポート、量と時刻、結果に分け、172.31.9.69から172.31.9.12の3389番への通信が拒否されたことを読み取る図](scene:vpc-flow-log)
 
-図は、[AWSの文書の例](https://docs.aws.amazon.com/vpc/latest/userguide/flow-logs-records-examples.html)です。AWSのDNSサーバーへの問い合わせなど、[記録されない通信](https://docs.aws.amazon.com/vpc/latest/userguide/flow-logs-limitations.html)もあります。
+図は、1行で書かれる[AWSの文書の例](https://docs.aws.amazon.com/vpc/latest/userguide/flow-logs-records-examples.html)を、項目に分けたものです。AWSのDNSサーバーへの問い合わせなど、[記録されない通信](https://docs.aws.amazon.com/vpc/latest/userguide/flow-logs-limitations.html)もあります。
 
 > | 宛先の機器の記録 | 分かること |
 > | --- | --- |

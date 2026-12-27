@@ -363,7 +363,7 @@ enum CDNScenes {
 
     /// 1,000ページ（人気は順位に反比例）へ毎秒200件を送り、期限60秒の nginx からオリジンに届いた件数を1秒ごとに数えた結果
     private static let purgeLoad = OriginLoadChart(
-        heading: "オリジン（元のサーバー）に届いた件数、1秒ごと\n利用者からは1,000ページに毎秒200件、保存は60秒",
+        heading: "オリジン（元のサーバー）に届いた件数の実測、1秒ごと\n利用者からは1,000ページに毎秒200件、保存は60秒",
         series: [
             .init(title: "拠点の保存を、すべて削除", counts: [
                 20, 21, 26, 19, 15, 20, 15, 16, 19, 15, 20, 14, 19, 17, 13,
@@ -454,7 +454,7 @@ enum CDNScenes {
         messages: [
             .init(title: "応答ヘッダー：保存した応答を返したとき", parts: [
                 .init(name: "保存の指定", lines: ["cache-control: s-maxage=300"], color: DiagramTone.request.color, note: "拠点は、300秒まで使ってよい"),
-                .init(name: "経過した秒数", lines: ["age: 120"], color: DiagramTone.note.color, note: "オリジンが作るか確認して120秒 → 保存されていた"),
+                .init(name: "経過した秒数", lines: ["age: 120"], color: DiagramTone.note.color, note: "オリジンでの作成・確認から120秒 → 保存されていた"),
                 .init(
                     name: "CDN名と処理の結果", lines: ["cache-status: ExampleCDN;", "  hit; ttl=180"], color: DiagramTone.response.color,
                     note: "hit：保存した応答を返した　ttl：残り180秒"

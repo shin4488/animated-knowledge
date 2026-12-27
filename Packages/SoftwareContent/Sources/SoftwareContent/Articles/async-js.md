@@ -72,7 +72,7 @@ async function submit() {
 
 ![async関数でも計算は同じスレッドで動き、1秒の計算を続けた場合と、await nullで区切って続きがマイクロタスクとして先に動く場合は、クリックの反応まで約900ミリ秒かかり、setTimeoutで区切ると、続きもタスクになり、間にクリックが動いて約50ミリ秒で反応することを比べた図](scene:async-blocking)
 
-50ミリ秒の計算を20回行った測定です。`setTimeout` で区切ると、合計の時間は約70ミリ秒延びました。
+50ミリ秒の計算を20回行い、開始の100ミリ秒後にボタンを押した測定です。`setTimeout` で区切ると、合計の時間は約70ミリ秒延びました。
 
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
@@ -113,7 +113,7 @@ const [user, orders, news] = await Promise.all([
 
 ### 同時に送る数を制限する
 
-`Promise.all` だけでは、何件あっても、すべてを一度に送ります。
+`Promise.all` には、同時に送る数を制限する機能がありません。
 
 ![同時に2件まで受け付けるサーバーに6件を一度に送ると4件が429で断られ、送る枠を2つにして空いたら次を送ると6件とも成功することを比べた図](scene:async-limit)
 
@@ -161,7 +161,7 @@ Node.jsのプロセスが終わるのは、[初期設定](https://nodejs.org/api
 
 ### 前の通信を取り消す
 
-![次の検索を送る前に、AbortControllerのabortを呼ぶと、signalを通じて前のfetchに伝わり、AbortErrorで終わってtokyoの結果だけが表示されるが、サーバーで始まった処理は続くことがあると示した図](scene:async-abort)
+![次の検索を送る前に、AbortControllerのabortで前の検索を取り消すと、signalを通じて前のfetchに伝わり、AbortErrorで終わってtokyoの結果だけが表示されるが、サーバーで始まった処理は続くことがあると示した図](scene:async-abort)
 
 ```js
 let controller;

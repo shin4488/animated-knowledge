@@ -337,7 +337,7 @@ enum AsyncJSScenes {
             .init(caption: "次の検索の前に、前の検索を取り消します。", events: [
                 .message(from: 0, to: 1, "/search?q=to", detail: "fetchにsignalを渡して送る", tone: .request),
                 .note(at: 0, "入力欄：tokyo", tone: .request),
-                .note(at: 0, "AbortControllerのabort()を呼ぶ\n→ signalを通じて、to のfetchに伝わる\n→ AbortErrorで終わる"),
+                .note(at: 0, "AbortControllerのabort()で取り消す\n→ signalを通じて、to のfetchに伝わる\n→ AbortErrorで終わる"),
                 .message(from: 0, to: 1, "/search?q=tokyo", tone: .request),
             ]),
             .init(caption: "最新の検索の結果だけが届きます。", events: [

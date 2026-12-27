@@ -259,7 +259,7 @@ enum SQLInjectionScenes {
         participants: ["ライブラリ\nアプリの中で動く", "データベース"],
         steps: [
             .init(caption: "SQLを先に送り、条件の形を決めさせます。", events: [
-                .marker("方式1：データベースが値を入れる"),
+                .marker("方式1：データベースが値を入れる（前の図）"),
                 .note(at: 0, "アプリから\nSQLと値を受け取る", tone: .waiting),
                 .message(from: 0, to: 1, "SQLだけを送る", detail: "item = $1", tone: .request),
                 .note(at: 1, "条件の形を決める", tone: .request),
@@ -350,7 +350,7 @@ enum SQLInjectionScenes {
                 ),
             ],
             steps: [
-                .init(caption: "条件を文字列で渡す機能に、連結すると危険です。", message: 0, parts: [0]),
+                .init(caption: "条件を文字列で渡すとき、入力の連結は危険です。", message: 0, parts: [0]),
                 .init(caption: "ふつうのメソッドは、値を分けて渡します。", message: 0, parts: [1]),
                 .init(caption: "SQLを文字列で渡す機能でも、連結は危険です。", message: 1, parts: [0]),
                 .init(caption: "SQLを書くときも、値を分けて渡せます。", message: 1, parts: [1]),
@@ -377,7 +377,7 @@ enum SQLInjectionScenes {
                 .message(from: 2, to: 1, "集計のSQL", detail: "name = 'x'\nOR '1'='1'", tone: .failure),
                 .note(at: 1, "名前の中の OR が、条件になる", tone: .failure),
                 .message(from: 1, to: 2, "全員の行", detail: "本来は1人分", tone: .failure),
-                .note(at: 2, "防ぐのは、SQLを組み立てるここ\n保存した値も、値として渡す", tone: .response),
+                .note(at: 2, "SQLを組み立てる、ここで防ぐ\n保存した値も、値として渡す", tone: .response),
             ]),
         ]
     )
