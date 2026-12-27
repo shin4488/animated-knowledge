@@ -51,6 +51,7 @@ public enum SoftwareCatalog {
             try topic("message-queue", symbolName: "tray.full", tags: [.backend], scenes: MessageQueueScenes.all),
             try topic("oltp-olap", symbolName: "tablecells", tags: [.backend, .data], scenes: OLTPOLAPScenes.all),
             try topic("cdc", symbolName: "list.bullet.rectangle", tags: [.backend, .data], scenes: CDCScenes.all),
+            try topic("dbt", symbolName: "flowchart", tags: [.data], scenes: DBTScenes.all),
             try topic("git", symbolName: "arrow.triangle.merge", tags: [.tools], scenes: GitScenes.all),
             try topic("docker", symbolName: "shippingbox", tags: [.tools], scenes: DockerScenes.all),
             try topic("ai-agent", symbolName: "arrow.triangle.2.circlepath", tags: [.ai], scenes: AIAgentScenes.all),
