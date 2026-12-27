@@ -48,7 +48,7 @@ public struct KnowledgeTopic: Identifiable, Sendable {
     public let article: Article
     public let symbolName: String
     public let scenes: [KnowledgeScene]
-    /// 一覧を絞り込むタグ
+    /// このテーマに付けたタグ。一覧の絞り込みに使う
     public let tags: [String]
 
     public var id: String { article.id }

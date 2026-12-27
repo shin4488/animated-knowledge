@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// 一覧に出すテーマを、タグで絞り込むボタンの列。画面の幅に入りきらないタグは、横に動かして選ぶ
+/// 一覧に出すテーマをタグで絞り込むボタンの列。画面の幅に入りきらないタグは、横にスクロールして選ぶ
 struct TopicTagBar: View {
     let tags: [String]
     @Binding var selection: String?
@@ -21,7 +21,7 @@ struct TopicTagBar: View {
         }
     }
 
-    /// `tag` が nil のボタンは、絞り込みをやめる
+    /// `tag` が nil のときは「すべて」のボタンになり、押すと絞り込みを解除する
     private func button(_ tag: String?) -> some View {
         let isSelected = selection == tag
         return Button {

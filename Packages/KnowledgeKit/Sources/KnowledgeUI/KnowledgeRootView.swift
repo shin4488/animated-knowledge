@@ -18,7 +18,7 @@ public struct KnowledgeRootView<Banner: View, Settings: View>: View {
     @State private var selectedTag: String?
     @State private var listPosition = ScrollPosition(edge: .top)
 
-    /// `tags` は、一覧を絞り込むタグ。並べた順に、一覧の上へ出す。
+    /// `tags` は、一覧の絞り込みに使うタグ。配列の順に、一覧の上に並べる。
     /// `onEvent` は、利用者の閲覧操作を受け取る処理。
     /// `beforeOpeningTopic` は、一覧からテーマを選んだ後、ページを開く前に実行して完了を待つ処理
     public init(
@@ -96,7 +96,7 @@ public struct KnowledgeRootView<Banner: View, Settings: View>: View {
                 .frame(maxWidth: .infinity)
             }
             .scrollPosition($listPosition)
-            // タグを変えたら、一覧の先頭から見せる
+            // 選んだタグが変わったら、一覧の先頭までスクロールする
             .onChange(of: selectedTag) { listPosition.scrollTo(edge: .top) }
             .safeAreaInset(edge: .top, spacing: 0) {
                 if !tags.isEmpty { TopicTagBar(tags: tags, selection: $selectedTag) }
@@ -120,7 +120,7 @@ public struct KnowledgeRootView<Banner: View, Settings: View>: View {
             }
             .toolbar {
                 #if os(iOS)
-                // 標準の見出しは、画面の幅によって中央に動くため、左端のボタンの位置に置く
+                // 標準の見出しは、画面の幅によっては中央に表示されるため使わず、アプリ名をツールバーの左端に置く
                 if #available(iOS 26, *) {
                     ToolbarItem(placement: .topBarLeading) { barTitle }.sharedBackgroundVisibility(.hidden)
                 } else {
@@ -130,7 +130,7 @@ public struct KnowledgeRootView<Banner: View, Settings: View>: View {
                 ToolbarItemGroup(placement: .primaryAction) {
                     if topics.count > 1 {
                         Button("並び替え", systemImage: "arrow.up.arrow.down") { showsOrder = true }
-                            // 絞り込んだ一覧では、動かした先が全体のどこになるか分からない
+                            // 並び替えの画面にはすべてのテーマが並び、絞り込んだ一覧と内容が合わない
                             .disabled(selectedTag != nil)
                     }
                     Button("設定", systemImage: "gearshape") { showsSettings = true }
