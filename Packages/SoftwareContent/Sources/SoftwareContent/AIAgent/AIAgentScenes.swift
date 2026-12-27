@@ -152,7 +152,7 @@ enum AIAgentScenes {
         let cells = (0 ..< 10).map { "cell\($0)" }
         return BlockDiagram(
             blocks: [
-                .init(id: "title", text: "調べ終わって、終わる場合", x: 0, width: 1, y: 0, style: .label),
+                .init(id: "title", text: "調べ終えて、回答する場合", x: 0, width: 1, y: 0, style: .label),
                 .init(id: "model", text: "モデルの\n1回目の応答", x: 0.16, width: 0.3, y: 28, lines: 2),
                 .init(id: "call", text: "", x: 0, width: 0.3, y: 96, lines: 2),
                 .init(id: "app", text: "アプリが実行", x: 0.16, width: 0.3, y: 170),
@@ -207,7 +207,7 @@ enum AIAgentScenes {
         let counts = [2, 4, 6]
         func id(_ column: Int, _ row: Int) -> String { "\(column)-\(row)" }
         func y(_ row: Int) -> CGFloat { 52 + CGFloat(row) * 30 }
-        /// 前のリクエストと同じ内容を写す
+        /// 前のリクエストと同じ内容をコピーする
         func copies(to column: Int) -> BlockDiagram.Event {
             .together((0 ..< counts[column - 1]).flatMap { row -> [BlockDiagram.Event] in
                 [.link(from: id(column - 1, row), to: id(column, row), .waiting), .text(id(column, row), rows[row], .waiting)]
@@ -385,7 +385,7 @@ enum AIAgentScenes {
             steps: [
                 .init(caption: "仕事に要らないツールは、渡しません。", events: [.mark(["call"], .failure)] + block(at: 0, "送信のツールがない\n→ 送信できない")),
                 .init(caption: "ツールを渡しても、実行の直前に確かめます。", events: [
-                    .text("title", "返信を送る仕事：宛先がおかしいとき"),
+                    .text("title", "返信を送る仕事：宛先が違うとき"),
                     .text("call", "顧客ではない宛先に送信"),
                     .mark(["call"], .failure),
                     pass(0, "送信のツールがある\n→ 次へ"),

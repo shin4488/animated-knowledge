@@ -30,7 +30,7 @@ DNSの偽の答えを保存させ、利用者を偽のサーバーへ接続さ�
 >
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
-> | ポートとIDを予測される | ソフトウェアが古い。2025年にも、BIND（広く使われるDNSサーバー）で、[値を予測できる問題](https://kb.isc.org/docs/cve-2025-40780)が直された | 修正版に更新する。更新を続けられないなら、クラウドのリゾルバーを使う |
+> | ポートとIDが予測される | ソフトウェアが古い。2025年にも、BIND（広く使われるDNSサーバー）で、[値を予測できる問題](https://kb.isc.org/docs/cve-2025-40780)が直された | 修正版に更新する。更新を続けられないなら、クラウドのリゾルバーを使う |
 > | 更新しても、ポートが変わらない | 設定の[`query-source port 53`](https://www.jpcert.or.jp/at/2008/at080014.html)か、途中のNAT（アドレスを書き換える機器）が、ポートを固定している | 設定を消し、NATを通らない場所に置く |
 > | 社外の人が、問い合わせを何度でも送れる | 誰からの問い合わせにも答える設定になっている | 社内のネットワークからの問い合わせだけに答える |
 
@@ -59,7 +59,7 @@ DNSの偽の答えを保存させ、利用者を偽のサーバーへ接続さ�
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
 > | 署名を有効にしたのに、`ad` が付かない | 1つ上のドメインに、DSを登録していない | DNS事業者の画面に出るDSの値を、ドメインを買った事業者の画面で[登録する](https://developers.cloudflare.com/dns/dnssec/) |
-> | DNS事業者を変えると、`SERVFAIL` になる | [前の事業者の鍵を指すDS](https://developers.cloudflare.com/dns/dnssec/troubleshooting/)が残っている | 先にDSを消し、保存の期限が過ぎてから[変える](https://developers.cloudflare.com/dns/dnssec/)。最後に、新しいDSを登録する |
+> | DNS事業者を変えると、`SERVFAIL` になる | [前の事業者の鍵を指すDS](https://developers.cloudflare.com/dns/dnssec/troubleshooting/)が残っている | 先にDSを消し、保存の期限が過ぎてから事業者を[変える](https://developers.cloudflare.com/dns/dnssec/)。最後に、新しいDSを登録する |
 > | AWSのサーバーから調べると、いつも `ad` が付かない | VPC（AWSの中に作るネットワーク）のリゾルバーは、署名を確かめても[`ad` を付けない](https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/resolver-dnssec-validation.html) | Route 53（AWSのDNSサービス）の画面で、VPCのDNSSEC検証が有効かを見る |
 
 ### DNSSECで守れない区間
@@ -109,7 +109,7 @@ DNSの答えが偽物だった場合に備え、すべての通信をHTTPSにし
 > | --- | --- |
 > | 値が違うことだけで、攻撃だと判断する | [CDN](topic:cdn)は場所によって、社内のリゾルバーは設定によって、違うIPアドレスを返す。そのIPアドレスに `--resolve` で接続し、証明書のエラーが出ないかを見る |
 
-### 保存されたおそれがあるとき
+### 偽の答えが保存されたおそれがあるとき
 
 > 1. `dig` の結果を、時刻と使ったリゾルバーの名前と一緒に残します。
 > 2. リゾルバーのキャッシュを消します。権威サーバーごと書き換えられることがあるため、ホスト名だけでなく、ドメイン全体を消します。BINDは `rndc flushtree example.com`、同じ用途のUnboundは `unbound-control flush_zone example.com` です。

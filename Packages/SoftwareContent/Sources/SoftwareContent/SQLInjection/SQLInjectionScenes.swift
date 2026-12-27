@@ -119,7 +119,7 @@ enum SQLInjectionScenes {
                 .text("title", "正しい形：SQLの条件にするのは、名前だけ"), .text("sql", "SELECT id, hash FROM users"),
                 .text("prefix", "WHERE name ="), .text("value", "$1"), .text("name", "admin"), .text("password", "x 間違い"),
                 .together([.link(from: "name", to: "value", .response, label: "値として渡す"), .mark(["value"], .response)]),
-                .text("verdict", "この形でも、名前を連結すると、\n攻撃者の選んだ行を返される\n→ プレースホルダー（$1）で渡す", .note),
+                .text("verdict", "この形でも、名前を連結すると、\n攻撃者が選んだ行が返る\n→ プレースホルダー（$1）で渡す", .note),
                 .text("verdict", "保存してあるハッシュ（元に戻せない形の値）を\n取り出し、入力したパスワードと\nアプリの中で照合する", .response),
                 .together([.text("resultHead", "ログインの結果"), .text("result", "照合に失敗：ログインできない", .response)]),
             ], startsNewPage: true),
@@ -377,7 +377,7 @@ enum SQLInjectionScenes {
                 .message(from: 2, to: 1, "集計のSQL", detail: "name = 'x'\nOR '1'='1'", tone: .failure),
                 .note(at: 1, "名前の中の OR が、条件になる", tone: .failure),
                 .message(from: 1, to: 2, "全員の行", detail: "本来は1人分", tone: .failure),
-                .note(at: 2, "SQLを組み立てる、ここで防ぐ\n保存した値も、値として渡す", tone: .response),
+                .note(at: 2, "防ぐのは、SQLを組み立てる所\n保存した値も、値として渡す", tone: .response),
             ]),
         ]
     )

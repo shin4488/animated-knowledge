@@ -161,7 +161,7 @@ Node.jsのプロセスが終わるのは、[初期設定](https://nodejs.org/api
 
 ### 前の通信を取り消す
 
-![次の検索を送る前に、AbortControllerのabortで前の検索を取り消すと、signalを通じて前のfetchに伝わり、AbortErrorで終わってtokyoの結果だけが表示されるが、サーバーで始まった処理は続くことがあると示した図](scene:async-abort)
+![次の検索を送る前に、AbortControllerのabortで前の検索を取り消すと、signalを通じて前のfetchに伝わり、AbortErrorで終わってtokyoの結果だけが表示されるが、サーバーで始まった処理は続くことがあることを示した図](scene:async-abort)
 
 ```js
 let controller;

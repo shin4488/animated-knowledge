@@ -148,7 +148,7 @@ enum CookieScenes {
                 .init(id: "always", text: "", x: 0, width: 1, y: 238, style: .note),
             ] + heads + cells,
             steps: [
-                .init(caption: "別サイトのリンクでは、Strictが付きません。", events: [
+                .init(caption: "別サイトのリンクでは、Strictは付きません。", events: [
                     send("リンクで移動", "リンクを押して、画面ごと移る", row: 0),
                     .together([cell(0, 0, true), cell(0, 1, true)]), cell(0, 2, false),
                     .text("result", "Strictだと、最初の画面がログインなしになる", .note),
