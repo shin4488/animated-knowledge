@@ -65,14 +65,23 @@ struct TableView: View {
 }
 
 extension AttributedString {
-    /// 空白と、どこでも折り返せる日本語の文字を改行に置き換え、英数字の語を1行に1つずつ並べる。中黒でつないだ語は分けない
+    /// 空白と、どこでも折り返せる日本語の文字を改行に置き換え、英数字の語を1行に1つずつ並べる。中黒でつないだ語は分けない。
+    /// 始めの括弧は次の語と、終わりの括弧と句読点は前の語と、必ず同じ行に並ぶので、語の幅に含める
     fileprivate var oneWordPerLine: AttributedString {
         runs.reduce(into: AttributedString()) { result, run in
-            let words = self[run.range].characters.split { $0.isWhitespace || ($0 >= "\u{2E80}" && $0 != "・") }.map { word in
+            let separated = self[run.range].characters.map { character in
+                switch character {
+                case "（", "「", "『": "\n\(character)"
+                case "）", "」", "』", "、", "。": "\(character)\n"
+                case "・": "・"
+                default: character.isWhitespace || character >= "\u{2E80}" ? "\n" : String(character)
+                }
+            }.joined()
+            let words = separated.split(separator: "\n", omittingEmptySubsequences: false).map { word in
                 // Access-Control-Allow-Headers のような長い名前は、ほかの列が狭くなりすぎないよう、ハイフンの後で折り返す
                 word.count > 20 ? String(word).replacing("-", with: "-\n") : String(word)
             }
-            result += AttributedString("\n" + words.joined(separator: "\n"), attributes: run.attributes)
+            result += AttributedString(words.joined(separator: "\n"), attributes: run.attributes)
         }
     }
 }
