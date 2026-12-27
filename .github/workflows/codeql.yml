@@ -1,9 +1,12 @@
 name: CodeQL
 
+# Swift の解析は、ビルドしながら行うため時間がかかる。解析する対象が変わらない、記事・文書・Webページだけの変更では動かさない
 on:
   push:
     branches: [main]
+    paths-ignore: ['**/*.md', 'docs/**', 'web/**']
   pull_request:
+    paths-ignore: ['**/*.md', 'docs/**', 'web/**']
   schedule:
     - cron: '20 18 * * 1'
 
@@ -39,13 +42,14 @@ jobs:
           persist-credentials: false
       # 依存パッケージの取得は CI と同じ保存先を使う
       - name: 依存パッケージのキャッシュ
+        id: cache
         if: matrix.language == 'swift'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: build/SourcePackages
           key: source-packages-${{ runner.os }}-${{ hashFiles('AnimatedKnowledge.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
       - name: 依存パッケージの取得
-        if: matrix.language == 'swift'
+        if: matrix.language == 'swift' && steps.cache.outputs.cache-hit != 'true'
         timeout-minutes: 15
         run: |
           for attempt in 1 2 3; do

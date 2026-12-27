@@ -54,7 +54,7 @@ swift test --package-path Packages/KnowledgeKit
 ```
 
 ```bash
-swift test --package-path Packages/SoftwareContent
+swift test --parallel --package-path Packages/SoftwareContent
 ```
 
 ```bash

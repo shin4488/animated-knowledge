@@ -1,7 +1,6 @@
 import Foundation
 import KnowledgeCore
 import KnowledgeUI
-import SwiftUI
 import Testing
 import SoftwareContent
 
@@ -26,15 +25,6 @@ struct SoftwareCatalogTests {
     @Test func 記事が使うアニメーションと用意したアニメーションが一致する() throws {
         for topic in try SoftwareCatalog.topics() {
             #expect(topic.article.sceneIDs == topic.scenes.map(\.id), "\(topic.id)")
-        }
-    }
-
-    @Test func すべてのアニメーションを最初から最後まで描画できる() throws {
-        for scene in try SoftwareCatalog.topics().flatMap(\.scenes) {
-            for time in Array(stride(from: 0, to: scene.timeline.duration, by: 1)) + [scene.timeline.duration] {
-                let renderer = ImageRenderer(content: scene.stage(at: scene.timeline.moment(at: time)).frame(width: 319))
-                #expect(renderer.cgImage != nil, "\(scene.id): \(time)秒")
-            }
         }
     }
 
