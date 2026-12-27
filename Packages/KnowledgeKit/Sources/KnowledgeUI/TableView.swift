@@ -108,16 +108,16 @@ private struct TableLayout: Layout {
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout Cache) -> CGSize {
         // 語が途中で切れない、いちばん狭い幅。ViewThatFits が、列に分けて表示できるかを決めるために使う
         let width = proposal.width ?? zip(cache.words, cache.lines).map(min).reduce(0, +) + Self.columnSpacing * CGFloat(columnCount - 1)
-        let columns = columns(width: width, cache: cache)
+        let columns = columnWidths(in: width, cache: cache)
         let rows = rows(of: subviews)
-        let height = rows.map { height(of: $0, columns: columns) }.reduce(0, +)
+        let height = rows.map { rowHeight($0, columns: columns) }.reduce(0, +)
         // 区切り線の上にも間を空ける
         return CGSize(width: width, height: height + Self.rowSpacing * CGFloat(rows.count - 1))
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout Cache) {
         subviews.prefix(columnCount).forEach { $0.place(at: bounds.origin, proposal: .unspecified) }
-        let columns = columns(width: bounds.width, cache: cache)
+        let columns = columnWidths(in: bounds.width, cache: cache)
         var y = bounds.minY
         for row in rows(of: subviews) {
             if let divider = row.divider {
@@ -145,7 +145,7 @@ private struct TableLayout: Layout {
         }
     }
 
-    private func columns(width: CGFloat, cache: Cache) -> [CGFloat] {
+    private func columnWidths(in width: CGFloat, cache: Cache) -> [CGFloat] {
         TableColumns.widths(words: cache.words, lines: cache.lines, available: width - Self.columnSpacing * CGFloat(columnCount - 1))
     }
 
@@ -158,7 +158,7 @@ private struct TableLayout: Layout {
         zip(row.cells, columns).map { $0.sizeThatFits(.init(width: $1, height: nil)).height }.max() ?? 0
     }
 
-    private func height(of row: Row, columns: [CGFloat]) -> CGFloat {
+    private func rowHeight(_ row: Row, columns: [CGFloat]) -> CGFloat {
         dividerHeight(of: row) + cellHeight(of: row, columns: columns)
     }
 }
