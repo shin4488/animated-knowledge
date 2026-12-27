@@ -55,7 +55,7 @@ HTTPSかどうかやホスト名も、プロキシがヘッダーで伝えます
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
 > | ときどきログイン状態が切れる | 別のサーバーに振り分けられ、ログインの記録（セッション）が見つからない | 記録を、全サーバーから読める共有ストアに置く。同じサーバーに固定しても、そのサーバーが止まれば失われる |
-> | サーバーを増やすと、データベースに接続できなくなる | 1台20接続 × 10台 = 200。PostgreSQLの[上限の初期値](https://www.postgresql.org/docs/16/runtime-config-connection.html#GUC-MAX-CONNECTIONS)は100 | 台数を増やす前に、接続数の合計を計算する |
+> | サーバーを増やすと、データベースに接続できなくなる | 1台20接続 × 10台 = 200。PostgreSQLの[上限の初期値](https://www.postgresql.org/docs/16/runtime-config-connection.html#GUC-MAX-CONNECTIONS)は100 | 台数を増やす前に、接続数の合計を計算する。接続をためて使い回すコネクションプールは、プロセスごとに作られる（[デザインパターン](topic:design-patterns)のSingleton） |
 
 ## ヘルスチェック
 

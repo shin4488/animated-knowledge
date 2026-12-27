@@ -104,7 +104,7 @@ useEffect(() => {
 > | --- | --- | --- |
 > | 前に選んだ人の情報に、戻ってしまう | 遅れて届いた、古い応答で上書きした | 上のコードのように、後始末で印を付けて捨てる |
 > | 値を変えても、前の値で動き続ける | 使っている値を、依存に書いていない | [lint](https://ja.react.dev/reference/eslint-plugin-react-hooks/lints/exhaustive-deps)（コードの検査ツール）で見つける |
-> | 画面を開き直すたびに、同じ処理が増える | タイマーや接続を、止めていない | `return () => clearInterval(timer)` のように、始めたものを止める |
+> | 画面を開き直すたびに、同じ処理が増える | タイマーや接続を、止めていない。通知の登録（[デザインパターン](topic:design-patterns)のObserver）を、解除していない | `return () => clearInterval(timer)` のように、始めたものを止める |
 > | 開発環境でだけ、通信が2回飛ぶ | `StrictMode` が、後始末の漏れを見つけるために、[1回多く動かす](https://ja.react.dev/reference/react/StrictMode#fixing-bugs-found-by-re-running-effects-in-development) | 後始末があれば、そのままでよい |
 
 ## 遅いときは、測ってから直す

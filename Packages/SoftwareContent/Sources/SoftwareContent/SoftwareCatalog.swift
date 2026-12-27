@@ -44,6 +44,7 @@ public enum SoftwareCatalog {
             try topic("ssrf", symbolName: "server.rack", tags: [.attack, .backend], scenes: SSRFScenes.all),
             try topic("pass-by-value", symbolName: "doc.on.doc", tags: [.programming], scenes: PassByValueScenes.all),
             try topic("object-oriented", symbolName: "cube", tags: [.programming], scenes: ObjectOrientedScenes.all),
+            try topic("design-patterns", symbolName: "square.grid.2x2", tags: [.programming], scenes: DesignPatternsScenes.all),
             try topic("async-js", symbolName: "timer", tags: [.browser, .programming], scenes: AsyncJSScenes.all),
             try topic("react-rendering", symbolName: "square.stack.3d.up", tags: [.browser], scenes: ReactRenderingScenes.all),
             try topic("database-index", symbolName: "list.number", tags: [.backend], scenes: DatabaseIndexScenes.all),
