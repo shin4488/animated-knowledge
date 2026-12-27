@@ -56,6 +56,7 @@ public enum SoftwareCatalog {
             try topic("git", symbolName: "arrow.triangle.merge", tags: [.tools], scenes: GitScenes.all),
             try topic("docker", symbolName: "shippingbox", tags: [.tools], scenes: DockerScenes.all),
             try topic("ai-agent", symbolName: "arrow.triangle.2.circlepath", tags: [.ai], scenes: AIAgentScenes.all),
+            try topic("mcp", symbolName: "cable.connector", tags: [.ai], scenes: MCPScenes.all),
             try topic("rag", symbolName: "text.magnifyingglass", tags: [.ai], scenes: RAGScenes.all),
             try topic("formal-methods", symbolName: "checkmark.seal", tags: [.programming], scenes: FormalMethodsScenes.all),
         ]

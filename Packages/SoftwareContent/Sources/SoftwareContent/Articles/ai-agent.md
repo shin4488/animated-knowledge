@@ -88,10 +88,12 @@ def run(history, max_turns=10):
 
 ![モデルに分かるのはツールの説明と結果だけなので、日付の形が違うときに、失敗とだけ返すと同じ引数で繰り返し、直し方も返すと正しい形で呼び出し直すことを比べた図](scene:agent-tool-error)
 
+ツールの一覧と呼び出しの形式をそろえ、作ったツールをほかのアプリからも使えるようにする標準が、[MCP](topic:mcp)です。ほかの会社が作ったツールをつなぐときにも使います。
+
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
 > | 似た別のツールが選ばれる | 説明が短く、違いが分からない | [いつ使い、いつ使わないか](https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools)を、説明に書く |
-> | ツールを増やすと、選び間違いが増える | 選択肢が多い | [その仕事で使うものだけ](https://developers.openai.com/api/docs/guides/function-calling#best-practices-for-defining-functions)を渡す |
+> | ツールを増やすと、選び間違いが増える | 選択肢が多い | [その仕事で使うものだけ](https://developers.openai.com/api/docs/guides/function-calling#best-practices-for-defining-functions)を渡す。MCPサーバーのツールも、選んで渡す |
 > | 引数の組み合わせを間違える | 何でもできる、大きなツールにしている | `run_sql` ではなく、`get_order` のように用途を絞る。集計なら、[セマンティックレイヤー](topic:semantic-layer)の指標と切り口の名前を引数にする |
 
 ## 外部の文章に紛れた指示
@@ -108,7 +110,7 @@ def run(history, max_turns=10):
 
 | 性質 | 例 |
 | --- | --- |
-| 信頼できない文章を読む | 届いたメール、Webページ |
+| 信頼できない文章を読む | 届いたメール、Webページ、つないだ[MCP](topic:mcp)サーバーの、ツールの説明と結果 |
 | 秘密の情報に触れる | 顧客の一覧、社内の文書 |
 | 外に送る、状態を変える | メールの送信、支払い |
 
@@ -130,24 +132,6 @@ def run(history, max_turns=10):
 > | 承認を待つ間に、サーバーの処理が時間切れになる | 繰り返しを動かしたまま、人を待っている | [履歴を保存して一度終え、承認された後に続きから動かす](https://developers.openai.com/api/docs/guides/agents/guardrails-approvals) |
 > | 途中で止まると、最初からやり直しになる | 進み具合が、メモリの中にしかない | 1回ごとに履歴を保存し、済んだ操作を記録する |
 > | 失敗したときに、だれも気付かない | 上限で止めた後の、引き継ぎ先がない | 止まった理由と途中の結果を、担当者に知らせる |
-
-## MCPの役割
-
-図は、[MCP](https://modelcontextprotocol.io/specification/latest)（Model Context Protocol）の主なやり取りです。
-
-![MCPという標準の形式で、アプリがMCPサーバーからツールの一覧を受け取ってモデルに渡し、モデルが選んだ呼び出しを確認してから、サーバーに実行を頼む図](scene:agent-mcp)
-
-| 決めること | 決めるもの |
-| --- | --- |
-| ツールの一覧と、呼び出しの形式 | MCP |
-| 次にどのツールを使うか | モデル |
-| 実行してよいか、いつ止めるか | アプリ |
-
-> | 避ける | すること |
-> | --- | --- |
-> | 接続したサーバーのツールを、すべて渡す（定義も毎回読ませるため、上限に早く達する） | 仕事ごとに、使うツールを選んで渡す |
-> | 1つのアプリでしか使わない関数を、MCPサーバーにする | アプリの中の関数を、そのままツールとして渡す |
-> | 提供元の分からないMCPサーバーをつなぐ（[ツールの説明文も、信頼できない文章](https://modelcontextprotocol.io/specification/latest)になる） | 提供元を確かめ、必要な権限だけを渡す |
 
 ## 動作を評価する
 

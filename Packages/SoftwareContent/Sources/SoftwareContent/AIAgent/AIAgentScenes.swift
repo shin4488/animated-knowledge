@@ -1,7 +1,7 @@
 import KnowledgeUI
 import SwiftUI
 
-/// AIエージェントの記事に差し込むアニメーション。呼び出しの形は、OpenAI・Anthropic・Google の公式文書と MCP の仕様に共通するものを簡略化している
+/// AIエージェントの記事に差し込むアニメーション。呼び出しの形は、OpenAI・Anthropic・Google の公式文書に共通するものを簡略化している
 enum AIAgentScenes {
     static let all: [KnowledgeScene] = [
         overview.scene(id: "agent-overview"),
@@ -14,7 +14,6 @@ enum AIAgentScenes {
         injection.scene(id: "agent-injection"),
         gates.scene(id: "agent-gates"),
         autonomy.scene(id: "agent-autonomy"),
-        mcp.scene(id: "agent-mcp"),
         evaluation.scene(id: "agent-evaluation"),
     ]
 
@@ -433,29 +432,6 @@ enum AIAgentScenes {
             ]
         )
     }()
-
-    private static let mcp = SequenceDiagram(
-        participants: ["モデル\n操作を選ぶ", "アプリ\n実行するか決める", "MCPサーバー\nツールを提供する"],
-        steps: [
-            .init(caption: "はじめに、使えるツールを問い合わせます。", events: [
-                .marker("MCP：アプリとツールをつなぐ形式の標準"),
-                .message(from: 1, to: 2, "tools/list", detail: "どのツールが\n使えるか", tone: .request),
-                .message(from: 2, to: 1, "ツールの一覧", detail: "名前・説明\n引数の形", tone: .response),
-                .note(at: 1, "形式が同じなので、対応するアプリなら\nどれからでも、このサーバーを使える"),
-            ]),
-            .init(caption: "ツールを選ぶのは、モデルです。", events: [
-                .marker("モデルとのやり取りは、自作のツールと同じ"),
-                .message(from: 1, to: 0, "一覧と質問", tone: .request),
-                .message(from: 0, to: 1, "get_order", detail: "注文1001を\n調べてほしい", tone: .request),
-            ], startsNewPage: true),
-            .init(caption: "アプリが確かめてから、実行を頼みます。", events: [
-                .note(at: 1, "引数と権限を確かめ\n要るときは人が承認"),
-                .message(from: 1, to: 2, "tools/call", detail: "get_orderを\n実行してほしい", tone: .request),
-                .message(from: 2, to: 1, "発送済み", detail: "実行した結果", tone: .response),
-                .message(from: 1, to: 0, "発送済み", detail: "結果を渡す", tone: .response),
-            ]),
-        ]
-    )
 
     private static let evaluation: BlockDiagram = {
         let tasks = ["配送の遅れ", "返品の期限", "存在しない注文"]
