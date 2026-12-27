@@ -15,7 +15,7 @@ Reactは、画面を作るJavaScriptのライブラリです。state（画面の
 
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
-> | 配列に足したのに、画面が変わらない | `items.push(x)` では、配列そのものは同じ。[変わっていないと判定される](https://ja.react.dev/reference/react/useState#ive-updated-the-state-but-the-screen-doesnt-update) | 新しい配列を渡す。`setItems([...items, x])` |
+> | 配列に足したのに、画面が変わらない | `items.push(x)` では、[配列そのものは同じ](topic:pass-by-value)。[変わっていないと判定される](https://ja.react.dev/reference/react/useState#ive-updated-the-state-but-the-screen-doesnt-update) | 新しい配列を渡す。`setItems([...items, x])` |
 > | 合計が、明細と食い違う | 計算で出せる値を、別のstateにも入れている | [stateにせず](https://ja.react.dev/learn/choosing-the-state-structure#avoid-redundant-state)、呼ばれるたびに計算する |
 
 ## stateを変えてから、画面が変わるまで
@@ -136,7 +136,7 @@ useEffect(() => {
 
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
-> | `memo` を付けたのに、呼ばれる | 渡しているオブジェクトや関数を、毎回作っている | 値は `useMemo`、関数は `useCallback` で包むか、コンポーネントの外に出す |
+> | `memo` を付けたのに、呼ばれる | 渡しているオブジェクトや関数を、毎回作っている。中身が同じでも、[別のもの](topic:pass-by-value)とみなされる | 値は `useMemo`、関数は `useCallback` で包むか、コンポーネントの外に出す |
 > | React Compilerを入れても、最初の表示が遅い | 省けるのは、[主に2回目からの呼び出し](https://ja.react.dev/learn/react-compiler/introduction#what-kind-of-memoization-does-react-compiler-add) | 一度に表示する件数を減らす |
 
 ## 省けない呼び出しは、後に回す

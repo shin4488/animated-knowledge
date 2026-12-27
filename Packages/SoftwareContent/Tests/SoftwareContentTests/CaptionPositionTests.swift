@@ -29,6 +29,11 @@ struct CaptionPositionTests {
         #expect(positions([[.link(from: "a", to: "b", .request)], [.mark(["a"], .response)]]) == [86, 86])
     }
 
+    @Test func 指す矢印の途中には置かないが指す先が移った後は元の範囲に置ける() {
+        #expect(positions([[.point(from: "a", to: "b")], [.mark(["a"], .response)]]) == [86, 86])
+        #expect(positions([[.point(from: "b", to: "c")], [.point(from: "b", to: "a")], [.mark(["b"], .response)]]) == [174, 86, 86])
+    }
+
     @Test func 斜めの線の途中には置かないがまっすぐな縦線は分ける() {
         #expect(positions([[.mark(["a"], .request)]], lines: [("a", "b")]) == [86])
         #expect(positions([[.mark(["a"], .request)]], lines: [("a", "c")]) == [26])

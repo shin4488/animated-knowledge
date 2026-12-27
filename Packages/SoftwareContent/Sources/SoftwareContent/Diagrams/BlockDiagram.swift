@@ -5,8 +5,8 @@ import SwiftUI
 /// テーブルの行、インデックスのノード、サーバーなどを四角で並べ、処理が進む順に色と矢印を付ける図
 struct BlockDiagram {
     struct Block {
-        /// `note` は、近くの四角や矢印の意味を書く吹き出し
-        enum Style { case box, label, note }
+        /// `note` は、近くの四角や矢印の意味を書く吹き出し。`line` は、ほかの四角に重ねて左ぞろえで並べる、コードやデータの1行
+        enum Style { case box, label, note, line }
         var id: String
         /// 空のときは表示しない。後の段階で文字が入ると現れる
         var text: String
@@ -21,7 +21,7 @@ struct BlockDiagram {
         /// 複数の行のそろえ方。字下げのあるコードは、左にそろえる
         var alignment = TextAlignment.center
 
-        var height: CGFloat { 26 + 14 * CGFloat(lines - 1) }
+        var height: CGFloat { style == .line ? 18 : 26 + 14 * CGFloat(lines - 1) }
         var maxY: CGFloat { y + height }
 
         /// すぐ上かすぐ下に置かれている。見出しと、それが指す四角の組を見分けるために使う
@@ -34,6 +34,10 @@ struct BlockDiagram {
         case mark([String], DiagramTone)
         /// `label` は矢印の中ほどに書く、運ぶものや意味。`isBlocked` は、途中で止まって届かないことを示す
         case link(from: String, to: String, DiagramTone, label: String? = nil, isBlocked: Bool = false)
+        /// 今どれを指しているかを表す矢印。運ぶ動きではなく状態なので、段階が進んでも薄くしない。同じ四角からもう一度引くと、矢印の先が、前に指していた四角から移る
+        case point(from: String, to: String, DiagramTone? = nil)
+        /// 実行しているコードの行に色を付ける。次の行へ移ると、前の行の色は消える。`text` は行の文字で、読む時間を取るために使う
+        case run(String, text: String)
         /// 文字を変える。`tone` を渡すと、同時に色も付ける
         case text(String, String, DiagramTone? = nil)
         /// 書き換える前の文字を読む間、四角を囲む。段階の最初の動きで書き換えるときに、図の部品が加える
@@ -53,14 +57,22 @@ struct BlockDiagram {
         var blockIDs: [String] {
             switch self {
             case .mark(let ids, _): ids
-            case .link(let from, let to, _, _, _): [from, to]
-            case .text(let id, _, _): [id]
+            case .link(let from, let to, _, _, _), .point(let from, let to, _): [from, to]
+            case .text(let id, _, _), .run(let id, _): [id]
             case .outline(let ids, _): ids
             case .together(let events): events.flatMap(\.blockIDs)
             }
         }
 
-        fileprivate var isLink: Bool { if case .link = self { true } else { false } }
+        fileprivate var isLink: Bool {
+            switch self {
+            case .link, .point: true
+            default: false
+            }
+        }
+        fileprivate var pointer: (from: String, to: String, tone: DiagramTone?)? {
+            if case .point(let from, let to, let tone) = self { (from, to, tone) } else { nil }
+        }
         fileprivate var hasLink: Bool { parts.contains(where: \.isLink) }
 
         /// 四角の文字 `old` を、一部でも消して書き換える
@@ -89,7 +101,8 @@ struct BlockDiagram {
                 case .link(_, _, _, nil, true): ("✕", "届かない")
                 case .link(_, _, _, let label?, false): (label, label)
                 case .text(_, let text, _): text.isBlank ? nil : (text, text.joiningVerticalText)
-                case .link, .mark, .outline, .together: nil
+                case .run(_, let text): (text, text)
+                case .link, .point, .mark, .outline, .together: nil
                 }
             }
             return SceneBeat(
@@ -102,11 +115,17 @@ struct BlockDiagram {
     struct Step {
         var caption: String
         var events: [Event]
-        /// それまでの色・矢印・文字の変更を消してから始める。先頭に並べた、色を付けない文字の変更は、はじめから表示しておく
+        /// それまでの色・矢印・文字の変更を消してから始める。先頭に並べた、色を付けない文字の変更と `point` は、はじめから表示しておく
         var startsNewPage = false
 
         fileprivate var initialTexts: ArraySlice<Event> {
-            startsNewPage ? events.prefix { if case .text(_, _, nil) = $0 { true } else { false } } : []
+            guard startsNewPage else { return [] }
+            return events.prefix {
+                switch $0 {
+                case .text(_, _, nil), .point(_, _, nil): true
+                default: false
+                }
+            }
         }
 
         fileprivate var timedEvents: ArraySlice<Event> { events.dropFirst(initialTexts.count) }
@@ -134,9 +153,10 @@ struct BlockDiagram {
             let labeled = shown.filter { $0.style != .box }.flatMap { label in
                 shown.filter { $0.style == .box && $0.isAdjacent(to: label) }.map { span(label.id, $0.id) }
             }
+            let pointers = Dictionary(grouping: events.compactMap(\.pointer), by: \.from).compactMapValues(\.last)
             let links = events.compactMap { event in
                 if case .link(let from, let to, _, _, _) = event { span(from, to) } else { nil }
-            }
+            } + pointers.values.map { span($0.from, $0.to) }
             let avoided = shown.map { spans[$0.id]! } + labeled + slantedLines + links + frames(step)
             var position = steps[step].timedEvents.flatMap(\.blockIDs).map { spans[$0]!.upperBound }.max() ?? height
             while let span = avoided.first(where: { $0.lowerBound < position && position < $0.upperBound }) {
@@ -233,6 +253,9 @@ private struct BlockDiagramView: View {
                         .scaleEffect(Self.scale(of: block, width: frames[block.id]!.width, events: events))
                         .offset(x: frames[block.id]!.minX, y: frames[block.id]!.minY)
                 }
+                ForEach(diagram.blocks, id: \.id) { block in
+                    pointer(from: block.id, frames: frames, events: events)
+                }
                 ForEach(events.indices, id: \.self) { index in
                     if case .link(let from, let to, let tone, let label, let isBlocked) = events[index].event {
                         let ends = Self.ends(from: frames[from]!, to: frames[to]!)
@@ -254,6 +277,32 @@ private struct BlockDiagramView: View {
         }
     }
 
+    /// 今どれを指しているかを表す矢印。出発する四角の中の値だと分かるよう、根元に丸を付ける
+    @ViewBuilder
+    private func pointer(from id: String, frames: [String: CGRect], events: [(event: BlockDiagram.Event, progress: Double, emphasis: Double)]) -> some View {
+        let moves = events.compactMap { item in item.event.pointer.map { (pointer: $0, progress: item.progress) } }.filter { $0.pointer.from == id }
+        if let last = moves.last {
+            let ends = Self.ends(from: frames[id]!, to: frames[last.pointer.to]!)
+            let color = Self.pointerColor(last.pointer.tone)
+            if let previous = moves.dropLast().last {
+                let previousEnds = Self.ends(from: frames[id]!, to: frames[previous.pointer.to]!)
+                PointerArrow(
+                    start: Self.point(from: previousEnds.start, to: ends.start, at: last.progress),
+                    tip: Self.point(from: previousEnds.end, to: ends.end, at: last.progress),
+                    color: Self.pointerColor(previous.pointer.tone).mix(with: color, by: last.progress)
+                )
+            } else {
+                PointerArrow(start: ends.start, tip: Self.point(from: ends.start, to: ends.end, at: last.progress), color: color)
+            }
+        }
+    }
+
+    private static func pointerColor(_ tone: DiagramTone?) -> Color { tone?.color ?? .primary.opacity(0.6) }
+
+    private static func point(from start: CGPoint, to end: CGPoint, at progress: Double) -> CGPoint {
+        CGPoint(x: start.x + (end.x - start.x) * progress, y: start.y + (end.y - start.y) * progress)
+    }
+
     /// 同じ四角の間に、後から引かれた矢印の進み具合。前の矢印と文字が重ならないよう、入れ替える
     private static func replacement(
         of event: BlockDiagram.Event, in later: ArraySlice<(event: BlockDiagram.Event, progress: Double, emphasis: Double)>
@@ -269,7 +318,7 @@ private struct BlockDiagramView: View {
             switch item.event {
             case .mark(let ids, _), .outline(let ids, _): ids.contains(block.id)
             case .text(let id, _, _): id == block.id
-            case .link, .together: false
+            case .link, .point, .run, .together: false
             }
         }?.progress ?? 1
         // 幅の広い四角は、割合のままだと大きく縮むため、縮む幅を抑える
@@ -288,13 +337,23 @@ private struct BlockDiagramView: View {
         }
         let outline = events.last { $0.event.blockIDs.contains(block.id) }.flatMap { if case .outline = $0.event { $0.progress } else { nil } } ?? 0
         if !text.isEmpty {
-            blockLabel(block, text: text, marks: marks)
+            blockLabel(block, text: text, marks: marks, running: Self.running(block.id, events: events))
                 .overlay { RoundedRectangle(cornerRadius: 5).strokeBorder(Color.primary.opacity(0.6 * outline), lineWidth: 1.5) }
         }
     }
 
+    /// 実行している行の色の濃さ
+    private static func running(_ id: String, events: [(event: BlockDiagram.Event, progress: Double, emphasis: Double)]) -> Double {
+        let runs = events.compactMap { item in
+            if case .run(let line, _) = item.event { (line: line, progress: item.progress) } else { nil }
+        }
+        guard let last = runs.last else { return 0 }
+        let previous = runs.dropLast().last?.line == id ? 1 - last.progress : 0
+        return last.line == id ? max(last.progress, previous) : previous
+    }
+
     @ViewBuilder
-    private func blockLabel(_ block: BlockDiagram.Block, text: String, marks: [(tone: DiagramTone, progress: Double)]) -> some View {
+    private func blockLabel(_ block: BlockDiagram.Block, text: String, marks: [(tone: DiagramTone, progress: Double)], running: Double) -> some View {
         switch block.style {
         case .box:
             let color = MarkColor(marks).color
@@ -311,16 +370,21 @@ private struct BlockDiagramView: View {
             label(text)
                 .font(.system(size: 11, weight: .medium))
                 .noteBackground((marks.last?.tone ?? .note).color)
+        case .line:
+            label(text, alignment: .leading)
+                .font(.system(size: 11.5, design: .monospaced))
+                .background(MarkColor(marks).color.opacity(0.28), in: .rect(cornerRadius: 4))
+                .background(DiagramTone.request.color.opacity(0.28 * running), in: .rect(cornerRadius: 4))
         }
     }
 
-    private func label(_ text: String) -> some View {
+    private func label(_ text: String, alignment: Alignment = .center) -> some View {
         Text(text)
             .lineLimit(text.lineCount)
             .minimumScaleFactor(0.8)
             // 文字のない四角は、量を表す細い帯にも使う
             .padding(.horizontal, text.isBlank ? 0 : 4)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: alignment)
     }
 
     /// 横に離れていれば向かい合う辺の中央どうし、そうでなければ中心を結ぶ線のうち四角の外側にある部分の両端
@@ -338,6 +402,26 @@ private struct BlockDiagramView: View {
             dy == 0 ? .infinity : (rect.height / 2 + 1) / abs(dy)
         )
         return CGPoint(x: rect.midX + dx * scale, y: rect.midY + dy * scale)
+    }
+}
+
+private struct PointerArrow: View {
+    let start: CGPoint
+    let tip: CGPoint
+    let color: Color
+
+    var body: some View {
+        let length = hypot(tip.x - start.x, tip.y - start.y)
+        let direction = CGVector(dx: (tip.x - start.x) / max(length, 1), dy: (tip.y - start.y) / max(length, 1))
+        ZStack(alignment: .topLeading) {
+            Path { path in
+                path.move(to: start)
+                path.addLine(to: tip)
+            }
+            .stroke(color, lineWidth: 1.5)
+            Path(ellipseIn: CGRect(x: start.x - 3, y: start.y - 3, width: 6, height: 6)).fill(color)
+            Path.arrowHead(at: tip, direction: direction, length: 7, halfWidth: 4, travel: length).fill(color)
+        }
     }
 }
 

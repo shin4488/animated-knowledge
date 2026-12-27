@@ -47,4 +47,26 @@ struct BlockDiagramTests {
         // 元の文字が残るときは、すぐに書き足す
         #expect(firstChange(to: "count = 0\n書き足す") < 0.4)
     }
+
+    @Test func 新しいページの先頭に並べた指す矢印は初めから表示する() {
+        let diagram = BlockDiagram(
+            blocks: [.init(id: "a", text: "A", x: 0, width: 0.3, y: 0), .init(id: "b", text: "B", x: 0.5, width: 0.3, y: 0)],
+            steps: [.init(caption: "", events: [.point(from: "a", to: "b"), .mark(["b"], .request)], startsNewPage: true)]
+        )
+        let events = diagram.startedEvents(at: SceneMoment(step: 0, progress: 0))
+        #expect(events.map(\.event.blockIDs) == [["a", "b"]])
+        #expect(events.map(\.progress) == [1])
+    }
+
+    @Test func コードの行を実行するときはその行を読む時間を取る() {
+        func motion(_ event: BlockDiagram.Event) -> Double {
+            let diagram = BlockDiagram(
+                blocks: [.init(id: "a", text: "count += 1", x: 0, width: 0.5, y: 0, style: .line)],
+                steps: [.init(caption: "", events: [event, .mark(["a"], .request)])]
+            )
+            return diagram.scene(id: "").timeline.steps[0].motion
+        }
+        // 10文字を読むのに2.5秒。文字がなければ0.6秒
+        #expect(abs(motion(.run("a", text: "count += 1")) - motion(.run("a", text: "")) - 1.9) < 0.01)
+    }
 }
