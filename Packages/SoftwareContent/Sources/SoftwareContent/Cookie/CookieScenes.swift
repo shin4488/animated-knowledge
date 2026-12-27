@@ -125,6 +125,16 @@ enum CookieScenes {
         func send(_ label: String, _ note: String, row: Int) -> BlockDiagram.Event {
             .together([.link(from: "from", to: "to", .request, label: label), .text("fromNote", note, .request), .text("result", ""), .mark(["row\(row)"], .request)])
         }
+        let heads: [BlockDiagram.Block] = values.indices.map { .init(id: "head\($0)", text: values[$0], x: 0.44 + Double($0) * 0.19, width: 0.18, y: 98, style: .label) }
+        let cells: [BlockDiagram.Block] = rows.indices.flatMap { row -> [BlockDiagram.Block] in
+            let y = 124 + CGFloat(row) * 34
+            return [.init(id: "row\(row)", text: rows[row], x: 0, width: 0.42, y: y)]
+                + values.indices.map { .init(id: "cell\(row)-\($0)", text: " ", x: 0.44 + Double($0) * 0.19, width: 0.18, y: y) }
+        }
+        // 1行目だけを使い、残りの行を消す
+        let clearedRows: [BlockDiagram.Event] = (1 ..< rows.count).flatMap { row -> [BlockDiagram.Event] in
+            [.text("row\(row)", "")] + values.indices.map { .text("cell\(row)-\($0)", "") }
+        }
         return BlockDiagram(
             blocks: [
                 .init(id: "from", text: "other.example\n別のサイト", x: 0, width: 0.37, y: 0, lines: 2),
@@ -136,12 +146,7 @@ enum CookieScenes {
                 .init(id: "chrome", text: "", x: 0, width: 1, y: 160, style: .note, lines: 2),
                 .init(id: "others", text: "", x: 0, width: 1, y: 206, style: .note),
                 .init(id: "always", text: "", x: 0, width: 1, y: 238, style: .note),
-            ] + values.indices.map { .init(id: "head\($0)", text: values[$0], x: 0.44 + Double($0) * 0.19, width: 0.18, y: 98, style: .label) }
-                + rows.indices.flatMap { row -> [BlockDiagram.Block] in
-                    let y = 124 + CGFloat(row) * 34
-                    return [.init(id: "row\(row)", text: rows[row], x: 0, width: 0.42, y: y)]
-                        + values.indices.map { .init(id: "cell\(row)-\($0)", text: " ", x: 0.44 + Double($0) * 0.19, width: 0.18, y: y) }
-                },
+            ] + heads + cells,
             steps: [
                 .init(caption: "別サイトのリンクでは、Strictが付きません。", events: [
                     send("リンクで移動", "リンクを押して、画面ごと移る", row: 0),
@@ -166,7 +171,7 @@ enum CookieScenes {
                 .init(caption: "書かないときの動きは、ブラウザで違います。", events: [
                     .text("head", "SameSiteを書かないとき、Cookieが付くか"), .text("row0", rows[1]),
                     .text("head0", "Chrome"), .text("head1", "Firefox"), .text("head2", "Safari"),
-                ] + (1 ..< rows.count).flatMap { row in [.text("row\(row)", "")] + values.indices.map { .text("cell\(row)-\($0)", "") } } + [
+                ] + clearedRows + [
                     .link(from: "from", to: "to", .request, label: "POSTで送信"),
                     cell(0, 0, false), .text("chrome", "Chromeは、Laxとして扱う\n（保存から2分間は、POSTにも付ける）", .note),
                     .together([cell(0, 1, true), cell(0, 2, true)]), .text("others", "FirefoxとSafariは、Laxとして扱わない", .note),

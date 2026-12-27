@@ -144,6 +144,16 @@ enum VPCScenes {
         func send(_ index: Int) -> BlockDiagram.Event {
             .together([.link(from: "range\(index)", to: "target\(index)", .response), .mark(["range\(index)", "target\(index)"], .response)])
         }
+        let subnetRoutes: [BlockDiagram.Event] = kinds.indices.flatMap { index -> [BlockDiagram.Event] in
+            [.text("range\(index)", ""), .text("target\(index)", ""), .text("route\(index)", kinds[index].route)]
+        }
+        let subnetKinds: [BlockDiagram.Event] = kinds.indices.flatMap { index -> [BlockDiagram.Event] in
+            let (_, target, kind, tone) = kinds[index]
+            return [
+                .together([.link(from: "route\(index)", to: "exit\(index)", tone), .text("exit\(index)", target, tone)]),
+                .together([.link(from: "exit\(index)", to: "kind\(index)", tone), .text("kind\(index)", kind, tone)]),
+            ]
+        }
         return BlockDiagram(
             blocks: [
                 .init(id: "title", text: "ルートテーブル：宛先ごとの送り先の表", x: 0, width: 1, y: 0, style: .label),
@@ -189,12 +199,7 @@ enum VPCScenes {
                 .init(caption: "サブネットの種類も、経路で決まります。", events: [
                     .text("title", "サブネットの種類を決めるのは、名前ではなく経路"),
                     .text("packetHead", "宛先の範囲"), .text("rangeHead", "送り先"), .text("targetHead", "種類"), .text("packet", ""),
-                ] + rows.indices.flatMap { [.text("range\($0)", ""), .text("target\($0)", ""), .text("route\($0)", kinds[$0].route)] } + rows.indices.flatMap { index -> [BlockDiagram.Event] in
-                    [
-                        .together([.link(from: "route\(index)", to: "exit\(index)", kinds[index].tone), .text("exit\(index)", kinds[index].target, kinds[index].tone)]),
-                        .together([.link(from: "exit\(index)", to: "kind\(index)", kinds[index].tone), .text("kind\(index)", kinds[index].kind, kinds[index].tone)]),
-                    ]
-                } + [.text("result", "インターネットゲートウェイ：外との出入口\nここへの経路があるときだけ、パブリック", .request)], startsNewPage: true),
+                ] + subnetRoutes + subnetKinds + [.text("result", "インターネットゲートウェイ：外との出入口\nここへの経路があるときだけ、パブリック", .request)], startsNewPage: true),
             ]
         )
     }()

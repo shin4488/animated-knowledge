@@ -426,6 +426,11 @@ enum RAGScenes {
         func copy(_ row: Int, _ text: String, label: String? = nil) -> BlockDiagram.Event {
             .together([.link(from: "document\(row)", to: "index\(row)", .request, label: label), .text("index\(row)", "\(row + 1) \(text)", .response)])
         }
+        let registered: [BlockDiagram.Event] = old.indices.map { .text("index\($0)", "\($0 + 1) \(old[$0])") }
+        let cleared: [BlockDiagram.Event] = old.indices.map { .text("index\($0)", " ", .waiting) }
+        func afterEdit(_ title: String, documents: [BlockDiagram.Event] = [], _ events: [BlockDiagram.Event]) -> [BlockDiagram.Event] {
+            [.text("title", title)] + documents + registered + events
+        }
         return BlockDiagram(
             blocks: [
                 .init(id: "title", text: "最初に登録したとき", x: 0, width: 1, y: 0, style: .label),
@@ -441,33 +446,25 @@ enum RAGScenes {
             },
             steps: [
                 .init(caption: "文書を分割し、番号を付けて保存します。", events: (0 ..< 3).map { copy($0, old[$0], label: $0 == 0 ? "保存" : nil) }),
-                .init(caption: "チャンクの数が減ると、古いものが残ります。", events: [
-                    .text("title", "文書を直した後、同じ番号を上書きする場合"),
-                ] + old.indices.map { .text("index\($0)", "\($0 + 1) \(old[$0])") } + [
+                .init(caption: "チャンクの数が減ると、古いものが残ります。", events: afterEdit("文書を直した後、同じ番号を上書きする場合", [
                     .text("document0", "返品は30日以内", .note),
                     .text("document2", "（削除した）", .note),
                     .together([.mark(["index0"], .failure), .text("note", "文書を直しても、検索用のデータは前のまま\n→ 変更のたびに、登録し直す", .failure)]),
                     copy(0, new[0], label: "上書き"), copy(1, new[1], label: "上書き"),
                     .together([.mark(["index2"], .failure), .text("note", "3番は、上書きされずに残る\n→ なくした規程が、検索で見つかる", .failure)]),
-                ], startsNewPage: true),
-                .init(caption: "文書のIDで消すと、古いものが残りません。", events: [
-                    .text("title", "文書を直した後、全部消してから入れる場合"),
-                    .text("document0", new[0]), .text("document2", "（削除した）"),
-                ] + old.indices.map { .text("index\($0)", "\($0 + 1) \(old[$0])") } + [
+                ]), startsNewPage: true),
+                .init(caption: "文書のIDで消すと、古いものが残りません。", events: afterEdit("文書を直した後、全部消してから入れる場合", documents: [.text("document0", new[0]), .text("document2", "（削除した）")], [
                     .text("note", "refundのデータを、番号に関係なく消す", .request),
-                    .together((0 ..< 3).map { .text("index\($0)", " ", .waiting) }),
+                    .together(cleared),
                     .text("note", "今の文書を、入れ直す", .request),
                     copy(0, new[0], label: "入れる"), copy(1, new[1], label: "入れる"),
                     .together([.text("index2", ""), .text("note", "今の規程だけが、検索で見つかる", .response)]),
-                ], startsNewPage: true),
-                .init(caption: "途中の状態を、検索に見せません。", events: [
-                    .text("title", "消す・入れるを、1つのトランザクションにする場合"),
-                    .text("document0", new[0]), .text("document2", "（削除した）"),
-                ] + old.indices.map { .text("index\($0)", "\($0 + 1) \(old[$0])") } + [
+                ]), startsNewPage: true),
+                .init(caption: "途中の状態を、検索に見せません。", events: afterEdit("消す・入れるを、1つのトランザクションにする場合", documents: [.text("document0", new[0]), .text("document2", "（削除した）")], [
                     .text("note", "トランザクション：まとめて確定する単位\n消す・入れるは、まだ確定していない", .request),
                     .together([.mark(["index0", "index1", "index2"], .waiting), .text("note", "途中で検索されても\n文書が消えて見えることはない", .waiting)]),
                     .together([copy(0, new[0], label: "確定"), copy(1, new[1], label: "確定"), .text("index2", ""), .text("note", "確定すると、まとめて今の規程に切り替わる", .response)]),
-                ], startsNewPage: true),
+                ]), startsNewPage: true),
             ]
         )
     }()
