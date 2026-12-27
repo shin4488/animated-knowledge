@@ -22,6 +22,7 @@ enum PolicyText {
     static let settingsTitle = "設定"
     static let adConsentTitle = "広告の同意の設定"
     static let analyticsTitle = "利用状況を送る"
+    private static let analyticsSectionTitle = "Google LLC（Google Analytics・Firebase）に送る情報"
     static let adReportTitle = "不適切な広告を報告"
 
     static let terms: [Section] = [
@@ -48,7 +49,7 @@ enum PolicyText {
 
     static let privacy: [Section] = [
         Section(title: "端末に保存する情報", paragraphs: [
-            "テーマごとに前回読んだ節、並び替えたテーマの順番、アニメーションの再生の速さ、テーマを開いた回数（全画面広告を出す間隔を数えるため）、利用状況を送るかどうかの選択を、端末の中に保存します。アプリを削除すると消えます。運営者のサーバーには送りません。「\(analyticsTitle)」がオンのときは、再生の速さを Google Analytics に送ります。",
+            "テーマごとに前回読んだ節、並び替えたテーマの順番、アニメーションの再生の速さ、テーマを開いた回数（全画面広告を出す間隔を数えるため）、利用状況を送るかどうかの選択を、端末の中に保存します。アプリを削除すると消えます。運営者のサーバーには送りません。読んだ節や再生の速さなど、「\(analyticsTitle)」がオンのときに送る情報は、下の「\(analyticsSectionTitle)」に書いています。",
         ]),
         Section(title: "Google LLC（AdMob・User Messaging Platform）に送る情報", paragraphs: [
             "送る情報：IPアドレスなどの通信に必要な情報、端末・OS・このアプリの情報、端末の識別子（アプリや開発者ごとの識別子）、表示・タップした広告、アプリの起動時間など性能や不具合に関する診断情報、広告に関する同意の状況など。IPアドレスからおおよその地域を推定します。",
@@ -58,8 +59,8 @@ enum PolicyText {
             Link(title: "AdMob の SDK が集める情報", url: URL(string: "https://developers.google.com/admob/ios/privacy/data-disclosure?hl=ja")!),
             Link(title: "Google によるデータの保持", url: URL(string: "https://policies.google.com/technologies/retention?hl=ja")!),
         ]),
-        Section(title: "Google LLC（Google Analytics・Firebase）に送る情報", paragraphs: [
-            "送る情報：開いたテーマ、読んだ節、再生したアニメーションとその速さ、コードのコピー、並び替えの操作とその日時、アプリを使った時間、端末・OS・このアプリの情報、言語、アプリごとに作られる端末の番号、IPアドレスから推定するおおよその地域など。氏名やメールアドレスなど、個人を直接特定する情報は送りません。",
+        Section(title: analyticsSectionTitle, paragraphs: [
+            "送る情報：開いたテーマ、読んだ節、再生したアニメーションとその速さ、コードのコピー、再生の速さの変更、並び替えの操作とその日時、アプリを使った時間、端末・OS・このアプリの情報、言語、アプリごとに作られる端末の番号、IPアドレスから推定するおおよその地域など。氏名やメールアドレスなど、個人を直接特定する情報は送りません。",
             "目的：どのテーマが読まれ、どこで読むのをやめるかを調べ、解説を改善するため。広告の配信には使いません。",
             "「\(settingsTitle)」の「\(analyticsTitle)」で、いつでも送るのをやめられます。やめると、端末の番号も消します。同意が必要な地域では、この設定を利用者がオンにするまで送りません。",
             "保存期間：操作の記録は2か月、端末の番号にひも付く情報は最後の利用から14か月で、Google Analytics から自動で消えます。個人や端末を区別しない集計の結果は残ります。送るのをやめると、送信済みの情報とこの端末を結び付ける番号がなくなります。",
