@@ -15,8 +15,11 @@ public enum KnowledgeEvent: Equatable, Sendable {
     /// ページの最後まで表示した。1回の表示で1度だけ
     case topicFinished(topicID: String)
     /// アニメーションの再生が始まった・最後まで終わった。1回の表示で、1本ごとに1度だけ
-    case sceneStarted(topicID: String, sceneID: String)
-    case sceneFinished(topicID: String, sceneID: String)
+    /// `speed` は、標準を 1 とした、そのときの再生の速さ
+    case sceneStarted(topicID: String, sceneID: String, speed: Double)
+    case sceneFinished(topicID: String, sceneID: String, speed: Double)
+    /// アニメーションのメニューで再生の速さを変えた。`speed` は、変えた後の速さ
+    case playbackSpeedChanged(topicID: String, sceneID: String, speed: Double)
     case codeCopied(topicID: String)
     case topicsReordered
     case topicOrderReset

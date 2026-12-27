@@ -40,7 +40,7 @@ struct SceneView: View {
             ? AnyLayout(HStackLayout(spacing: 4)) : AnyLayout(VStackLayout(alignment: .trailing, spacing: 0))
         return layout {
             PlaybackControls(player: player, playback: playback)
-            PlaybackSpeedMenu()
+            PlaybackSpeedMenu(player: player, playback: playback)
         }
         // ボタンの幅を固定しているため、記号が隣と重ならない大きさまで拡大する
         .dynamicTypeSize(...DynamicTypeSize.accessibility2)
@@ -51,7 +51,7 @@ struct SceneView: View {
         TimelineView(.animation(paused: !player.isPlaying)) { context in
             Color.clear.onChange(of: context.date) { old, new in
                 // 一時停止やアプリの切り替えの間に過ぎた時間は、再生に含めない
-                playback.advance(player, by: min(new.timeIntervalSince(old), 0.1), speed: speed)
+                playback.advance(player, by: min(new.timeIntervalSince(old), 0.1), speed: speed * PlaybackSpeed.timelineRate)
             }
         }
         .accessibilityHidden(true)
