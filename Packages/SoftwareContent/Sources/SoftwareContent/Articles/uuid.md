@@ -50,7 +50,7 @@
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
 > | 短くしたIDが重なる | 先頭の8文字だけを保存している | 全体を保存し、画面に出すときだけ短くする |
-> | 作ったIDを、他人に予測される | `Math.random()` は[予測できる乱数](https://developer.mozilla.org/ja/docs/Web/JavaScript/Reference/Global_Objects/Math/random)で、それを使って自作した | `crypto.randomUUID()`（v4を作る）など、標準の関数で作る |
+> | 作ったIDを、他人に予測される | [予測できる乱数](https://developer.mozilla.org/ja/docs/Web/JavaScript/Reference/Global_Objects/Math/random)の `Math.random()` で自作した | `crypto.randomUUID()`（v4を作る）など、標準の関数で作る |
 > | 手元では動くのに、別の端末で `crypto.randomUUID()` が使えない | ブラウザでは、[HTTPSかlocalhostのページだけ](https://developer.mozilla.org/en-US/docs/Web/API/Crypto/randomUUID)で使える | 確認用の環境も、HTTPSで開く |
 > | 複数のサーバーが、同じIDを使う | 起動のときに1つ作り、その状態ごと複製した。AWS Lambdaの[SnapStart](https://docs.aws.amazon.com/lambda/latest/dg/snapstart-uniqueness.html)（起動済みの状態を複製する機能）で起きる | IDは、リクエストを受け取るたびに作る |
 
@@ -81,7 +81,7 @@ Javaの `now` には、今の時刻の `System.currentTimeMillis()` を渡しま
 
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
-> | 続けて作ったv7が、作った順に並ばない | 同じミリ秒の中の順序は、作る側で違う。Pythonは1つのプロセスの中なら順に増えるが、[Node.jsは保証しない](https://nodejs.org/api/crypto.html#cryptorandomuuidv7options) | 順序が大事な処理では、データベースで付けた連番の列で並べる |
+> | 続けて作ったv7が、作った順に並ばない | 同じミリ秒の中の順序は、環境ごとに違う。Pythonは1つのプロセスの中なら順に増えるが、[Node.jsは保証しない](https://nodejs.org/api/crypto.html#cryptorandomuuidv7options) | 順序が大事な処理では、データベースで付けた連番の列で並べる |
 > | 短く表示したv7が、どれも同じに見える | 先頭の8文字は時刻で、約65秒の間は同じ値になる | 画面で短く表示するときは、末尾の8文字を使う |
 
 ## 主キーにしたときの速さ
@@ -98,7 +98,7 @@ PostgreSQL 16で、約200万行のテーブルに、先に作っておいた10�
 | v7 | 0.15秒 | 14MB |
 | 連番 | 0.15秒 | 13MB |
 
-WALには、チェックポイント（変更をまとめてディスクに書く、定期的な処理）の後に初めて書き換えたページを、[丸ごと書きます](https://www.postgresql.org/docs/16/runtime-config-wal.html#GUC-FULL-PAGE-WRITES)。測ったのはその直後なので、書き換えるページの多いv4で、量が大きく増えています。続けて次の10万行を足すと、v4が16MB、v7が14MBでした。
+WALには、チェックポイント（変更をまとめてディスクに書く、定期的な処理）の後に初めて書き換えたページが、[丸ごと書かれます](https://www.postgresql.org/docs/16/runtime-config-wal.html#GUC-FULL-PAGE-WRITES)。測ったのはその直後なので、書き換えるページの多いv4で、量が大きく増えています。続けて次の10万行を足すと、v4が16MB、v7が14MBでした。
 
 > | 避ける | すること |
 > | --- | --- |
