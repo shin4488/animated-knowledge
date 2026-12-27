@@ -79,7 +79,7 @@ enum UUIDScenes {
     private static let client = SequenceDiagram(
         participants: ["アプリ\n注文を受け付ける", "データベース\n注文と明細を保存"],
         steps: [
-            .init(caption: "連番は、データベースに聞くまで決まりません。", events: [
+            .init(caption: "連番は、注文を保存するまで決まりません。", events: [
                 .marker("データベースが連番を付ける場合"),
                 .message(from: 0, to: 1, "注文を追加", tone: .request),
                 .note(at: 1, "id=1001 を付ける"),
@@ -122,7 +122,7 @@ enum UUIDScenes {
                     .together([.mark(["part2"], .note), .text("version", "3つ目の先頭＝作り方\n4なら「乱数で作った」\nバージョン4（v4）")]),
                     .together([.mark(["part4"], .waiting), .text("variant", "4つ目の先頭＝規格の種類\n上位2ビットは「10」\n→ 8、9、a、bのどれか", .waiting)]),
                 ]),
-                .init(caption: "残りの122ビットは、すべて乱数です。", events: [
+                .init(caption: "v4の残り122ビットは、すべて乱数です。", events: [
                     .together([
                         .mark(["part0", "part1", "part3", "part5", "part6"], .response),
                         .text("random", "作り方に4ビット、規格の種類に上位の2ビットを使う\n残りの128−4−2＝122ビットが乱数\n→ 約5.3×10の36乗通りの値がある", .response),
@@ -349,7 +349,7 @@ enum UUIDScenes {
                     answer("first", "number", "いいえ", .response),
                     .text("reason", "8バイトで小さく\n番号も短い", .response),
                 ]),
-                .init(caption: "複数の場所で作るなら、UUIDにします。", events: [
+                .init(caption: "当てはまり、時刻も問題なければv7にします。", events: [
                     .text("target", "注文（店ごとのDBで作り、本社にまとめる）"),
                     .together([.link(from: "target", to: "first", .request), .mark(["target", "first"], .request)]),
                     answer("first", "second", "はい", .request),
