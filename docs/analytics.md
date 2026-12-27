@@ -28,7 +28,7 @@ Google Analytics for Firebase で、どのテーマが読まれ、どこで読�
 | `section_read` | 同じ節に3秒とどまった。1回の表示で、節ごとに1度 | `topic_id=formal-methods`、`section=04 反例を読む` |
 | `topic_finish` | ページの終わりが画面に入った。目次で最後の節へ移ったときも数える。1回の表示で1度 | `topic_id=http` |
 | `scene_start` | アニメーションを合計2秒以上再生したか、最後まで再生した。1回の表示で、1本ごとに1度 | `topic_id=formal-methods`、`scene_id=fm-exploration`、`playback_speed=1` |
-| `scene_finish` | アニメーションを最後まで再生した（一時停止して、段階を1つずつ最後まで送ったときも含む）。1回の表示で、1本ごとに1度 | `scene_start` と同じ |
+| `scene_finish` | アニメーションを最後まで再生した（一時停止して、段階を1つずつ最後まで送ったときも含む）。1回の表示で、1本ごとに1度 | `scene_start` と同じ。`playback_speed` は最後まで再生した時点の速さで、途中で変えると `scene_start` の値と異なる |
 | `speed_change` | 図の下のメニューで、再生の速さを変えた。変えるたびに送る | `scene_start` と同じ。`playback_speed` は変えた後の速さ |
 | `code_copy` | コードをコピーした。コードの内容は送らない | `topic_id=http` |
 | `topics_reorder`、`topics_order_reset` | 一覧を並び替えた、標準の順番に戻した | なし |
