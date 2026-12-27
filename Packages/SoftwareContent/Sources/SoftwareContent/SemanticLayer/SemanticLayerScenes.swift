@@ -289,7 +289,7 @@ enum SemanticLayerScenes {
                         .together([.mark(["user00", "user01", "user02"], .request), .text("month0", "15、42 → 2人", .request)]),
                         .together([.mark(["user10", "user11"], .request), .text("month1", "42、77 → 2人", .request)]),
                         total("2人＋2人＝4人", .failure),
-                        .together([.mark(["user00", "user10"], .failure), .text("reason", "利用者42は、どちらの月にも買っている\n→ 同じ人を2回数えた", .failure)]),
+                        .together([.mark(["user00", "user10"], .failure), .text("reason", "利用者42は、どちらの月でも買っている\n→ 同じ人を2回数えた", .failure)]),
                     ], startsNewPage: true),
                     .init(caption: "人数は、元の行から数え直します。", events: [
                         .text("title", "2か月の注文の行に戻って、数え直す"),
@@ -347,7 +347,7 @@ enum SemanticLayerScenes {
     private static let assistant = SequenceDiagram(
         participants: ["AIのモデル\n質問を読む", "問い合わせ先\n数字を返す"],
         steps: [
-            .init(caption: "数え方が分からないまま、SQLを書きます。", events: [
+            .init(caption: "AIは数え方が分からないまま、SQLを書きます。", events: [
                 .marker("列の名前だけを渡す場合の例"),
                 .message(from: 1, to: 0, "ordersの列の名前", detail: "amount、status、\nordered_at", tone: .request),
                 .note(at: 0, "「11月の売上は？」\n返品を除くかは、書かれていない\n→ 推測で決める", tone: .waiting),

@@ -52,7 +52,7 @@ ETLでも、元の行を別に残しておけば、後から集計し直せま�
 
 ## ref()のつながりから、テーブルを作る順番が決まる
 
-![ファイルの名前の順にfct_ordersから作ると、使うテーブルのstg_ordersがまだないためエラーになるが、SQLに書いたref()を集めると、stg_ordersとstg_usersをfct_ordersが使い、fct_ordersをmonthly_salesが使うつながりが分かって、使われるテーブルから順に、つながりのない2つのテーブルは同時に作れて、5,000円のはずの11月の売上が8,000円のときは、リネージと呼ぶこのつながりを逆にたどって、注文1001が2行ある最初のテーブルstg_ordersを見つけられることを示した図](scene:dbt-order)
+![ファイルの名前の順にfct_ordersから作ると、使うテーブルのstg_ordersがまだないためエラーになるが、SQLに書いたref()を集めると、stg_ordersとstg_usersをfct_ordersが使い、fct_ordersをmonthly_salesが使うつながりが分かり、使われるテーブルから順に、つながりのない2つのテーブルは同時に作れること、5,000円のはずの11月の売上が8,000円のときは、リネージと呼ぶこのつながりを逆にたどって、注文1001が2行ある最初のテーブルstg_ordersを見つけられることを示した図](scene:dbt-order)
 
 `stg_` で始まるのは、写した注文や利用者のテーブルを使いやすく整えたもので、次の節で扱います。
 
@@ -70,7 +70,7 @@ ETLでも、元の行を別に残しておけば、後から集計し直せま�
 
 ## 変換を段階に分けて、直す場所を1か所にする
 
-![写したままのテーブルordersの注文1004は、世界共通の時刻のUTCで11月30日15時30分だが、日本では12月1日0時30分なので、stagingの段階で、idをorder_idにするなど、名前や日付を元のテーブルごとに1回だけ整えて12月の注文にし、martsの段階で注文に利用者をつないで、起きたことを1行ずつ持つテーブルfct_ordersにし、1行が1か月のmonthly_salesに足し合わせると、元の列の名前がamountからtotalに変わっても、直すのはstg_ordersだけで済むことを示した図](scene:dbt-layers)
+![写したままのテーブルordersの注文1004は、世界共通の時刻のUTCで11月30日15時30分だが、日本では12月1日0時30分なので、stagingの段階で、idをorder_idにするなど、名前や日付を元のテーブルごとに1回だけ整えて12月の注文にし、martsの段階で注文に利用者をつないで、起きたことを1行ずつ持つテーブルfct_ordersにし、1行が1か月のmonthly_salesに足し合わせること、元の列の名前がamountからtotalに変わっても、直すのはstg_ordersだけで済むことを示した図](scene:dbt-layers)
 
 この分け方は、dbtを作る会社が[勧めている方法](https://docs.getdbt.com/best-practices/how-we-structure/2-staging)で、決まりではありません。stagingの段階では、テーブルをつないだり値を足し合わせたりはせず、ふつうはビューにします。[marts](https://docs.getdbt.com/best-practices/how-we-structure/4-marts)の段階では、計算した結果を保存するテーブルにします。
 

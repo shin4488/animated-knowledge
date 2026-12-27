@@ -45,7 +45,7 @@
 
 ### 注文と明細を別々に合計してから、つなぐ
 
-![注文だけで合計した11月の5,000円と、明細だけで合計した11月の4個は、どちらも1行なので、つないでも金額は1回しか現れず、商品ごとの売上は、注文の金額を商品ごとに分けられないため、明細の個数×単価で本2,000円、ペン1,000円、靴2,000円と計算すると、合計が5,000円と合うことを示した図](scene:semantic-fanout-fix)
+![注文だけで合計した11月の5,000円と、明細だけで合計した11月の4個は、どちらも1行なので、つないでも金額は1回しか現れず、商品ごとの売上は、注文の金額を商品ごとに分けられないため、明細の個数×単価で本2,000円、ペン1,000円、靴2,000円と計算すると、合計が注文の5,000円と合うことを示した図](scene:semantic-fanout-fix)
 
 つながりの種類（1対多など）と主キー（行を1つに決める列）を定義に書いておくと、次の製品では、この誤りを防げます。注文の金額を商品ごとに分けるよう頼むと、[MetricFlow](https://docs.getdbt.com/docs/build/join-logic#types-of-joins)と[Snowflake](https://docs.snowflake.com/en/user-guide/views-semantic/querying#choosing-the-dimensions-that-you-can-return-for-a-given-metric)は依頼を断り、[Cube](https://docs.cube.dev/docs/data-modeling/joins#fan-and-chasm-traps)は、商品ごとに、同じ注文を1回だけ数えます。ただし、定義に書いたつながりの種類が実際と違うと、製品はこの誤りを防げません。
 
