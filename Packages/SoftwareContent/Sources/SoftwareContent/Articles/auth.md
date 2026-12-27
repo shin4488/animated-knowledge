@@ -4,9 +4,7 @@
 
 ## 2つの確認
 
-サーバーは、データを返す前に2つのことを確かめます。だれからのリクエストかを確かめるのが認証、その人に許した操作かを確かめるのが認可です。
-
-![Cookieのないリクエストは認証で止まって401になり、認可がないと他人の注文が表示され、認可で持ち主を確かめると他人の注文は404、自分の注文は200になることを順に示した図](scene:auth-two-checks)
+![だれかを確かめる認証と、してよいかを確かめる認可の順に進み、Cookieのないリクエストは認証で止まって401になり、認可がないと他人の注文が表示され、認可で持ち主を確かめると他人の注文は404、自分の注文は200になることを順に示した図](scene:auth-two-checks)
 
 | 比べる点 | 認証 | 認可 |
 | --- | --- | --- |
@@ -21,11 +19,9 @@
 
 ## パスワードの保存
 
-データベースの内容が漏れてもパスワードを知られないよう、元に戻せない値に変えて保存します。この値をハッシュと呼びます。
+![パスワードをそのまま保存すると漏れたときに読まれ、元に戻せない値（ハッシュ）に変えても、SHA-256では候補を1秒に約130万個試され、Argon2idとソルトでは約30個に減ること、ソルトをハッシュと一緒に保存することと、ログインのときに計算し直して比べることを示した図](scene:auth-password)
 
-![パスワードをそのまま保存すると漏れたときに読まれ、SHA-256では候補を1秒に約130万個試され、Argon2idとソルトでは約30個に減ることと、ログインのときに計算し直して比べることを示した図](scene:auth-password)
-
-ソルトは、ハッシュと一緒に保存します。図の回数は、M2のMacのNode.jsで、並列にせず1つずつ計算して測った例です。Argon2idは、Webの安全対策を扱う団体[OWASPが勧める最小の設定](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html)（メモリ19MiB、繰り返し2回）で測りました。
+図の回数は、M2のMacのNode.jsで、1つずつ計算して測った例です。Argon2idには、Webの安全対策を扱う団体[OWASPが勧める最小の設定](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html)（メモリ19MiB、繰り返し2回）を使いました。
 
 ```python
 from argon2 import PasswordHasher
@@ -44,11 +40,9 @@ ph.verify(saved, "sakura123")
 
 ## セッションとトークン
 
-ログインした後は、パスワードの代わりに、ログイン済みであることを示す値をリクエストごとに送ります。方式は、セッションとトークンの2つです。Cookieの動きは[Cookie](topic:cookie)、セッションの保存場所は[HTTP](topic:http)の記事で扱っています。
+![セッションは、ログイン済みを示すIDを受け取るたびに共有ストアを検索し、消せばすぐ使えなくなる一方、署名付きのトークンはAPIが公開鍵だけで確かめ、ログアウトの後も期限まで使えることを比べた図](scene:auth-session-token)
 
-![セッションはIDを受け取るたびに共有ストアを検索し、消せばすぐ使えなくなる一方、署名付きのトークンはAPIが公開鍵だけで確かめ、ログアウトの後も期限まで使えることを比べた図](scene:auth-session-token)
-
-トークンの形式には、JWT（JSON Web Token）が広く使われています。検証する項目と、鍵の入れ替えは、[JWT](topic:jwt)の記事で扱っています。
+トークンの形式には、[JWT](topic:jwt)（JSON Web Token）が広く使われています。
 
 ![JWTのヘッダー、ペイロードの各項目の意味と、2つの部分から秘密鍵で署名を計算すること、利用者の番号を書き換えると署名と合わなくなることを示した図](scene:auth-jwt)
 
@@ -61,6 +55,8 @@ ph.verify(saved, "sakura123")
 
 迷ったら、セッションから始めます。[OWASP](https://cheatsheetseries.owasp.org/cheatsheets/JSON_Web_Token_Cheat_Sheet.html)も、JWTをログインの維持だけに使うなら、通常のセッションを検討するよう勧めています。
 
+Cookieの動きは[Cookie](topic:cookie)、セッションの保存場所は[HTTP](topic:http)で扱います。
+
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
 > | セッションIDやトークンを、ページに入り込んだスクリプトに盗まれる | ブラウザの保存場所の [`localStorage`](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html) に置いた値は、JavaScriptで読める | JavaScriptに見せない `HttpOnly` のCookieに入れ、この攻撃（[XSS](topic:xss)）と、別のサイトから操作させる攻撃（[CSRF](topic:csrf)）の対策もする |
@@ -68,13 +64,11 @@ ph.verify(saved, "sakura123")
 
 ## 期限と失効
 
-署名付きのトークンは、盗まれた後やログアウトの後も、期限まで使えます。
-
 ![15分でログアウトすると、セッションはすぐ無効になり、期限60分のトークンは45分、期限10分のトークンは5分使えることを、帯の長さで比べた図](scene:auth-revocation)
 
-APIに送る期限の短いトークンをアクセストークン、それを認可サーバー（発行元）から取り直すためのトークンをリフレッシュトークンと呼びます。リフレッシュトークンを1回ごとに新しいものへ替え、古いものが使われたら盗まれたとみなす方式を、[ローテーション](https://www.rfc-editor.org/rfc/rfc9700.html#section-4.14.2)と呼びます。
+取り直しに使う値を、1回ごとに新しくする方式を、[ローテーション](https://www.rfc-editor.org/rfc/rfc9700.html#section-4.14.2)と呼びます。
 
-![2つの処理が同じリフレッシュトークンR1を送ると、盗まれたとみなされてR2も無効になり、ログイン画面に戻されること、取り直す処理を1つにまとめると防げることを示した図](scene:auth-refresh-race)
+![アクセストークンを取り直すための値がリフレッシュトークンであることと、2つの処理が同じリフレッシュトークンR1を送ると、盗まれたとみなされてR2も無効になり、ログイン画面に戻されること、取り直す処理を1つにまとめると防げることを示した図](scene:auth-refresh-race)
 
 > 「勝手にログアウトする」と言われたときに、疑う原因です。
 >
@@ -88,17 +82,15 @@ APIに送る期限の短いトークンをアクセストークン、それを�
 
 ## 外部のアカウントでログインする
 
-外部のアカウントを使うログインでは、本人の確認を認可サーバーに任せ、自分のアプリはパスワードを受け取りません。OAuth 2.0は、APIを使う許可を渡す仕組みです。[OpenID Connect](https://openid.net/specs/openid-connect-core-1_0.html)は、その上に、だれがログインしたかを伝えるIDトークンを加えます。
-
 ![ブラウザが認可サーバーで本人の確認を受け、認可コードを自分のアプリに渡し、アプリのサーバーがブラウザを通さずにIDトークンへ交換して、セッションを始める図](scene:auth-code-flow)
 
-`state` などの値で防げる攻撃、`scope` による許可の範囲の指定、エラーの調べ方は、[OAuthとOpenID Connect](topic:oauth)の記事で扱っています。
+図は、だれがログインしたかを伝える仕組み（[OpenID Connect](https://openid.net/specs/openid-connect-core-1_0.html)）の流れです。防げる攻撃と、エラーの調べ方は、[OAuthとOpenID Connect](topic:oauth)で扱います。
 
 ## データごとの権限
 
-ログインの仕組みが正しくても、URLやリクエストに含まれるIDを変えるだけで、他人のデータが見えることがあります。APIの危険をまとめた[OWASP API Security Top 10](https://api-security.owasp.org/editions/2023/en/0xa1-broken-object-level-authorization)では、1番目に挙がっています。
-
 ![URLの番号だけで探すと利用者42に利用者77の注文が返り、ログイン中の利用者を条件に加えると404になり、自分の注文は同じSQLで読めることを、表の行の色で示した図](scene:auth-ownership)
+
+この問題は、APIの危険をまとめた[OWASP API Security Top 10](https://api-security.owasp.org/editions/2023/en/0xa1-broken-object-level-authorization)の1番目に挙がっています。
 
 > | 避ける | すること |
 > | --- | --- |
@@ -109,8 +101,6 @@ APIに送る期限の短いトークンをアクセストークン、それを�
 > 条件の書き忘れに備えるなら、PostgreSQLの[行単位のセキュリティ](https://www.postgresql.org/docs/16/ddl-rowsecurity.html)で、データベース側でも行を制限できます。表の所有者と管理者（スーパーユーザー）には効かないため、アプリは、どちらでもない専用のユーザーで接続します。
 
 ## 不具合を調べる順序
-
-確認は、決まった順に行われます。どこまで通ったかが分かると、調べる場所を絞れます。
 
 ![Cookieやトークンの有無、期限や署名の検証、役割や持ち主の確認の順に進み、401、403、404のときに止まった場所と、200で他人のデータが返るときの2つの原因を示した図](scene:auth-troubleshooting)
 

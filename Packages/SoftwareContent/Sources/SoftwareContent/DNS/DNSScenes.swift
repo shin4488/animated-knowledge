@@ -14,6 +14,7 @@ enum DNSScenes {
 
     private static let resolution = BlockDiagram(
         blocks: [
+            .init(id: "word", text: "名前解決：ホスト名から\nIPアドレスを調べる", x: 0, width: 0.46, y: 0, style: .label, lines: 2),
             .init(id: "title", text: "権威サーバー\n担当する範囲の情報を持つ", x: 0.54, width: 0.46, y: 0, style: .label, lines: 2),
             .init(id: "root", text: "ルート（最初）", x: 0.64, width: 0.36, y: 46),
             .init(id: "rootAnswer", text: "", x: 0.64, width: 0.36, y: 76, style: .note, lines: 2),
@@ -21,8 +22,9 @@ enum DNSScenes {
             .init(id: "comAnswer", text: "", x: 0.64, width: 0.36, y: 164, style: .note, lines: 2),
             .init(id: "example", text: "example.com", x: 0.64, width: 0.36, y: 222),
             .init(id: "exampleAnswer", text: "", x: 0.64, width: 0.36, y: 252, style: .note, lines: 2),
+            .init(id: "resolverNote", text: "", x: 0, width: 0.46, y: 80, style: .note, lines: 2),
             .init(id: "resolver", text: "リゾルバー\n代わりに調べる", x: 0, width: 0.46, y: 126, lines: 2),
-            .init(id: "client", text: "端末", x: 0, width: 0.46, y: 252, lines: 2),
+            .init(id: "client", text: "端末\n接続先のIPを知りたい", x: 0, width: 0.46, y: 252, lines: 2),
             // 質問と答えの矢印を、左右に分けて引くための位置
             .init(id: "resolverIn", text: "", x: 0.07, width: 0.2, y: 126, lines: 2),
             .init(id: "clientOut", text: "", x: 0.07, width: 0.2, y: 252, lines: 2),
@@ -32,6 +34,7 @@ enum DNSScenes {
         steps: [
             .init(caption: "端末が聞く相手は、リゾルバーだけです。", events: [
                 .together([.link(from: "clientOut", to: "resolverIn", .request, label: "www.example.com\nのIPアドレスは？"), .mark(["client", "resolver"], .request)]),
+                .text("resolverNote", "回線事業者、会社、クラウド\nなどが用意するサーバー", .waiting),
             ]),
             .init(caption: "ルートとcomは、次に聞く相手を教えます。", events: [
                 .together([.link(from: "resolver", to: "root", .request, label: "1. 聞く"), .mark(["root"], .request)]),
@@ -50,17 +53,18 @@ enum DNSScenes {
 
     private static let cname = RegionDiagram(
         regions: [
-            .init(title: "自社が登録する", x: 0, width: 1, y: 0, height: 62),
-            .init(title: "CDN事業者が登録する", x: 0, width: 1, y: 114, height: 74),
+            .init(title: "自社が登録する", x: 0, width: 1, y: 28, height: 62),
+            .init(title: "CDN事業者が登録する", x: 0, width: 1, y: 142, height: 74),
         ],
         blocks: BlockDiagram(
             blocks: [
-                .init(id: "wwwNote", text: "", x: 0.02, width: 0.44, y: 28, style: .note),
-                .init(id: "www", text: "www.example.com", x: 0.5, width: 0.48, y: 28),
-                .init(id: "cdnNote", text: "", x: 0.02, width: 0.44, y: 140, style: .note, lines: 2),
-                .init(id: "cdn", text: "d123.cdn.example.net", x: 0.5, width: 0.48, y: 147),
-                .init(id: "ipNote", text: "", x: 0.02, width: 0.44, y: 240, style: .note, lines: 2),
-                .init(id: "ip", text: "CDNのサーバー\n203.0.113.20", x: 0.5, width: 0.48, y: 240, lines: 2),
+                .init(id: "title", text: "自社のサイトを、CDNから配信する例", x: 0, width: 1, y: 0, style: .label),
+                .init(id: "wwwNote", text: "", x: 0.02, width: 0.44, y: 56, style: .note),
+                .init(id: "www", text: "www.example.com", x: 0.5, width: 0.48, y: 56),
+                .init(id: "cdnNote", text: "", x: 0.02, width: 0.44, y: 168, style: .note, lines: 2),
+                .init(id: "cdn", text: "d123.cdn.example.net", x: 0.5, width: 0.48, y: 175),
+                .init(id: "ipNote", text: "", x: 0.02, width: 0.44, y: 268, style: .note, lines: 2),
+                .init(id: "ip", text: "CDNのサーバー\n203.0.113.20", x: 0.5, width: 0.48, y: 268, lines: 2),
             ],
             steps: [
                 .init(caption: "自社は、CDNのホスト名を登録します。", events: [
@@ -88,12 +92,12 @@ enum DNSScenes {
     private static let cache = SequenceDiagram(
         participants: participants,
         steps: [
-            .init(caption: "TTLの秒数だけ、答えを保存できます。", events: [
+            .init(caption: "答えを保存する時間は、TTLで決まります。", events: [
                 .marker("www.example.com のIPを調べる"),
                 .message(from: 0, to: 1, "wwwのIPは？", tone: .request),
                 .message(from: 1, to: 2, "wwwのIPは？", tone: .request),
-                .message(from: 2, to: 1, "203.0.113.10", detail: "TTL 300\n→ 300秒は保存可", tone: .response),
-                .note(at: 1, "答えを300秒保存"),
+                .message(from: 2, to: 1, "203.0.113.10", detail: "TTL 300\n保存してよい秒数", tone: .response),
+                .note(at: 1, "300秒保存して、使い回す\n（キャッシュ）"),
                 .message(from: 1, to: 0, "203.0.113.10", tone: .response),
             ]),
             .init(caption: "登録を変えても、すぐには伝わりません。", events: [
@@ -144,52 +148,59 @@ enum DNSScenes {
     )
 
     private static let switching: TimelineDiagram = {
-        let old = DiagramTone.note.color, new = DiagramTone.request.color
-        func user(_ name: String, changedAt change: Double, movedAt move: Double, late: String) -> TimelineDiagram.Lane {
+        let old = DiagramTone.note.color, new = DiagramTone.request.color, mixed = DiagramTone.failure.color, work = DiagramTone.response.color
+        func user(_ name: String, movedAt move: Double, late: String) -> TimelineDiagram.Lane {
             .init(name: name, segments: [
-                .init(start: 0, end: change, label: change < 20 ? "古い" : "古いサーバーに接続", color: old),
-                .init(start: change, end: move, label: late, color: DiagramTone.failure.color),
-                .init(start: move, end: 100, label: move > 60 ? "新しい" : "新しいサーバーに接続", color: new),
+                .init(start: 0, end: 12, label: "古い", color: old),
+                .init(start: 12, end: move, label: late, color: mixed),
+                .init(start: move, end: 130, label: "新しいサーバーに接続", color: new),
             ])
         }
         return TimelineDiagram(
             groups: [
                 .init(title: "TTL（保存時間）が60分のまま変える", lanes: [
                     .init(name: "登録", segments: [
-                        .init(start: 0, end: 10, label: "古い", color: old),
-                        .init(start: 10, end: 100, label: "新しいIPに変更", color: new),
+                        .init(start: 0, end: 12, label: "古い", color: old),
+                        .init(start: 12, end: 130, label: "新しいIPに変更", color: new),
                     ]),
-                    user("利用者A", changedAt: 10, movedAt: 65, late: "古い答えの保存が残り55分"),
-                    user("利用者B", changedAt: 10, movedAt: 35, late: "残り25分"),
+                    user("利用者A", movedAt: 67, late: "古い答えの残り55分"),
+                    user("利用者B", movedAt: 37, late: "残り25分"),
                     .init(name: "", segments: [
-                        .init(start: 10, end: 65, label: "新旧の両方に接続が来る", color: DiagramTone.failure.color, style: .text),
+                        .init(start: 12, end: 67, label: "新旧の両方に接続が来る", color: mixed, style: .text),
                     ]),
                 ], result: "移るまで最大60分"),
-                .init(title: "先にTTLを60秒にする", lanes: [
+                .init(title: "先にTTLを60秒にする（数字は手順）", lanes: [
                     .init(name: "TTL", segments: [
-                        .init(start: 0, end: 10, label: "60分", color: .gray),
-                        .init(start: 10, end: 100, label: "60秒に短くする", color: DiagramTone.response.color),
+                        .init(start: 0, end: 12, label: "60分", color: .gray),
+                        .init(start: 12, end: 84, label: "1. 60秒に短くする", color: work),
+                        .init(start: 84, end: 130, label: "6. 60分に戻す", color: .gray),
                     ]),
                     .init(name: "登録", segments: [
-                        .init(start: 0, end: 10, label: "古い", color: old),
-                        .init(start: 10, end: 70, label: "前の60分が過ぎるまで待つ", color: old),
-                        .init(start: 70, end: 100, label: "新しいIP", color: new),
+                        .init(start: 0, end: 12, label: "古い", color: old),
+                        .init(start: 12, end: 72, label: "2. 前の60分だけ待つ", color: old),
+                        .init(start: 72, end: 130, label: "4. 新しいIPに変更", color: new),
                     ]),
-                    user("利用者A", changedAt: 70, movedAt: 70.5, late: ""),
-                    user("利用者B", changedAt: 70, movedAt: 71, late: ""),
+                    .init(name: "新しい側", segments: [
+                        .init(start: 18, end: 72, label: "3. 動作を確かめる", color: work),
+                        .init(start: 72, end: 130, label: "接続が来る", color: new),
+                    ]),
+                    .init(name: "古い側", segments: [
+                        .init(start: 0, end: 73, label: "接続が来る", color: old),
+                        .init(start: 73, end: 130, label: "5. 接続0件で止める", color: .gray),
+                    ]),
                     .init(name: "", segments: [
-                        .init(start: 0, end: 100, label: "古い答えは60秒で消える → ほぼ同時に移る", color: DiagramTone.response.color, style: .text),
+                        .init(start: 12, end: 130, label: "古い答えは60秒で消える → ほぼ同時に移る", color: work, style: .text),
                     ]),
                 ], result: "移るまで約1分"),
             ],
             steps: [
-                .init(caption: "登録を変えても、保存された古い答えが残ります。", group: 0, until: 65),
-                .init(caption: "移る時刻は、答えを保存した時刻で変わります。", group: 0, until: 100),
-                .init(caption: "先にTTLを短くし、古い答えが消えるのを待ちます。", group: 1, until: 70),
-                .init(caption: "その後に登録を変えると、短い時間で移ります。", group: 1, until: 100),
+                .init(caption: "登録を変えても、保存された古い答えが残ります。", group: 0, until: 67),
+                .init(caption: "移る時刻は、リゾルバーが保存した時刻で違います。", group: 0, until: 130),
+                .init(caption: "TTLを短くする前の答えが、消えるのを待ちます。", group: 1, until: 72),
+                .init(caption: "登録を変えると、1分ほどで新しいサーバーに移ります。", group: 1, until: 130),
             ],
-            end: 100,
-            axisLabel: "経過時間（全体で100分）"
+            end: 130,
+            axisLabel: "経過時間（全体で130分）"
         )
     }()
 

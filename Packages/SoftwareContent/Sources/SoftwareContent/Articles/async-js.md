@@ -4,11 +4,11 @@
 
 ## 待つ間に、ほかの処理を進める
 
-JavaScriptのコードは、ふつう1つのスレッド（処理を順に進める単位）で、1つずつ動きます。
+JavaScriptは、ふつう1つのスレッド（処理を順に進める単位）で動きます。
 
-![スレッドを止めて応答を待つとクリックの反応が遅れ、スレッドを空けて待つと、応答を待つ間にすぐ反応できることを比べた図](scene:async-benefit)
+![スレッドを止めて応答を待つとクリックの反応が遅れ、スレッドの外で応答を待つと、その間にすぐ反応できることを比べた図](scene:async-benefit)
 
-応答を待つ処理は、コードを動かすスレッドの外側で行われます。そのため、スレッドは[応答を待つ間も止まりません](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Execution_model#never_blocking)。代わりに、コードが書いた順には動かなくなり、次の不具合が起きます。
+[応答を待つ間も止まらない](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Execution_model#never_blocking)代わりに、コードが書いた順には動かなくなり、次の不具合が起きます。
 
 | 不具合 | 原因 | 直し方 |
 | --- | --- | --- |
@@ -20,9 +20,7 @@ JavaScriptのコードは、ふつう1つのスレッド（処理を順に進め
 
 ## 実行の順番
 
-呼び出し中の関数の積み重ねを、コールスタックと呼びます。これが空になると、マイクロタスクとタスクの、2つの待ち行列（キュー）から次の処理を取り出します。図の `log` は `console.log` です。`setTimeout` は、指定時間の後に処理を動かす関数です。Promiseは結果を後で受け取るための値で、`then` に続きの処理を渡します。
-
-![log A、setTimeout、Promiseのthen、log Dを順に実行すると、Bの処理はタスク、Cの処理はマイクロタスクの待ち行列に入り、A、D、C、Bの順に出力されることを示した図](scene:async-order)
+![log A、setTimeout、Promiseのthen、log Dを順に実行すると、Bの処理はタスク、Cの処理はマイクロタスクの待ち行列に入り、コールスタックが空になってから動くため、A、D、C、Bの順に出力されることを示した図](scene:async-order)
 
 | 順 | 動くもの | 例 |
 | --- | --- | --- |
@@ -30,7 +28,7 @@ JavaScriptのコードは、ふつう1つのスレッド（処理を順に進め
 | 2 | マイクロタスクを、[待ち行列が空になるまで](https://developer.mozilla.org/en-US/docs/Web/API/HTML_DOM_API/Microtask_guide/In_depth) | `then`、`await` の続き |
 | 3 | タスクを1つ。終わったら2に戻る | `setTimeout`、クリック |
 
-動いている途中のコードに、別の処理が[割り込むことはありません](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Execution_model#run-to-completion)。
+動いている途中のコードに、別の処理は[割り込みません](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Execution_model#run-to-completion)。
 
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
@@ -39,11 +37,7 @@ JavaScriptのコードは、ふつう1つのスレッド（処理を順に進め
 
 ## await で中断する
 
-`async` を付けた関数は、Promiseをすぐに返します。
-
-![loadを呼ぶとその場で1が出力され、awaitでloadだけが中断して呼び出した側が2を出力し、応答が届くと続きがマイクロタスクの待ち行列を経て動き、3を出力する図](scene:async-await)
-
-呼び出した側も結果を待つなら、`await load()` と書きます。
+![loadを呼ぶとその場で1が出力され、awaitでloadだけが中断してPromiseを返し、呼び出した側が2を出力し、応答が届くと続きがマイクロタスクの待ち行列を経て動き、3を出力する図](scene:async-await)
 
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
@@ -52,8 +46,6 @@ JavaScriptのコードは、ふつう1つのスレッド（処理を順に進め
 > | `if (isAdmin())` が、常に真になる | `async` 関数が返すPromiseは、真と判定される | `if (await isAdmin())` と書く |
 
 ## 待つ間に、状態が変わる
-
-割り込まれないのは、`await` までの間だけです。
 
 ![awaitの後で送信中の印をtrueにすると、待つ間に2回目の送信もfalseを見て注文が2件になり、awaitの前にtrueにすると2回目がtrueを見て送信をやめることを比べた図](scene:async-interleaving)
 
@@ -78,13 +70,9 @@ async function submit() {
 
 ## 重い処理は、`async` でも速くならない
 
-`async` を付けても、計算は同じスレッドで動きます。空いた時間を使えるのは、待つだけの処理です。
+![async関数でも計算は同じスレッドで動き、1秒の計算を続けた場合と、await nullで区切って続きがマイクロタスクとして先に動く場合は、クリックの反応まで約900ミリ秒かかり、setTimeoutで区切ると、続きもタスクになり、間にクリックが動いて約50ミリ秒で反応することを比べた図](scene:async-blocking)
 
-![1秒の計算を続けた場合と、await nullで区切って続きがマイクロタスクとして先に動く場合は、クリックの反応まで約900ミリ秒かかり、setTimeoutで区切ると、続きもタスクになり、間にクリックが動いて約50ミリ秒で反応することを比べた図](scene:async-blocking)
-
-`await` の続きはマイクロタスクなので、タスクであるクリックより先に動きます。`setTimeout` の続きは、クリックと同じタスクです。
-
-図は、50ミリ秒の計算を20回行い、開始の100ミリ秒後にボタンを押した測定です。`setTimeout` で区切ると、合計の時間は約1,000ミリ秒から約1,070ミリ秒に延びました。
+50ミリ秒の計算を20回行った測定です。`setTimeout` で区切ると、合計の時間は約70ミリ秒延びました。
 
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
@@ -93,9 +81,9 @@ async function submit() {
 
 ### サーバーでは、ほかの利用者を待たせる
 
-サーバーでJavaScriptを動かすNode.jsでは、[すべてのリクエストの処理が、同じスレッドで動きます](https://nodejs.org/en/learn/asynchronous-work/dont-block-the-event-loop)。図の `pbkdf2` は、パスワードのハッシュ（元に戻せない値）を計算する関数です。
+サーバーでJavaScriptを動かすNode.jsでは、[すべてのリクエストの処理が、同じスレッドで動きます](https://nodejs.org/en/learn/asynchronous-work/dont-block-the-event-loop)。
 
-![利用者Aの重い計算をpbkdf2Syncで行うと、利用者Bの軽い処理はスレッドが空くまで約200ミリ秒待たされ、pbkdf2で別のスレッドに任せると約2ミリ秒で返ることを比べた図](scene:async-blocked-server)
+![利用者Aのパスワードのハッシュを、同じスレッドで計算するpbkdf2Syncで求めると、利用者Bの軽い処理はスレッドが空くまで約200ミリ秒待たされ、pbkdf2で別のスレッドに任せると約2ミリ秒で返ることを比べた図](scene:async-blocked-server)
 
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
@@ -103,8 +91,6 @@ async function submit() {
 > | 大きなデータを受け取ると、全体が止まる | `JSON.parse` の時間は、データの大きさで増える | 受け取る大きさに、上限を付ける |
 
 ## まとめて待つ
-
-互いの結果を使わない通信は、同時に送れます。
 
 ![3つの通信を1つずつawaitすると合計の600ミリ秒、Promise.allでまとめて待つといちばん遅い300ミリ秒で終わり、注文の番号で明細を取るように前の結果を使う通信はまとめられないことを示した図](scene:async-parallel)
 
@@ -127,7 +113,7 @@ const [user, orders, news] = await Promise.all([
 
 ### 同時に送る数を制限する
 
-件数が増えるものを `Promise.all` に渡すと、すべてを一度に送ります。
+`Promise.all` だけでは、何件あっても、すべてを一度に送ります。
 
 ![同時に2件まで受け付けるサーバーに6件を一度に送ると4件が429で断られ、送る枠を2つにして空いたら次を送ると6件とも成功することを比べた図](scene:async-limit)
 
@@ -157,11 +143,9 @@ const [user, orders, news] = await Promise.all([
 
 ## エラーが消える
 
-`try` と `catch` で受け取れるのは、`try` の中で `await` したPromiseの失敗です。
-
 ![awaitを付けないと「保存しました」と表示してtryを抜けた後に失敗し、catchに届かず受け取り手がなくなり、awaitを付けると失敗が例外としてcatchに届くことを比べた図](scene:async-lost-error)
 
-Node.jsは、受け取られなかった失敗があると、初期設定では[プロセスを終了します](https://nodejs.org/api/cli.html#--unhandled-rejectionsmode)。ブラウザの画面は、そのまま動きます。
+Node.jsのプロセスが終わるのは、[初期設定](https://nodejs.org/api/cli.html#--unhandled-rejectionsmode)の場合です。ブラウザの画面は、そのまま動きます。
 
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
@@ -177,9 +161,7 @@ Node.jsは、受け取られなかった失敗があると、初期設定では[
 
 ### 前の通信を取り消す
 
-`AbortController` を使うと、送った通信を取り消せます。取り消しは、`fetch` に渡した `signal` で伝わります。
-
-![次の検索を送る前に前の検索をabortで取り消すと、前のfetchはAbortErrorで終わってtokyoの結果だけが表示されるが、サーバーで始まった処理は続くことがあると示した図](scene:async-abort)
+![次の検索を送る前に、AbortControllerのabortを呼ぶと、signalを通じて前のfetchに伝わり、AbortErrorで終わってtokyoの結果だけが表示されるが、サーバーで始まった処理は続くことがあると示した図](scene:async-abort)
 
 ```js
 let controller;

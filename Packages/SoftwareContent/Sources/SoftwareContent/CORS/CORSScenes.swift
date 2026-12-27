@@ -22,7 +22,7 @@ enum CORSScenes {
         participants: ["evil.example\n悪意のあるサイト", "ブラウザ\n利用者の端末", "shop.example\nショップ"],
         steps: [
             .init(caption: "別のサイトのスクリプトも、利用者の端末で動きます。", events: [
-                .note(at: 1, "ショップにログイン中\nCookieを保存している"),
+                .note(at: 1, "ショップのログインを示すCookieを保存\nSameSite=None：別サイトからの送信にも付く"),
                 .message(from: 0, to: 1, "スクリプト", detail: "ページを開くと\n自動で動く", tone: .failure),
                 .message(from: 1, to: 2, "GET /orders", detail: "注文を取得\nCookie付き", tone: .request),
                 .note(at: 2, "本人とみなす"),
@@ -31,9 +31,10 @@ enum CORSScenes {
             .init(caption: "読めると、注文の内容が攻撃者に渡ります。", events: [
                 .marker("もし、スクリプトが読めたら"),
                 .message(from: 1, to: 0, "注文の一覧", detail: "攻撃者に届く", tone: .failure),
+                .note(at: 1, "利用者の端末からつながる\n社内のサーバーの応答も、同じように届く", tone: .failure),
             ]),
             .init(caption: "そのため、ブラウザが読み取りを止めます。", events: [
-                .marker("実際のブラウザ"),
+                .marker("実際のブラウザ（同一オリジンポリシー）"),
                 .message(from: 0, to: 1, "スクリプト", tone: .failure),
                 .message(from: 1, to: 2, "GET /orders", detail: "Cookie付き", tone: .request),
                 .message(from: 2, to: 1, "注文の一覧", tone: .response),
@@ -102,7 +103,7 @@ enum CORSScenes {
                 .init(id: "headName", text: "別のオリジンへ\nすること", x: 0, width: 0.29, y: 0, style: .label, lines: 2),
                 .init(id: "headUse", text: "使う・送る", x: 0.37, width: 0.27, y: 0, style: .label, lines: 2),
                 .init(id: "headRead", text: "JavaScriptで\n中身を読む", x: 0.72, width: 0.28, y: 0, style: .label, lines: 2),
-                .init(id: "result", text: "", x: 0, width: 1, y: 316, style: .note),
+                .init(id: "result", text: "", x: 0, width: 1, y: 316, style: .note, lines: 2),
             ] + rows.indices.flatMap { index -> [BlockDiagram.Block] in
                 let y = 44 + CGFloat(index) * 45
                 return [
@@ -126,7 +127,7 @@ enum CORSScenes {
                     .together([.text("name5", "fetchのGET\n応答に許可あり", .request), .text("result", "")]),
                     use(5, "届いて\n処理される"),
                     .together([.link(from: "use5", to: "read5", .response), .text("read5", "応答を\n読める", .response)]),
-                    .text("result", "サーバーが許可のヘッダーを付ける方法が、CORS", .response),
+                    .text("result", "サーバーが許可のヘッダーを付ける方法が、CORS\n（Cross-Origin Resource Sharing）", .response),
                 ]),
             ]
         )
@@ -198,6 +199,7 @@ enum CORSScenes {
             .init(caption: "フォームで送れる内容は、すぐに送ります。", events: [
                 .marker("リンクやフォームでも送れる内容"),
                 .note(at: 0, "GET\nフォーム形式のPOST", tone: .request),
+                .note(at: 0, "フォーム形式のContent-Type（本文の型）\napplication/x-www-form-urlencoded\nmultipart/form-data\ntext/plain", tone: .waiting),
                 .message(from: 0, to: 1, "本体のリクエスト", detail: "確認なしで送る", tone: .request),
                 .note(at: 1, "CORSができる前から\n届いていた内容"),
             ]),
@@ -305,7 +307,7 @@ enum CORSScenes {
             },
             steps: [
                 .init(caption: "どのサイトも許可する、危険な条件です。", events: rule(
-                    "危険な例1", "届いた値を、そのまま返す\n（どの値でも許可になる）", allowed: [true, true, true],
+                    "危険な例1", "届いた値を、そのまま返す\n（Cookieと一緒に使えない「*」の代わり）", allowed: [true, true, true],
                     conclusion: "Cookieも許可していると、ログイン中の\n利用者のデータを、どのサイトにも読まれる"
                 ), startsNewPage: true),
                 .init(caption: "似た名前のドメインが通る、危険な条件です。", events: rule(
@@ -325,7 +327,7 @@ enum CORSScenes {
         steps: [
             .init(caption: "CDNは、appに返した応答を保存します。", events: [
                 .message(from: 0, to: 1, "GET /data", tone: .request),
-                .note(at: 1, "サーバーから取得して保存\n許可の値は app"),
+                .note(at: 1, "サーバーから取得して保存\n許可の値は、届いたOriginのapp"),
                 .message(from: 1, to: 0, "データ", detail: "appを許可", tone: .response),
                 .note(at: 0, "読める", tone: .response),
             ]),

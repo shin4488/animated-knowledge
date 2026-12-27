@@ -34,7 +34,7 @@ enum DNSPoisoningScenes {
                 .note(at: 0, "表示されるホスト名は本物と同じ\n→ 名前では見分けられない", tone: .failure),
                 .marker("ほかの利用者が聞いたとき"),
                 .message(from: 0, to: 1, "IPは？", tone: .request),
-                .note(at: 1, "保存した答えを返す\n期限が切れるまで続く"),
+                .note(at: 1, "保存した答え（キャッシュ）を返す\n期限が切れるまで続く"),
                 .message(from: 1, to: 0, "偽のIP", tone: .failure),
             ], startsNewPage: true),
         ]
@@ -64,8 +64,9 @@ enum DNSPoisoningScenes {
             },
             steps: [
                 .init(caption: "リゾルバーは、応答の値を比べます。", events: [
+                    .text("result", "DNSの多くは、接続を作らないUDPで送る\n→ 相手を確かめる手順がない", .waiting),
                     .mark(["query0"], .request), .mark(["query1"], .request), .mark(["query2"], .request), .mark(["query3"], .request),
-                    .text("result", "4つとも同じ値の応答が届いたら\n権威サーバーの答えとして受け入れる", .request),
+                    .text("result", "代わりに、応答の4つの値を比べる\nすべて同じなら、本物として受け入れる", .request),
                 ]),
                 .init(caption: "2つの値は、攻撃者にも分かります。", events: [
                     .text("fakeTitle", "攻撃者の\n偽の応答", .failure),
@@ -105,19 +106,19 @@ enum DNSPoisoningScenes {
         }
         return BlockDiagram(
             blocks: [
-                .init(id: "condition", text: "攻撃者が、偽の答えを1秒に7,000通送る試算", x: 0, width: 1, y: 0, style: .note),
-                .init(id: "targetHead", text: "攻撃者が\n当てる値", x: 0, width: 0.24, y: 32, style: .label, lines: 2),
-                .init(id: "countHead", text: "組み合わせの数", x: 0.34, width: 0.36, y: 46, style: .label),
-                .init(id: "timeHead", text: "当たる確率が\n50%になるまで", x: 0.74, width: 0.26, y: 32, style: .label, lines: 2),
-                .init(id: "result", text: "", x: 0, width: 1, y: 236, style: .note),
-            ] + row("fixed", y: 76) + row("random", y: 156),
+                .init(id: "condition", text: "試算：偽の答えを1秒に7,000通送り、\n続けて何度でも試せる場合", x: 0, width: 1, y: 0, style: .note, lines: 2),
+                .init(id: "targetHead", text: "攻撃者が\n当てる値", x: 0, width: 0.24, y: 46, style: .label, lines: 2),
+                .init(id: "countHead", text: "組み合わせの数", x: 0.34, width: 0.36, y: 60, style: .label),
+                .init(id: "timeHead", text: "当たる確率が\n50%になるまで", x: 0.74, width: 0.26, y: 46, style: .label, lines: 2),
+                .init(id: "result", text: "", x: 0, width: 1, y: 250, style: .note, lines: 2),
+            ] + row("fixed", y: 90) + row("random", y: 170),
             steps: [
                 .init(caption: "ポートがいつも同じだと、短い時間で当たります。", events: events(
-                    "fixed", title: "ポートがいつも同じ場合", target: "ID", count: "65,536通り", time: "約7秒", .failure
+                    "fixed", title: "ポートがいつも同じ場合", target: "ID\n0〜65,535", count: "65,536通り", time: "約7秒", .failure
                 )),
                 .init(caption: "ポートも毎回変えると、当てにくくなります。", events: events(
                     "random", title: "ポートも毎回変える場合", target: "ID\nとポート", count: "65,536×約64,000\n＝約42億通り", time: "約116\n時間", .response
-                ) + [.text("result", "当たる可能性は、0にはならない")]),
+                ) + [.text("result", "当たる可能性は、0にはならない\n1秒に送る数が増えるほど、早く当たる")]),
             ]
         )
     }()
@@ -166,7 +167,7 @@ enum DNSPoisoningScenes {
             .init(caption: "DNSSECは、署名で本物かを確かめる仕組みです。", events: [
                 .marker("権威サーバーが答えたとき"),
                 .message(from: 1, to: 2, "wwwのIPは？", tone: .request),
-                .note(at: 2, "答えに署名を付ける\n署名：鍵で作る、本物だと示すデータ"),
+                .note(at: 2, "答えに署名を付ける（DNSSEC）\n署名：鍵で作る、本物だと示すデータ"),
                 .message(from: 2, to: 1, "本物のIP", detail: "正しい署名付き", tone: .response),
                 .note(at: 1, "署名が正しい\n→ 保存する", tone: .response),
             ]),
@@ -193,16 +194,16 @@ enum DNSPoisoningScenes {
         }
         return BlockDiagram(
             blocks: [
-                .init(id: "title", text: "リゾルバーが、矢印の順に確かめる", x: 0, width: 1, y: 0, style: .label),
-                .init(id: "rootNote", text: "リゾルバーに設定済み", x: 0, width: 0.42, y: 24, style: .label),
-                key("root", "ルートの鍵", y: 50), signed("comDS", "ルートにあるDS", y: 50),
-                .init(id: "dsNote", text: "", x: 0.66, width: 0.34, y: 84, style: .note, lines: 2),
-                .init(id: "comNote", text: "", x: 0, width: 0.32, y: 106, style: .label),
-                key("com", "comの鍵", y: 132), signed("exampleDS", "comにあるDS", y: 132),
-                .init(id: "missingNote", text: "", x: 0.58, width: 0.42, y: 162, style: .note, lines: 2),
-                .init(id: "exampleNote", text: "", x: 0, width: 0.32, y: 188, style: .label),
-                key("example", "example.comの鍵", y: 214), signed("record", "wwwのIP", y: 214),
-                .init(id: "result", text: "", x: 0, width: 1, y: 250, style: .note, lines: 2),
+                .init(id: "title", text: "署名を確かめる鍵も、偽物かもしれない\n→ リゾルバーが、矢印の順に確かめる", x: 0, width: 1, y: 0, style: .label, lines: 2),
+                .init(id: "rootNote", text: "リゾルバーに設定済み", x: 0, width: 0.42, y: 38, style: .label),
+                key("root", "ルートの鍵", y: 64), signed("comDS", "ルートにあるDS", y: 64),
+                .init(id: "dsNote", text: "", x: 0.66, width: 0.34, y: 98, style: .note, lines: 2),
+                .init(id: "comNote", text: "", x: 0, width: 0.32, y: 120, style: .label),
+                key("com", "comの鍵", y: 146), signed("exampleDS", "comにあるDS", y: 146),
+                .init(id: "missingNote", text: "", x: 0.58, width: 0.42, y: 176, style: .note, lines: 2),
+                .init(id: "exampleNote", text: "", x: 0, width: 0.32, y: 202, style: .label),
+                key("example", "example.comの鍵", y: 228), signed("record", "wwwのIP", y: 228),
+                .init(id: "result", text: "", x: 0, width: 1, y: 264, style: .note, lines: 2),
             ],
             steps: [
                 .init(caption: "ルートの鍵から、1つ下の鍵を確かめます。", events: [
@@ -235,23 +236,24 @@ enum DNSPoisoningScenes {
         steps: [
             .init(caption: "HTTPSなら、ブラウザが偽物に気付きます。", events: [
                 .marker("https:// で開いたとき"),
-                .message(from: 0, to: 1, "https://www.example.com", detail: "DNSの答えが偽のIPなので\n偽のサーバーに届く", tone: .request),
-                .message(from: 1, to: 0, "証明書", detail: "www.example.comのものではない", tone: .failure),
-                .note(at: 0, "接続先が、ホスト名の持ち主ではない\n→ 警告を出す", tone: .response),
+                .note(at: 0, "DNSの答えが偽のIPだった\n利用者のリゾルバーは、自社で決められない", tone: .failure),
+                .message(from: 0, to: 1, "https://www.example.com", detail: "偽のサーバーに届く", tone: .request),
+                .message(from: 1, to: 0, "証明書（持ち主を示すデータ）", detail: "www.example.comのものではない", tone: .failure),
+                .note(at: 0, "ホスト名の持ち主ではない\n→ 警告を出し、接続を止める", tone: .response),
             ]),
             .init(caption: "HTTPでは、相手を確かめられません。", events: [
                 .marker("http:// で開いたとき"),
                 .message(from: 0, to: 1, "http://www.example.com", tone: .request),
                 .message(from: 1, to: 0, "偽のページ", detail: "証明書のやり取りはない", tone: .failure),
-                .note(at: 0, "相手を確かめる仕組みがない\n→ 偽のページを表示してしまう", tone: .failure),
+                .note(at: 0, "相手を確かめる仕組みがない\n→ 偽のページが出て、入力も盗み見られる", tone: .failure),
             ], startsNewPage: true),
             .init(caption: "HSTSを設定すると、次からHTTPSで開きます。", events: [
                 .marker("HSTSを設定したサイトを、前に開いていたとき"),
                 .note(at: 0, "HSTS：次からHTTPSで開くよう\nブラウザに覚えさせる応答ヘッダー"),
-                .note(at: 0, "http:// で開こうとしても\n覚えているので https:// に変える", tone: .request),
+                .note(at: 0, "http:// で開こうとしても\nhttps:// に変える", tone: .request),
                 .message(from: 0, to: 1, "https://www.example.com", tone: .request),
                 .message(from: 1, to: 0, "証明書", detail: "www.example.comのものではない", tone: .failure),
-                .note(at: 0, "接続を止める\n警告を無視して進むこともできない", tone: .response),
+                .note(at: 0, "警告を無視して進むこともできない", tone: .response),
             ], startsNewPage: true),
         ]
     )
@@ -273,11 +275,12 @@ enum DNSPoisoningScenes {
         }
         return BlockDiagram(
             blocks: [
-                .init(id: "authorityTitle", text: "権威サーバー\nに登録された値", x: 0, width: 0.32, y: 0, style: .label, lines: 2),
-                .init(id: "resolverTitle", text: "リゾルバー\nが返す値", x: 0.34, width: 0.32, y: 0, style: .label, lines: 2),
-                .init(id: "causeTitle", text: "疑うもの", x: 0.74, width: 0.26, y: 14, style: .label),
+                .init(id: "title", text: "違うIPが返る原因を、2つの値を比べて見分ける", x: 0, width: 1, y: 0, style: .label),
+                .init(id: "authorityTitle", text: "権威サーバー\nに登録された値", x: 0, width: 0.32, y: 26, style: .label, lines: 2),
+                .init(id: "resolverTitle", text: "リゾルバー\nが返す値", x: 0.34, width: 0.32, y: 26, style: .label, lines: 2),
+                .init(id: "causeTitle", text: "疑うもの", x: 0.74, width: 0.26, y: 40, style: .label),
             ] + rows.indices.flatMap { index -> [BlockDiagram.Block] in
-                let y = 46 + CGFloat(index) * 84
+                let y = 72 + CGFloat(index) * 84
                 return [
                     .init(id: "authority\(index)", text: "", x: 0, width: 0.32, y: y, lines: 2),
                     .init(id: "resolver\(index)", text: "", x: 0.34, width: 0.32, y: y, lines: 2),

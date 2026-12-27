@@ -59,16 +59,18 @@ enum TLSScenes {
             ]),
             .init(caption: "接続先が本物かを、ブラウザが確かめます。", events: [
                 .marker("2. 接続先を確かめる（ここから暗号化）"),
-                .message(from: 1, to: 0, "証明書", detail: "ホスト名と公開鍵", tone: .response),
-                .message(from: 1, to: 0, "署名、Finished（完了）", detail: "署名は、秘密鍵で作った値", tone: .response),
-                .note(at: 0, "証明書を検証\n→ 発行元の認証局が認めた公開鍵", tone: .response),
-                .note(at: 0, "署名を、その公開鍵で検証\n→ 証明書の本当の持ち主", tone: .response),
+                .message(from: 1, to: 0, "証明書", detail: "ホスト名と公開鍵に、\n認証局が署名したデータ", tone: .response),
+                .note(at: 0, "認証局の署名を検証\n→ このホスト名の公開鍵", tone: .response),
+                .note(at: 0, "証明書は、だれでもコピーできる\n→ 本当の持ち主かは、まだ不明"),
+                .message(from: 1, to: 0, "サーバーの署名、Finished", detail: "持ち主だけが持つ秘密鍵で、\nこの接続のために作った値", tone: .response),
+                .note(at: 0, "公開鍵で検証できた\n→ 対になる秘密鍵を持つ、本物", tone: .response),
             ], startsNewPage: true),
             .init(caption: "1往復待つだけで、リクエストを送れます。", events: [
+                .marker("3. リクエストを送る"),
                 .message(from: 0, to: 1, "Finished", detail: "準備の完了", tone: .request),
                 .note(at: 0, "TLS 1.3で待つのは1往復だけ\n（ClientHelloと、その返事）", tone: .response),
                 .message(from: 0, to: 1, "GET /", detail: "ページが欲しい", tone: .request),
-            ]),
+            ], startsNewPage: true),
         ]
     )
 
@@ -79,9 +81,9 @@ enum TLSScenes {
         ],
         blocks: BlockDiagram(
             blocks: [
-                .init(id: "title", text: "クライアントが、証明書を順に確かめる", x: 0, width: 1, y: 0, style: .label),
-                .init(id: "root", text: "ルート証明書\n大もとの認証局", x: 0.03, width: 0.42, y: 52, lines: 2),
-                .init(id: "middle", text: "中間証明書\n間に入る認証局", x: 0.03, width: 0.42, y: 148, lines: 2),
+                .init(id: "title", text: "クライアントが、3つを順に確かめる", x: 0, width: 1, y: 0, style: .label),
+                .init(id: "root", text: "ルート証明書\n認証局の大もと", x: 0.03, width: 0.42, y: 52, lines: 2),
+                .init(id: "middle", text: "中間証明書\nふだんの署名に使う", x: 0.03, width: 0.42, y: 148, lines: 2),
                 .init(id: "leaf", text: "サーバー証明書\nwww.example.com", x: 0.03, width: 0.42, y: 234, lines: 2),
                 .init(id: "rootNote", text: "", x: 0.49, width: 0.48, y: 52, style: .note, lines: 2),
                 .init(id: "middleNote", text: "", x: 0.49, width: 0.48, y: 148, style: .note, lines: 2),
@@ -91,16 +93,16 @@ enum TLSScenes {
             steps: [
                 .init(caption: "まず、証明書の名前と期限を確かめます。", events: [
                     .mark(["leaf"], .request),
-                    .text("leafNote", "接続先の名前と同じ\n有効期間の中にある", .response),
+                    .text("leafNote", "1. 接続先の名前と同じ\n2. 有効期間の中にある", .response),
                     .mark(["leaf"], .response),
                 ]),
                 .init(caption: "次に、署名した認証局をたどります。", events: [
                     .together([.link(from: "leaf", to: "middle", .request, label: "だれが署名した？"), .mark(["middle"], .request)]),
                     .text("middleNote", "サーバー証明書に\n署名した認証局", .response),
                     .together([.link(from: "middle", to: "root", .request, label: "だれが署名した？"), .mark(["root"], .request)]),
-                    .text("rootNote", "端末が信頼している\n認証局だった", .response),
+                    .text("rootNote", "3. 端末が信頼している\n認証局まで、たどれた", .response),
                     .mark(["root", "middle", "leaf"], .response),
-                    .text("result", "すべて満たした → 証明書を信頼し、接続を続ける", .response),
+                    .text("result", "3つとも満たした → 証明書を信頼し、接続を続ける", .response),
                 ]),
                 .init(caption: "中間証明書がないと、たどれません。", events: [
                     .text("title", "サーバーに、中間証明書を設定し忘れた場合"),
@@ -108,7 +110,7 @@ enum TLSScenes {
                     .text("middleNote", "サーバーから\n送られてこない", .failure),
                     .link(from: "leaf", to: "middle", .failure, isBlocked: true),
                     .text("rootNote", "入っていても\nここまでたどれない", .waiting),
-                    .together([.mark(["leaf"], .failure), .text("result", "検証に失敗 → 接続を中止する（補うブラウザもある）", .failure)]),
+                    .together([.mark(["leaf"], .failure), .text("result", "1つでも満たさない → 接続を中止する", .failure)]),
                 ], startsNewPage: true),
             ]
         )

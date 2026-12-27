@@ -4,9 +4,7 @@
 
 ## コンテナで解決すること
 
-アプリは、コードだけでは動きません。言語の実行環境（Node.jsなど）、ライブラリ、OSのファイルも必要で、バージョンが違うと、同じコードでも結果が変わります。
-
-![コードだけを渡すとサーバーの古いNode.jsでエラーになり、アプリとNode.jsをまとめたイメージを渡すとPCと同じ動作になることを比べた図](scene:docker-why)
+![コードだけを渡すとサーバーの古いNode.jsでエラーになり、アプリ、Node.js、ライブラリ、OSのファイルをまとめたイメージを渡すとPCと同じ動作になることを比べた図](scene:docker-why)
 
 | 用語 | 意味 |
 | --- | --- |
@@ -28,7 +26,7 @@
 
 ![2つのコンテナのプロセスがホストのカーネルを共有し、プロセスの番号はホストと中で違い、PID 1が終わるとコンテナも止まることを示した図](scene:docker-process)
 
-MacとWindowsのDocker Desktopは、1つの[小さなLinuxの仮想マシン](https://docs.docker.com/learn/content/what-is-a-container/)の中でコンテナを動かします。上の図の「ホスト」は、この仮想マシンです。この後の、ポートやフォルダの説明に出てくる「ホスト」は、自分のPCです。
+MacとWindowsのDocker Desktopでは、図の「ホスト」は、PCの中で動く[小さなLinuxの仮想マシン](https://docs.docker.com/learn/content/what-is-a-container/)です。
 
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
@@ -37,9 +35,9 @@ MacとWindowsのDocker Desktopは、1つの[小さなLinuxの仮想マシン](ht
 
 ## ビルドを速くする
 
-Dockerfileは、イメージの作り方を書くファイルです。`FROM` は元にするイメージ、`WORKDIR` は作業フォルダ、`COPY` はファイルのコピー、`RUN` はコマンドの実行、`CMD` は起動コマンドです。変わっていない層は、前回の結果（キャッシュ）を使います。1つの層が変わると、[それより後の層もすべて作り直します](https://docs.docker.com/build/cache/)。
-
 ![全体を先にコピーするとコードを直すたびにパッケージを入れ直し、一覧だけを先にコピーするとnpm ciまでキャッシュを使えることを比べた図](scene:docker-cache)
+
+[キャッシュの規則](https://docs.docker.com/build/cache/)に合わせ、コードを最後にコピーします。`WORKDIR` は作業フォルダ、`CMD` は起動コマンドです。
 
 ```dockerfile
 FROM node:24-slim
@@ -61,15 +59,13 @@ CMD ["node", "server.js"]
 
 ## つながらない原因
 
-コンテナは、1つずつ別のネットワークを持ちます。
-
-![ポートを公開しないと接続できず、-pで転送し、アプリが0.0.0.0で待ち受けると接続できることを順に示した図](scene:docker-publish)
+![コンテナはネットワークがホストと別で、ポートを公開しないと接続できず、-pで転送し、アプリが0.0.0.0で待ち受けると接続できることを順に示した図](scene:docker-publish)
 
 ### コンテナどうしをつなぐ
 
-![アプリからlocalhostにつなぐと自分のコンテナを指して失敗し、dbという名前でつなぐとDockerがIPアドレスに変えてデータベースのコンテナに届くことを比べた図](scene:docker-localhost)
+![アプリからlocalhostにつなぐと自分のコンテナを指して失敗し、dbという名前でつなぐとDockerがIPアドレスに変えてデータベースのコンテナに届くこと、初期設定のネットワークでは名前を使えず、作ったネットワークを両方に指定することを比べた図](scene:docker-localhost)
 
-Docker Compose（複数のコンテナを動かすツール）は、[1つのネットワークを自動で作り](https://docs.docker.com/compose/how-tos/networking/)、設定に書いた名前で接続できるようにします。`docker run` で別々に起動したときは、`docker network create` で作ったネットワークを、両方に指定します。初期設定のネットワークでは、[名前で接続できません](https://docs.docker.com/engine/network/drivers/bridge/)。
+Docker Compose（複数のコンテナを動かすツール）は、[同じネットワークを自動で作り](https://docs.docker.com/compose/how-tos/networking/)、設定に書いた名前で接続できるようにします。図の最後は、`docker run` の[初期設定のネットワーク](https://docs.docker.com/engine/network/drivers/bridge/)です。
 
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
@@ -80,8 +76,6 @@ Docker Compose（複数のコンテナを動かすツール）は、[1つのネ�
 > | 開発用のデータベースに、ほかの端末からも接続できる | `-p 5432:5432` は、[ホストの外にも公開する](https://docs.docker.com/engine/network/port-publishing/) | `-p 127.0.0.1:5432:5432` と書く |
 
 ## データが消える原因
-
-残したいデータは、コンテナの外に置きます。
 
 ![コンテナを作り直すと書き込み層のデータは消え、ボリュームに保存したデータは新しいコンテナから続けて使えることを比べた図](scene:docker-volume)
 
@@ -101,13 +95,11 @@ Docker Compose（複数のコンテナを動かすツール）は、[1つのネ�
 
 ## 正しく止める
 
-`docker stop` は、PID 1のプロセスに終了を求める通知（`SIGTERM`）を送り、終わるのを待ちます。待つ時間は[初期値が10秒](https://docs.docker.com/reference/cli/docker/container/stop/)で、`-t` やDockerの設定で変わります。
-
 ![CMDをシェル経由で書くとSIGTERMがアプリに届かず10秒後に強制終了され、配列で書くとアプリに直接届いて自分で終了できることを比べた図](scene:docker-stop)
 
-図は `node:24-slim` の動作です。`node:24-alpine` のように、シェルがアプリに置き換わって `SIGTERM` が届くイメージもありますが、配列で書けば、どのイメージでもアプリに直接届きます。
+図は `node:24-slim` の動作で、`node:24-alpine` のように、シェル経由でも `SIGTERM` が届くイメージもあります。待つ時間の[10秒](https://docs.docker.com/reference/cli/docker/container/stop/)は、`-t` で変えられます。
 
-終了の処理は、アプリに書きます。Node.jsでは、次の `server.close` で新しい接続を断り、処理中のリクエストを終えてから止まります。
+図の「SIGTERMの処理」は、Node.jsでは次のように書きます。
 
 ```javascript
 process.on("SIGTERM", () => {
@@ -125,13 +117,9 @@ process.on("SIGTERM", () => {
 
 ## 急に落ちる原因
 
-コンテナには、使えるメモリの上限を付けられます。1つがメモリを使い切って、ほかを止めるのを防ぐためです。
+![1つのコンテナがメモリを使い切らないよう上限を200MBにすると、使用量が増え続けて193MBになり、上限を超えようとしてSIGKILLで強制終了され、終了コードが137、OOMKilledがtrueになることを、帯の長さで示した図](scene:docker-memory)
 
-![メモリの上限を200MBにしたコンテナで、使用量が増え続けて193MBになり、上限を超えようとしてSIGKILLで強制終了されることを帯の長さで示した図](scene:docker-memory)
-
-図の値は、メモリの代わりにディスクを使うスワップを止めて測りました（`-m 200m --memory-swap 200m`）。
-
-終了コードの137は、128に `SIGKILL` の番号9を足した値です。`docker stop` の時間切れでも同じ値になるため、`OOMKilled` で見分けます。`true` なら、メモリ不足です。
+`docker stop` の時間切れでも137になるため、メモリ不足かどうかは `OOMKilled` で見分けます。
 
 ```bash
 docker inspect -f '{{.State.ExitCode}} {{.State.OOMKilled}}' app

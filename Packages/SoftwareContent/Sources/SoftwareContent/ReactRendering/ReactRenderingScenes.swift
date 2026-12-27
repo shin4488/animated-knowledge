@@ -278,7 +278,7 @@ enum ReactRenderingScenes {
                     .together(texts("next", "Key", ["0", "1", "2"]) + [.text("result", "番号なので、keyは上から0、1、2のまま", .note)]),
                     .together([.link(from: "prevInput0", to: "nextKey0", .failure, label: "同じkey"), .mark(["prevKey0", "nextKey0"], .failure)]),
                     .text("nextInput0", "2個", .failure),
-                    .text("result", "keyが同じなので、Reactは同じ行とみなす\nりんごの「2個」が、バナナに付いた", .failure),
+                    .text("result", "keyが同じなので、Reactは同じ行とみなす\nりんごの「2個」が、バナナに付いた（stateも同じ）", .failure),
                 ]),
                 .init(caption: "商品ごとに決まった値を、keyにします。", events: [
                     .text("title", "行を見分けるkeyに、商品のIDを使う場合"), .text("code", "items.map(x => <Row key={x.id} … />)"),
@@ -308,12 +308,13 @@ enum ReactRenderingScenes {
             .init(caption: "つなぎ直す前に、前の接続を片付けます。", events: [
                 .marker("部屋をBに変える"),
                 .message(from: 1, to: 0, "部屋Bを表示", tone: .response),
+                .note(at: 1, "依存：前回と比べる、2つ目の引数の値\n部屋がAからBに変わった → 動く"),
                 .message(from: 1, to: 2, "Aから切断", detail: "前の回の後始末", tone: .note),
                 .message(from: 1, to: 2, "Bに接続", detail: "useEffectの関数", tone: .request),
             ]),
             .init(caption: "部屋が変わらなければ、つなぎ直しません。", events: [
                 .marker("部屋はBのまま、ほかのstateが変わる"),
-                .note(at: 1, "依存（前回と比べる値）の部屋が同じ\n→ useEffectの関数は動かない", tone: .waiting),
+                .note(at: 1, "依存の部屋が、前回と同じ\n→ useEffectの関数は動かない", tone: .waiting),
             ], startsNewPage: true),
             .init(caption: "画面から消えるときにも、片付けます。", events: [
                 .marker("チャットを閉じる"),
@@ -390,7 +391,7 @@ enum ReactRenderingScenes {
             latencyTitle: "文字を打ってから、画面に出るまで（描く時間も含む）",
             latencies: [(name: "直す前", value: 100), (name: "直した後", value: 35)],
             steps: [
-                .init(caption: "1文字打つたびに、表まで呼ばれています。", record: 0, note: ["帯の幅は、呼び出しにかかった時間", "上の段が親で、下の段の時間を含む"]),
+                .init(caption: "1文字打つたびに、表まで呼ばれています。", record: 0, note: ["帯の幅は、呼び出しにかかった時間", "上の段が親で、下の段の時間を含む", "（処理速度を4分の1に落としたChromeの例）"]),
                 .init(caption: "いちばん長いListを選び、理由を見ます。", record: 0, selection: 1, note: [
                     "Why did this render?（呼ばれた理由）", "The parent component rendered.", "＝親が呼ばれたから。表の内容は前回と同じ",
                 ]),
@@ -506,7 +507,7 @@ enum ReactRenderingScenes {
                 .init(caption: "次の文字が来たら、最新の文字で描き直します。", group: 1, until: 440),
             ],
             end: 445,
-            axisLabel: "最初の文字を打ってからの時間"
+            axisLabel: "打ってからの時間（1行1ミリ秒、200行の例）"
         )
     }()
 }

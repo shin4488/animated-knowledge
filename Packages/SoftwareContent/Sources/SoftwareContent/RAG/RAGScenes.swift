@@ -22,11 +22,12 @@ enum RAGScenes {
         blocks: [
             .init(id: "title", text: "モデルだけで答える場合", x: 0, width: 1, y: 0, style: .label),
             .init(id: "questionHead", text: "質問", x: 0, width: 0.3, y: 42, style: .label),
-            .init(id: "modelHead", text: "モデル\n文章を学習したAI", x: 0.34, width: 0.35, y: 30, style: .label, lines: 2),
+            .init(id: "modelHead", text: "モデル（LLM）\n文章を学習したAI", x: 0.34, width: 0.35, y: 30, style: .label, lines: 2),
             .init(id: "answerHead", text: "答え", x: 0.74, width: 0.26, y: 42, style: .label),
             .init(id: "question", text: "返品の期限は？", x: 0, width: 0.3, y: 79),
             .init(id: "model", text: " ", x: 0.38, width: 0.28, y: 72, lines: 2),
             .init(id: "answer", text: " ", x: 0.74, width: 0.26, y: 79),
+            .init(id: "modelNote", text: "", x: 0, width: 1, y: 114, style: .note),
             .init(id: "documentsHead", text: "", x: 0, width: 0.3, y: 160, style: .label),
             .init(id: "document0", text: "", x: 0, width: 0.3, y: 186),
             .init(id: "document1", text: "", x: 0, width: 0.3, y: 216),
@@ -39,6 +40,7 @@ enum RAGScenes {
                 .link(from: "question", to: "model", .request),
                 .text("model", "社内の規程は\n学習していない", .failure),
                 .together([.link(from: "model", to: "answer", .failure), .text("answer", "分からない", .failure)]),
+                .text("modelNote", "学習した後に変わったことも、知らない", .failure),
             ]),
             .init(caption: "RAGでは、先に社内の文書を検索します。", events: [
                 .text("title", "RAG：アプリが先に文書を探し、モデルに渡す"),
@@ -156,7 +158,7 @@ enum RAGScenes {
         let whole = 0 ... 0, fixed = 1 ... 1, headed = 2 ... 2
         return RegionDiagram(
             regions: [
-                .init(title: "元の文書", x: 0, width: 1, y: 62, height: 190, steps: whole),
+                .init(title: "元の文書：必要な部分だけを渡せるように、分割する", x: 0, width: 1, y: 62, height: 190, steps: whole),
                 .init(title: "チャンク1（分割したまとまり）", x: 0, width: 1, y: 62, height: 132, steps: fixed),
                 .init(title: "チャンク2", x: 0, width: 1, y: 200, height: 52, steps: fixed),
                 .init(title: "チャンク1", x: 0, width: 1, y: 62, height: 72, steps: headed),
@@ -219,11 +221,11 @@ enum RAGScenes {
             .init(
                 role: "文書", text: "Lost laptop. Report a missing computer to the security team immediately.",
                 translation: "ラップトップの紛失は、すぐに報告する",
-                vector: "-0.07, -0.20, -0.02, 0.01, …", tone: .response, height: 76
+                vector: "-0.07, -0.20, …", tone: .response, height: 76
             ),
             .init(
                 role: "質問", text: "Someone stole my notebook PC", translation: "ノートPCを盗まれた",
-                vector: "-0.32, -0.23, -0.24, 0.62, …", tone: .request, height: 62
+                vector: "-0.32, -0.23, …", tone: .request, height: 62
             ),
         ],
         points: [
@@ -234,9 +236,10 @@ enum RAGScenes {
             .init(name: "育児休暇", similarity: 0.197, angle: 118),
         ],
         selectedCount: 3,
-        dimension: "512個の数字",
+        converter: "埋め込みモデル",
+        dimension: "512個",
         mapTitle: "数字が似ているほど、質問の近くに置く（近さは最大1）",
-        result: "近い3件を選ぶ。同じ単語がなくても、正しい文書が1位",
+        result: "ベクトル検索：数字の近い順に、文書を選ぶ\n同じ単語がなくても、正しい文書が1位",
         captions: [
             "準備のときに、文書を数字に変換しておきます。",
             "質問も、同じ埋め込みモデルで数字に変換します。",
@@ -264,7 +267,7 @@ enum RAGScenes {
                     .init(name: "KX-210", meaning: "正しい文書", score: 5.995, tone: .response),
                     .init(name: "KX-200", meaning: "別の機種", score: 2.239, tone: .waiting),
                 ],
-                note: "「KX-210」の文字が一致した文書が1位", tone: .response, caption: "単語の検索は、型番の一致を見つけます。"
+                note: "ほかの文書に少ない「KX-210」が一致して1位", tone: .response, caption: "単語の検索は、型番の一致を見つけます。"
             ),
         ]),
         .init(question: "Someone stole my notebook PC", translation: "ノートPCを盗まれた", groups: [
@@ -377,7 +380,7 @@ enum RAGScenes {
                 .init(id: "rank3", text: "", x: 0, width: 0.19, y: 190, style: .label),
                 .init(id: "document3", text: "", x: 0.2, width: 0.48, y: 190),
                 .init(id: "result3", text: "", x: 0.72, width: 0.28, y: 190, style: .label),
-                .init(id: "note", text: "", x: 0, width: 1, y: 226, style: .note, lines: 2),
+                .init(id: "note", text: "", x: 0, width: 1, y: 226, style: .note, lines: 3),
             ] + (0 ..< 3).flatMap { row -> [BlockDiagram.Block] in
                 let y = 88 + CGFloat(row) * 34
                 return [
@@ -392,7 +395,7 @@ enum RAGScenes {
                     .mark(["allowed0", "allowed1"], .failure),
                     .together([.link(from: "allowed0", to: "model", .failure), .link(from: "allowed1", to: "model", .failure)]),
                     .link(from: "allowed2", to: "model", .response),
-                    .text("note", "人事だけの2件も、モデルに渡る\n→ 営業の社員への答えに混ざるおそれ", .failure),
+                    .text("note", "人事だけの2件も、モデルに渡る\n→ 「答えるな」と指示しても、確実には防げず\n営業の社員への答えに混ざるおそれ", .failure),
                 ], startsNewPage: true),
                 .init(caption: "漏れは防げますが、資料が減ります。", events: [
                     .text("title", "上位3件を選んだ後で、見せない文書を除く"),
@@ -443,6 +446,7 @@ enum RAGScenes {
                 ] + old.indices.map { .text("index\($0)", "\($0 + 1) \(old[$0])") } + [
                     .text("document0", "返品は30日以内", .note),
                     .text("document2", "（削除した）", .note),
+                    .together([.mark(["index0"], .failure), .text("note", "文書を直しても、検索用のデータは前のまま\n→ 変更のたびに、登録し直す", .failure)]),
                     copy(0, new[0], label: "上書き"), copy(1, new[1], label: "上書き"),
                     .together([.mark(["index2"], .failure), .text("note", "3番は、上書きされずに残る\n→ なくした規程が、検索で見つかる", .failure)]),
                 ], startsNewPage: true),
@@ -455,6 +459,14 @@ enum RAGScenes {
                     .text("note", "今の文書を、入れ直す", .request),
                     copy(0, new[0], label: "入れる"), copy(1, new[1], label: "入れる"),
                     .together([.text("index2", ""), .text("note", "今の規程だけが、検索で見つかる", .response)]),
+                ], startsNewPage: true),
+                .init(caption: "途中の状態を、検索に見せません。", events: [
+                    .text("title", "消す・入れるを、1つのトランザクションにする場合"),
+                    .text("document0", new[0]), .text("document2", "（削除した）"),
+                ] + old.indices.map { .text("index\($0)", "\($0 + 1) \(old[$0])") } + [
+                    .text("note", "トランザクション：まとめて確定する単位\n消す・入れるは、まだ確定していない", .request),
+                    .together([.mark(["index0", "index1", "index2"], .waiting), .text("note", "途中で検索されても\n文書が消えて見えることはない", .waiting)]),
+                    .together([copy(0, new[0], label: "確定"), copy(1, new[1], label: "確定"), .text("index2", ""), .text("note", "確定すると、まとめて今の規程に切り替わる", .response)]),
                 ], startsNewPage: true),
             ]
         )
@@ -529,7 +541,7 @@ enum RAGScenes {
                 .init(caption: "質問ごとに、正しい文書を決めておきます。", events: [
                     ranks(vector),
                     .text("note", "緑：3位以内なので、モデルに渡る\n赤：4位以下なので、渡らない"),
-                    .text("scoreHead", "3位以内に入った質問の数"),
+                    .text("scoreHead", "3位以内に入った割合（再現率、recall@3）"),
                     .together([.text("method0", "ベクトル検索だけ", .waiting), .text("score0", "13 / 16", .waiting)]),
                 ]),
                 .init(caption: "順位が下がった質問がないかも確かめます。", events: [

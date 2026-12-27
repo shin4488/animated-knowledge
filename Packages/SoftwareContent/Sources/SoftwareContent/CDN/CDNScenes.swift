@@ -107,6 +107,7 @@ enum CDNScenes {
         participants: ["ブラウザ", "DNS\n接続先を答える", "拠点\n近くのサーバー", "オリジン\n元のサーバー"],
         steps: [
             .init(caption: "ブラウザは、近くの拠点につながります。", events: [
+                .marker("前もって、サイトの名前をDNSでCDNに向けておく"),
                 .message(from: 0, to: 1, "接続先は？", detail: "サイトの名前", tone: .request),
                 .message(from: 1, to: 0, "IPアドレス", detail: "近くの拠点に\nつながる", tone: .response),
                 .message(from: 0, to: 2, "接続する", detail: "オリジンではなく、拠点へ", tone: .request),
@@ -180,7 +181,7 @@ enum CDNScenes {
             ),
             Row(
                 key: "max-age=0,\ns-maxage=300", cdn: ("300秒\n使い回す", .response), browser: ("毎回CDNに\n確認する", .note),
-                note: "s-maxage：CDNなど、全員で共有する保存先だけの秒数", caption: "CDNとブラウザの秒数を、別々に決められます。"
+                note: "s-maxage：CDNなど共有の保存先で、max-ageより優先", caption: "CDNとブラウザの秒数を、別々に決められます。"
             ),
             Row(
                 key: "private", cdn: ("保存しない", .waiting), browser: ("保存できる", .response),
@@ -239,7 +240,7 @@ enum CDNScenes {
             blocks: [
                 .init(id: "policy", text: "", x: 0, width: 1, y: 0, style: .label),
                 .init(id: "urlHead", text: "リクエスト", x: 0, width: 0.335, y: 26, style: .label, lines: 2),
-                .init(id: "keyHead", text: "キー\n応答を探す名前", x: 0.395, width: 0.335, y: 26, style: .label, lines: 2),
+                .init(id: "keyHead", text: "キャッシュキー\n同じなら同じ応答", x: 0.395, width: 0.335, y: 26, style: .label, lines: 2),
                 .init(id: "resultHead", text: "拠点の動き", x: 0.755, width: 0.245, y: 26, style: .label, lines: 2),
                 .init(id: "legend", text: "", x: 0, width: 1, y: 218, style: .note, lines: 2),
                 .init(id: "result", text: "", x: 0, width: 1, y: 264, style: .note),
@@ -253,7 +254,7 @@ enum CDNScenes {
             },
             steps: [
                 page(
-                    "すべてのクエリ文字列を、キーに入れる場合", keys: urls,
+                    "クエリ文字列（?より後）を、すべてキーに入れる場合", keys: urls,
                     results: [("保存なし\n日本語を取得", .waiting), ("保存なし\n日本語を取得", .note), ("保存なし\n英語を取得", .waiting)],
                     note: "同じ日本語のページを、2回取り寄せてしまう", tone: .note,
                     caption: "utmまで入れると、使い回せなくなります。", isFirst: true
@@ -362,7 +363,7 @@ enum CDNScenes {
 
     /// 1,000ページ（人気は順位に反比例）へ毎秒200件を送り、期限60秒の nginx からオリジンに届いた件数を1秒ごとに数えた結果
     private static let purgeLoad = OriginLoadChart(
-        heading: "オリジン（元のサーバー）に届いた件数、1秒ごと\n利用者からは、1,000ページに毎秒200件が来ている",
+        heading: "オリジン（元のサーバー）に届いた件数、1秒ごと\n利用者からは1,000ページに毎秒200件、保存は60秒",
         series: [
             .init(title: "拠点の保存を、すべて削除", counts: [
                 20, 21, 26, 19, 15, 20, 15, 16, 19, 15, 20, 14, 19, 17, 13,
@@ -381,7 +382,7 @@ enum CDNScenes {
             ),
             .init(
                 caption: "すべてを削除すると、オリジンに集中します。", series: 0, until: 40, motion: 2.5,
-                note: "直後は114件（ふだんの約6倍）\n拠点に保存した応答がなく\n取り寄せが増える"
+                note: "直後は114件（ふだんの約6倍）\nどのページも保存がなく\nページごとに取り寄せる"
             ),
             .init(
                 caption: "1ページだけの削除なら、増えません。", series: 1, until: 40, motion: 3,
@@ -427,7 +428,7 @@ enum CDNScenes {
         participants: ["利用者", "拠点\n応答を保存する", "オリジン\n元のサーバー"],
         steps: [
             .init(caption: "期限切れの応答で、代わりに答えられます。", events: [
-                .marker("期限切れの応答が、拠点に残っている"),
+                .marker("オリジンの障害中：期限切れの応答が残っている"),
                 .message(from: 0, to: 1, "GET /top", detail: "ページが欲しい", tone: .request),
                 .message(from: 1, to: 2, "GET /top", detail: "取り寄せ直す", tone: .request),
                 .note(at: 2, "障害が起きている", tone: .failure),
@@ -437,7 +438,7 @@ enum CDNScenes {
                 .note(at: 0, "ページが表示される", tone: .response),
             ]),
             .init(caption: "保存がなければ、エラーがそのまま届きます。", events: [
-                .marker("一度も保存していないページ"),
+                .marker("オリジンの障害中：一度も保存していない"),
                 .message(from: 0, to: 1, "GET /new", detail: "ページが欲しい", tone: .request),
                 .message(from: 1, to: 2, "GET /new", detail: "取り寄せる", tone: .request),
                 .note(at: 2, "障害が起きている", tone: .failure),
@@ -453,7 +454,7 @@ enum CDNScenes {
         messages: [
             .init(title: "応答ヘッダー：保存した応答を返したとき", parts: [
                 .init(name: "保存の指定", lines: ["cache-control: s-maxage=300"], color: DiagramTone.request.color, note: "拠点は、300秒まで使ってよい"),
-                .init(name: "経過した秒数", lines: ["age: 120"], color: DiagramTone.note.color, note: "120秒たった応答 → 保存されていたもの"),
+                .init(name: "経過した秒数", lines: ["age: 120"], color: DiagramTone.note.color, note: "オリジンが作るか確認して120秒 → 保存されていた"),
                 .init(
                     name: "CDN名と処理の結果", lines: ["cache-status: ExampleCDN;", "  hit; ttl=180"], color: DiagramTone.response.color,
                     note: "hit：保存した応答を返した　ttl：残り180秒"
@@ -468,7 +469,7 @@ enum CDNScenes {
         ],
         steps: [
             .init(caption: "オリジンが、保存できる秒数を指定します。", message: 0, parts: [0]),
-            .init(caption: "Ageがあれば、途中の保存から返っています。", message: 0, parts: [1]),
+            .init(caption: "Ageは期限まで増え、取り寄せ直すと0に戻ります。", message: 0, parts: [1]),
             .init(caption: "Cache-Statusは、キャッシュが書く結果です。", message: 0, parts: [2]),
             .init(caption: "fwdは、オリジンへ転送した理由です。", message: 1, parts: [0]),
         ]

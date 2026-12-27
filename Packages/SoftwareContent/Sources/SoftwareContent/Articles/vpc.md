@@ -4,11 +4,9 @@ VPCは、AWSの中に作る自分専用のネットワークです。サーバ�
 
 ## VPCが解決すること
 
-インターネットから直接届くデータベースには、パスワードの推測のほかに、データベースの不具合を狙った攻撃も届きます。
+![すべての機器に外から通信が届く構成では、第三者がデータベースに接続を試せて、パスワードの推測や不具合を狙う攻撃が届き、VPCの中を外と直接つながる範囲とつながらない範囲に分けると、外から届くのがロードバランサーだけになることを比べた図](scene:vpc-overview)
 
-![すべての機器に外から通信が届く構成では第三者がデータベースに接続を試せ、VPCの中を外と直接つながる範囲とつながらない範囲に分けると、外から届くのがロードバランサーだけになることを比べた図](scene:vpc-overview)
-
-VPCで決めることは、3つに分かれます。つながらないときも、この3つを確かめます。
+VPCで決めることは、3つに分かれます。
 
 | 決めること | 使うもの |
 | --- | --- |
@@ -22,9 +20,9 @@ VPCで決めることは、3つに分かれます。つながらないときも�
 
 ## アドレスの範囲を分ける
 
-VPCを作るときは、中で使うIPアドレスの範囲を決めます。図の `/16` のような範囲の書き方を、[CIDR](https://www.rfc-editor.org/rfc/rfc4632.html#section-3.1)と呼びます。
+![範囲をCIDRという書き方で表すと、10.0.0.0/16は先頭の16ビット、/24は先頭の24ビットが同じ範囲で、VPCの範囲を重ならない/24のサブネットに切り分け、256個のうちAWSが予約している5個を除いた251個を機器に使えることを示した図](scene:vpc-cidr)
 
-![10.0.0.0/16は先頭の16ビット、/24は先頭の24ビットが同じ範囲で、VPCの範囲を重ならない/24のサブネットに切り分け、256個のうちAWSが予約している5個を除いた251個を機器に使えることを示した図](scene:vpc-cidr)
+範囲は、VPCを作るときに決めます。書き方は、[CIDRの仕様](https://www.rfc-editor.org/rfc/rfc4632.html#section-3.1)にあります。
 
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
@@ -41,11 +39,9 @@ VPCを作るときは、中で使うIPアドレスの範囲を決めます。図
 
 ## 経路を決める
 
-![宛先10.0.20.5は2つの行に当てはまり範囲の狭い行が選ばれること、外の宛先は0.0.0.0/0の行でNATゲートウェイに送られること、その行がなければ外に出られないことを示した図](scene:vpc-route-table)
+![宛先10.0.20.5は2つの行に当てはまり、書いた順番ではなく範囲の狭い行が選ばれること、外の宛先は0.0.0.0/0の行でNATゲートウェイに送られること、その行がなければ外に出られないこと、インターネットゲートウェイへの経路があるサブネットだけがパブリックサブネットになることを示した図](scene:vpc-route-table)
 
-行は、書いた順番ではなく、[範囲の狭さ](https://docs.aws.amazon.com/vpc/latest/userguide/route-tables-priority.html)で選ばれます。
-
-サブネットの種類も、名前ではなく経路で決まります。外とつなぐインターネットゲートウェイへの経路があれば[パブリックサブネット](https://docs.aws.amazon.com/vpc/latest/userguide/VPC_Internet_Gateway.html)、なければプライベートサブネットです。
+詳しくは、AWSの文書の[行の選び方](https://docs.aws.amazon.com/vpc/latest/userguide/route-tables-priority.html)と[サブネットの種類](https://docs.aws.amazon.com/vpc/latest/userguide/VPC_Internet_Gateway.html)にあります。
 
 > | 起きること | 原因 | 直し方 |
 > | --- | --- | --- |
@@ -56,13 +52,9 @@ VPCを作るときは、中で使うIPアドレスの範囲を決めます。図
 
 ### 外からも届くようにする
 
-インターネットゲートウェイで外とつなぐには、サブネットからの経路と、機器のパブリックIPアドレス（インターネットで通用するアドレス）の両方が必要です。
-
-![インターネットゲートウェイが、サーバーのプライベートIPアドレスとパブリックIPアドレスを書き換えて、中からの通信も外からの通信も通すことを示した図](scene:vpc-internet-gateway)
+![外とつなぐには、サブネットの経路と、インターネットで使えるパブリックIPアドレスの両方が要ることと、インターネットゲートウェイが、サーバーのプライベートIPアドレスとパブリックIPアドレスを書き換えて、中からの通信も外からの通信も通すことを示した図](scene:vpc-internet-gateway)
 
 ### 中から外へだけ出る
-
-外から呼ばれないアプリも、外部のAPIを呼んだり、ライブラリを取得したりするために、外へ出ます。
 
 ![プライベートサブネットのアプリがNATゲートウェイを通って外部のAPIを呼び、送信元と宛先が書き換えられて返事も戻り、外から始めた接続は届かないことを示した図](scene:vpc-nat)
 
@@ -73,7 +65,7 @@ VPCを作るときは、中で使うIPアドレスの範囲を決めます。図
 
 ### 機器ごとに置く場所を決める
 
-外からの接続を受けるか、外へ出る必要があるかで、置く場所が決まります。経路は、[必要なものだけ](https://docs.aws.amazon.com/vpc/latest/userguide/infrastructure-security.html)を書きます。
+置く場所は、外からの接続を受けるか、外へ出るかで決めます。経路は、[必要なものだけ](https://docs.aws.amazon.com/vpc/latest/userguide/infrastructure-security.html)を書きます。
 
 | 機器 | サブネット | VPCの外への経路 |
 | --- | --- | --- |
@@ -89,9 +81,9 @@ VPCを作るときは、中で使うIPアドレスの範囲を決めます。図
 
 ## 通信を許可する
 
-経路があっても、許可がなければ通りません。許可は、機器ごとのセキュリティグループと、サブネットごとのネットワークACLで決めます。作ったばかりのセキュリティグループは、[受信をすべて断り、送信をすべて許可](https://docs.aws.amazon.com/vpc/latest/userguide/security-group-rules.html)します。
+![ロードバランサー、アプリ、データベースにセキュリティグループを付け、データベースはアプリのグループを付けた機器からだけ受け付け、ロードバランサーからの接続は、経路があっても通さないことを示した図](scene:vpc-security-group)
 
-![ロードバランサー、アプリ、データベースにセキュリティグループを付け、データベースはアプリのグループを付けた機器からだけ受け付け、ロードバランサーからの接続は通さないことを示した図](scene:vpc-security-group)
+作ったばかりのセキュリティグループは、[受信をすべて断り、送信をすべて許可](https://docs.aws.amazon.com/vpc/latest/userguide/security-group-rules.html)します。
 
 ### 返事の扱いの違い
 
@@ -104,7 +96,7 @@ VPCを作るときは、中で使うIPアドレスの範囲を決めます。図
 | 判定 | すべての行を合わせる | 番号の小さい順で、最初に当てはまる行 |
 | 返事 | 自動で通る | 別に許可する |
 
-AWSは、[セキュリティグループを主に使い、ACLは補助にする](https://docs.aws.amazon.com/vpc/latest/userguide/infrastructure-security.html)ことを勧めています。初めからあるACLは、すべての通信を許可します。
+AWSは、[セキュリティグループを主に、ACLを補助に](https://docs.aws.amazon.com/vpc/latest/userguide/infrastructure-security.html)使うよう勧めています。初めからあるACLは、すべての通信を許可します。
 
 > | 起きること | 原因 | 直し方 |
 > | --- | --- | --- |
@@ -115,9 +107,7 @@ AWSは、[セキュリティグループを主に使い、ACLは補助にする]
 
 ## 設備の障害に備える
 
-AWSでは、互いに切り離された設備の単位をアベイラビリティーゾーン（ゾーン）と呼びます。
-
-![2つのゾーンに同じ構成を置くと片方が止まっても続けられ、NATゲートウェイが片方だけだと外部のAPIを呼べなくなり、ゾーンごとに置くと影響を受けないことを示した図](scene:vpc-multi-az)
+![独立した設備の単位であるゾーンを2つ使い、同じ構成を置くと、片方が止まっても続けられ、NATゲートウェイが片方だけだと外部のAPIを呼べなくなり、ゾーンごとに置くと影響を受けないことを示した図](scene:vpc-multi-az)
 
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
@@ -126,9 +116,9 @@ AWSでは、互いに切り離された設備の単位をアベイラビリテ�
 
 ## つながらないときに調べる
 
-最初に、エラーの文を見ます。`Connection refused` なら、返事が来ているので、宛先のプログラムとポートを調べます。タイムアウトなら、[経路と許可](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/TroubleshootingInstancesConnecting.html#TroubleshootingInstancesConnectionTimeout)を調べます。違いは、[TCP](topic:tcp)で説明しています。
+![Connection refusedなら宛先のプログラムとポートを、タイムアウトなら途中の経路と許可を調べること、アプリからデータベースまでに、セキュリティグループ、ルートテーブル、ネットワークACLの設定を通り、返事も経路とACLを通り、どこで止まってもアプリはタイムアウトになることを示した図](scene:vpc-checkpoints)
 
-![アプリからデータベースまでに、セキュリティグループ、ルートテーブル、ネットワークACLの設定を通り、返事も経路とACLを通り、どこで止まってもアプリはタイムアウトになることを示した図](scene:vpc-checkpoints)
+エラーの違いは[TCP](topic:tcp)で扱います。[タイムアウトの調べ方](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/TroubleshootingInstancesConnecting.html#TroubleshootingInstancesConnectionTimeout)は、AWSの文書にもあります。
 
 > 1. 接続する側のサーバーで、ホスト名から得たIPアドレスが正しいかを確かめます（[DNS](topic:dns)）。
 > 2. 宛先のセキュリティグループに受信の許可が、接続する側に送信の許可があるかを見ます。
@@ -143,11 +133,11 @@ AWSでは、互いに切り離された設備の単位をアベイラビリテ�
 
 ### 記録から調べる
 
-VPCフローログを有効にしておくと、どの通信が拒否されたかを後から調べられます。
+VPCフローログ（通信の記録）は、先に有効にしておきます。
 
 ![フローログの1件を、記録した機器、送信元と宛先、ポート、量と時刻、結果に分け、172.31.9.69から172.31.9.12の3389番への通信が拒否されたことを読み取る図](scene:vpc-flow-log)
 
-図は、[AWSの文書にある例](https://docs.aws.amazon.com/vpc/latest/userguide/flow-logs-records-examples.html)を、項目ごとに改行したものです。AWSのDNSサーバーへの問い合わせのように、[記録されない通信](https://docs.aws.amazon.com/vpc/latest/userguide/flow-logs-limitations.html)もあります。
+図は、[AWSの文書の例](https://docs.aws.amazon.com/vpc/latest/userguide/flow-logs-records-examples.html)です。AWSのDNSサーバーへの問い合わせなど、[記録されない通信](https://docs.aws.amazon.com/vpc/latest/userguide/flow-logs-limitations.html)もあります。
 
 > | 宛先の機器の記録 | 分かること |
 > | --- | --- |

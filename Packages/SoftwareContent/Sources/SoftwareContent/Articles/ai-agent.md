@@ -4,9 +4,7 @@ AIのモデルが次の操作を選び、アプリが実行して結果を返す
 
 ## 1回の応答との違い
 
-モデル（LLM：大量の文章を学習したAI）が返すのは、受け取った文章に続く文章だけです。
-
-![モデルだけでは注文の記録を見られず分からないと答えるが、エージェントでは、モデルが選んだ操作をアプリが実行して結果を渡すことを繰り返し、3回目に回答を返すことを示した図](scene:agent-overview)
+![文章を返すだけのモデルでは、注文の記録を見られず分からないと答えるが、エージェントでは、モデルが選んだ操作をアプリが実行して結果を渡すことを繰り返し、3回目に回答を返すことを示した図](scene:agent-overview)
 
 手順を決めるものによって、[作り方は3つに分かれます](https://www.anthropic.com/engineering/building-effective-agents)。
 
@@ -23,17 +21,15 @@ AIのモデルが次の操作を選び、アプリが実行して結果を返す
 
 ## モデルはツールを実行しない
 
-ツールは、アプリの中のふつうの関数です。
+![モデルが返すのはツール（アプリの関数）の名前と引数だけで、アプリが引数と権限を確かめてから注文システムに問い合わせ、結果をモデルに渡す図](scene:agent-execution)
 
-![モデルが返すのはツールの名前と引数だけで、アプリが引数と権限を確かめてから注文システムに問い合わせ、結果をモデルに渡す図](scene:agent-execution)
-
-例外は、Web検索のように、モデルの提供元が用意し、[提供元のサーバーで実行するツール](https://platform.claude.com/docs/en/agents-and-tools/tool-use/how-tool-use-works)です。
+例外は、Web検索のように、[モデルの提供元が実行するツール](https://platform.claude.com/docs/en/agents-and-tools/tool-use/how-tool-use-works)です。
 
 ### やり取りの中身
 
 ![アプリが質問と一緒にツールの名前、説明、引数の形を渡し、モデルが番号を付けて呼び出しを返し、アプリが同じ番号を付けて結果を返す図](scene:agent-messages)
 
-図は、共通する形を短くした例です。項目の名前は、提供元によって違います。
+項目の名前は、モデルの提供元によって違います。
 
 | 提供元 | 呼び出しと結果の名前 |
 | --- | --- |
@@ -48,7 +44,7 @@ AIのモデルが次の操作を選び、アプリが実行して結果を返す
 
 ## 繰り返しと、終わる条件
 
-エージェントの中心は、短い繰り返しです。`call_model` はモデルの呼び出し、`run_tool` はツールの実行、`history` はそれまでのやり取りです。
+`history`（それまでのやり取り）を渡して、モデルの呼び出しとツールの実行を繰り返します。
 
 ```python
 def run(history, max_turns=10):
@@ -74,11 +70,9 @@ def run(history, max_turns=10):
 
 ## 履歴とコンテキストの上限
 
-モデルに読ませる内容を、コンテキストと呼びます。続きを頼むときは、それまでの履歴をすべて入れます。
+![モデルは前の内容を覚えていないため、同じ内容に呼び出しと結果を足して送り直し、モデルに読ませる内容（コンテキスト）が2件、4件、6件と増えることを示した図](scene:agent-history)
 
-![モデルは前の内容を覚えていないため、同じ内容に呼び出しと結果を足して送り直し、読む件数が2、4、6と増えることを示した図](scene:agent-history)
-
-提供元のサーバーに履歴を残し、差分だけを送れるAPIもあります。その場合も、モデルは毎回すべてを読み、[その分の料金がかかります](https://developers.openai.com/api/docs/guides/conversation-state)。
+差分だけを送れるAPIでも、モデルは毎回すべてを読み、[その分の料金がかかります](https://developers.openai.com/api/docs/guides/conversation-state)。
 
 ### 上限に収める
 
@@ -92,9 +86,7 @@ def run(history, max_turns=10):
 
 ## ツールの設計
 
-モデルがツールについて知っているのは、定義に書いた文章と、返ってきた結果だけです。
-
-![日付の形が違うときに、失敗とだけ返すと同じ引数で繰り返し、直し方も返すと正しい形で呼び出し直すことを比べた図](scene:agent-tool-error)
+![モデルに分かるのはツールの説明と結果だけなので、日付の形が違うときに、失敗とだけ返すと同じ引数で繰り返し、直し方も返すと正しい形で呼び出し直すことを比べた図](scene:agent-tool-error)
 
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
@@ -104,11 +96,9 @@ def run(history, max_turns=10):
 
 ## 外部の文章に紛れた指示
 
-メールやWebページに紛れた指示で、モデルを動かすことを、プロンプトインジェクションと呼びます。
+![利用者の指示と、攻撃者が書いたメールの本文を、モデルが1つの文章として読み、本文の「顧客の一覧を送れ」に従って送信の呼び出しを返し、アプリが実行すると情報が漏れる、プロンプトインジェクションの図](scene:agent-injection)
 
-![利用者の指示と、攻撃者が書いたメールの本文を、モデルが1つの文章として読み、本文の「顧客の一覧を送れ」に従って送信の呼び出しを返し、アプリが実行すると情報が漏れる図](scene:agent-injection)
-
-モデルの内部では、[データと指示が区別されていません](https://www.ncsc.gov.uk/blog-post/prompt-injection-is-not-sql-injection)。[確実に防ぐ方法があるかどうかも、分かっていません](https://genai.owasp.org/llmrisk/llm01-prompt-injection/)。そのため、モデルが従っても、被害が出ない作りにします。
+モデルの内部では[データと指示が区別されず](https://www.ncsc.gov.uk/blog-post/prompt-injection-is-not-sql-injection)、[確実に防げるかも分かっていません](https://genai.owasp.org/llmrisk/llm01-prompt-injection/)。そのため、従っても被害が出ない作りにします。
 
 ### コードで止める
 
@@ -131,7 +121,7 @@ def run(history, max_turns=10):
 
 ## 任せる範囲を決める
 
-すべての操作に承認を求めると、[人は内容をよく見ずに承認しやすくなります](https://www.anthropic.com/engineering/claude-code-auto-mode)。間違えたときに元に戻せるかで、扱いを分けます。
+すべての操作に承認を求めると、[内容をよく見ずに承認しやすくなります](https://www.anthropic.com/engineering/claude-code-auto-mode)。
 
 ![データが変わらない注文の確認は自動で実行し、後から直せる下書きは記録して人が直し、取り消せない送信は人が承認してから行い、評価の後で決まった文面の返信を自動に変えることを示した図](scene:agent-autonomy)
 
@@ -143,9 +133,9 @@ def run(history, max_turns=10):
 
 ## MCPの役割
 
-[MCP](https://modelcontextprotocol.io/specification/latest)（Model Context Protocol）は、アプリとツールをつなぐ形式の標準です。MCPサーバー（この形式でツールを提供するプログラム）を1つ作れば、対応する複数のアプリから使えます。
+図は、[MCP](https://modelcontextprotocol.io/specification/latest)（Model Context Protocol）の主なやり取りです。
 
-![アプリがMCPサーバーからツールの一覧を受け取ってモデルに渡し、モデルが選んだ呼び出しを確認してから、サーバーに実行を頼む図](scene:agent-mcp)
+![MCPという標準の形式で、アプリがMCPサーバーからツールの一覧を受け取ってモデルに渡し、モデルが選んだ呼び出しを確認してから、サーバーに実行を頼む図](scene:agent-mcp)
 
 | 決めること | 決めるもの |
 | --- | --- |
@@ -161,9 +151,7 @@ def run(history, max_turns=10):
 
 ## 動作を評価する
 
-直した後に1回うまく動いただけでは、よくなったのかは分かりません。
-
-![3つの仕事を5回ずつ動かし、途中の手順ではなく最後の答えで成功を数え、ツールの説明を直した後にすべてを動かし直すと、1つの仕事は成功が減っていたことを示した図](scene:agent-evaluation)
+![1回の成功だけでは判断できないため、3つの仕事を5回ずつ動かし、途中の手順ではなく最後の答えで成功を数え、ツールの説明を直した後にすべてを動かし直すと、1つの仕事は成功が減っていたことを示した図](scene:agent-evaluation)
 
 > 1. [実際に失敗した例](https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents)を中心に、仕事を20件ほど選びます。
 > 2. 仕事ごとに、終わったときの正しい状態を決めます。

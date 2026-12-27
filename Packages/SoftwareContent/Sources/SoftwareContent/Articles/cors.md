@@ -4,13 +4,9 @@
 
 ## なぜブラウザが止めるのか
 
-ページのスクリプトは、利用者の端末で動きます。利用者のログインを示すCookieを使った通信も、社内のネットワークへの接続もできます（Chromeは、社内への接続に[利用者の許可を求めます](https://developer.chrome.com/blog/local-network-access)）。
+![悪意のあるサイトのスクリプトが、利用者のブラウザで動き、Cookieを使ってショップの注文を取得すること、応答を読めれば、社内のサーバーの応答も含めて攻撃者に届くこと、実際のブラウザは応答をスクリプトに渡さないことを順に示した図](scene:cors-why)
 
-![悪意のあるサイトのスクリプトが、利用者のブラウザで動き、Cookieを使ってショップの注文を取得すること、応答を読めれば攻撃者に届くこと、実際のブラウザは応答をスクリプトに渡さないことを順に示した図](scene:cors-why)
-
-この制限を、[同一オリジンポリシー](https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Same-origin_policy)と呼びます。図は、ショップの[Cookie](topic:cookie)が、別のサイトからも送られる設定（`SameSite=None`）の場合です。
-
-制限は、別のホストに置いた自分のAPIにもかかります。許可したページにだけ応答を読ませる仕組みが、CORS（Cross-Origin Resource Sharing）です。
+この制限を、[同一オリジンポリシー](https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Same-origin_policy)と呼びます。
 
 ## 何が止まり、何が止まらないか
 
@@ -29,7 +25,7 @@
 
 ![ブラウザが、リクエストのOriginと、レスポンスのAccess-Control-Allow-Originを比べ、同じなら応答の中身をJavaScriptに渡すこと、独自のヘッダーは、APIが名前をAccess-Control-Expose-Headersに書くと読めることを示した図](scene:cors-headers)
 
-初めから読めるヘッダーは、[`Content-Type` や `Cache-Control` など7つ](https://developer.mozilla.org/en-US/docs/Glossary/CORS-safelisted_response_header)です。許可する値は、応答の中身で選びます。
+はじめから読めるヘッダーは、[`Content-Type` など7つ](https://developer.mozilla.org/en-US/docs/Glossary/CORS-safelisted_response_header)です。許可する値は、応答の中身で選びます。
 
 | `Access-Control-Allow-Origin` | 向く応答 |
 | --- | --- |
@@ -37,7 +33,7 @@
 | `*` | だれに読まれてもよい、公開のデータやフォント |
 | 特定のオリジン | 利用者ごとに違うもの |
 
-書けるオリジンは[1つだけ](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Access-Control-Allow-Origin)です。複数を許可するときは、一覧と比べ、一致したものを返します。`Vary: Origin` は、応答をオリジンごとに分けて保存させる指定です。
+書けるオリジンは[1つだけ](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Access-Control-Allow-Origin)のため、複数を許可するときは、一覧と一致したものを返します。`Vary: Origin` は、応答をオリジンごとに分けて保存させます。
 
 ```js
 const allowed = new Set([
@@ -55,11 +51,9 @@ function cors(req, res) {
 
 ## 先に確認するリクエスト
 
-本体のリクエストの前に、ブラウザが `OPTIONS` で許可を確かめることを、プリフライトと呼びます。
+![GETと、Content-Typeが3つのどれかのフォーム形式のPOSTは確認なしで送り、JSONのPOST、PUTとDELETE、Authorizationの付いたリクエストは、先にOPTIONS（プリフライト）を送って、許可があるときだけ本体を送ることを順に示した図](scene:cors-preflight)
 
-![GETとフォーム形式のPOSTは確認なしで送り、JSONのPOST、PUTとDELETE、Authorizationの付いたリクエストは、先にOPTIONS（プリフライト）を送って、許可があるときだけ本体を送ることを順に示した図](scene:cors-preflight)
-
-フォーム形式は、`Content-Type` が `application/x-www-form-urlencoded`、`multipart/form-data`、`text/plain` の[どれか](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS#simple_requests)です。次は、サーバーが `OPTIONS` に返す応答の例です。
+フォーム形式の `Content-Type` は、[図の3つだけ](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS#simple_requests)です。次は、`OPTIONS` への応答の例です。
 
 ```text
 HTTP/1.1 204 No Content
@@ -74,7 +68,7 @@ Access-Control-Max-Age: 600
 
 ![応答に100ミリ秒かかるAPIへ3回送ると、毎回確認すれば約600ミリ秒、確認の結果を保存して2回目から省けば約400ミリ秒かかることを、帯の長さで比べた図](scene:cors-max-age)
 
-保存する時間は、`Access-Control-Max-Age` で指定します。指定しないと[5秒](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Access-Control-Max-Age)です。長く指定しても、Chromeは2時間、Firefoxは24時間までです。
+`Access-Control-Max-Age` を省くと[5秒](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Access-Control-Max-Age)で、長く書いてもChromeは2時間、Firefoxは24時間までです。
 
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
@@ -85,7 +79,7 @@ Access-Control-Max-Age: 600
 
 ![fetchに何も指定しないとCookieが付かず401になり、includeを指定しても許可が*では読めず、具体的なオリジンとAccess-Control-Allow-Credentialsの両方があると読めることを、3つの場合に分けて示した図](scene:cors-credentials)
 
-ヘッダーがそろっていても、Cookie自体が送られないことがあります。
+許可がそろっていても、[Cookie](topic:cookie)の属性によっては付きません。
 
 | ページとAPI | Cookieに要る属性 |
 | --- | --- |
@@ -93,8 +87,6 @@ Access-Control-Max-Age: 600
 | `app.example.com` と `api.example.net` | `SameSite=None; Secure`（HTTPS限定）。[別のサイトのCookieを拒否するブラウザ](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS#third-party_cookies)では付かない |
 
 ## 広く許可しすぎない
-
-`*` とCookieは併用できません。この制限を避けようとして、危険な条件を書くことがあります。
 
 ![届いたOriginをそのまま返す条件と、末尾だけを比べる条件では、悪意のあるサイトや別のドメインも許可され、一覧との全体の一致なら、自分のアプリだけを許可することを比べた図](scene:cors-origin-match)
 
@@ -106,11 +98,9 @@ Access-Control-Max-Age: 600
 
 ## 応答がキャッシュされるとき
 
-オリジンごとに許可の値を変え、CDN（応答を保存する中継サーバー）などを通す場合です。
+![応答を保存して返すCDNが、「appを許可」の応答を保存し、同じURLを求めたwwwのページにも返すとエラーになること、Vary: Originを付けると、Originごとに分けて保存することを順に示した図](scene:cors-vary)
 
-![CDNが、「appを許可」の応答を保存し、同じURLを求めたwwwのページにも返すとエラーになること、Vary: Originを付けると、Originごとに分けて保存することを順に示した図](scene:cors-vary)
-
-CDNによっては、`Vary: Origin` だけでは分かれません。AWSのCloudFrontは、[初期設定ではヘッダーを見ずに保存する](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/header-caching.html#header-caching-web)ため、`Origin` ごとに分ける設定も要ります。
+CDNのCloudFront（AWS）は、[初期設定ではヘッダーを見ずに保存する](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/header-caching.html#header-caching-web)ため、`Vary: Origin` のほかに、`Origin` ごとに分ける設定も要ります。
 
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
@@ -118,8 +108,6 @@ CDNによっては、`Vary: Origin` だけでは分かれません。AWSのCloud
 > | [CDN](topic:cdn)を通すと、許可のヘッダーが消える | `Origin` が、元のサーバーに届いていない | CDNの設定で転送する（例：AWSの[CloudFront](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/header-caching.html#header-caching-web-cors)） |
 
 ## APIを守る仕組みではない
-
-CORSは、ブラウザの制限をゆるめる仕組みです。許可しなくても、プリフライトの要らないリクエストは、そのまま届きます。
 
 ![CORSの許可を返さないAPIにも、別のサイトのfetchとフォーム、curlのどれからも届いて処理されるため、APIが利用者、権限、送り元を確かめて断ることを順に示した図](scene:cors-not-defense)
 
@@ -132,7 +120,7 @@ CORSは、ブラウザの制限をゆるめる仕組みです。許可しなく�
 
 ![別のポートのAPIの応答は読めないこと、開発用のサーバーに中継させるか、本番のプロキシにパスで振り分けさせると、同じオリジンとの通信になり、CORSが要らないことを示した図](scene:cors-same-origin)
 
-開発用のサーバーの中継は、開発ツールのViteなら [`server.proxy`](https://vite.dev/config/server-options#server-proxy) で設定します。本番のWebサーバーがnginxなら、次のように書きます。
+中継は、開発ツールのViteなら [`server.proxy`](https://vite.dev/config/server-options#server-proxy) に、Webサーバーのnginxなら次のように書きます。
 
 ```nginx
 location /api/ {
@@ -149,11 +137,9 @@ location /api/ {
 
 ## エラーの文から原因を探す
 
-Chromeでは、JavaScriptに届くのは `Failed to fetch` だけです。理由は、開発者ツールのコンソールに出ます。先に「ネットワーク」タブで、どこまで進んだかを見ます。
-
 ![CORSのエラーが出たら、開発者ツールのネットワークタブで、1 OPTIONSのステータス、2 OPTIONSの許可、3 本体のステータス、4 本体の許可の順に（OPTIONSがなければ3から）確かめ、「いいえ」になった場所ごとに、原因と調べるものを示した図](scene:cors-troubleshooting)
 
-次は、Chrome 159のコンソールに出た文です。
+JavaScriptに届くのは `Failed to fetch` だけで、理由は開発者ツールのコンソールに出ます（Chrome 159の例）。
 
 | エラーに含まれる文 | 原因 |
 | --- | --- |

@@ -72,7 +72,7 @@ enum GitScenes {
                 .init(caption: "最初のコミットを作ります。", events: [
                     .text("commit0", "コミットA"),
                     .together([.text("app0", "app.js v1", .request), .text("readme0", "README v1", .request)]),
-                    .text("note", "その時点の全ファイルを記録する"),
+                    .text("note", "その時点の全ファイルを記録し\n内容から計算した、40桁のIDを付ける"),
                 ]),
                 .init(caption: "app.jsを直して、コミットします。", events: [
                     .text("commit1", "コミットB"),
@@ -163,11 +163,12 @@ enum GitScenes {
                 .together([.commit("A"), .commit("B"), .commit("C"), .text("edgeNote", "丸＝コミット　矢印の先＝1つ前のコミット(親)")]),
                 .together([.point(["main"], to: "C"), .text("mainNote", "ブランチ＝コミットを指す名前")]),
                 .together([.point(["HEAD"], to: "main"), .text("headNote", "今いるブランチの印")]),
+                .text("note", "mainが指すCから、親をたどった\nA・B・Cが、mainの履歴になる"),
             ]),
             .init(caption: "ブランチを作ると、名前が1つ増えます。", events: [
                 .together([
                     .text("command", "git switch -c feature\nブランチを作って移る"),
-                    .text("edgeNote", ""), .text("mainNote", ""), .text("headNote", ""),
+                    .text("edgeNote", ""), .text("mainNote", ""), .text("headNote", ""), .text("note", ""),
                 ]),
                 .together([.point(["feature"], to: "C"), .text("featureNote", "同じCを指す名前が増える")]),
                 .point(["HEAD"], to: "feature"),
@@ -258,6 +259,7 @@ enum GitScenes {
             .init(caption: "自分のコミットを、mainの先に作り直します。", setup: [
                 .commit("A"), .commit("B"), .commit("C"), .commit("D"), .commit("E"), .point(["main"], to: "E"), .point(["feature"], to: "D"),
             ], events: [
+                .text("note", "mainに入った変更Eを、featureにも入れたい"),
                 .text("command", "git rebase main\nfeatureで実行する"),
                 .together([.mark(["C", "D"], .request), .text("note", "featureだけにあるCとDを\nmainの先に、1つずつ作り直す")]),
                 .together([.commit("C2", copiedFrom: "C"), .mark(["C2"], .response)]),
@@ -398,10 +400,10 @@ enum GitScenes {
             ], events: [
                 .text("command", "git reset --hard HEAD~2\n2つ前へ戻す"),
                 .together([.point(["main"], to: "B"), .fade(["C", "D"])]),
-                .text("lost", "1つ戻すつもりが、2つ戻してしまった\n→ CとDが、git logに出てこない", .failure),
+                .text("lost", "1つ戻すつもりが、2つ戻してしまった\n→ git logに出ないが、CとDは残っている", .failure),
             ]),
             .init(caption: "コミットは残っていて、記録から探せます。", events: [
-                .together([.text("command", "git reflog\nHEADが指したコミットの記録"), .text("lost", "")]),
+                .together([.text("command", "git reflog\nHEADの移動の記録（手元だけ）"), .text("lost", "")]),
                 .text("log0", "HEAD@{0}　B　reset（今）"),
                 .text("log1", "HEAD@{1}　D　commit（1つ前）"),
                 .text("log2", "HEAD@{2}　C　commit（2つ前）"),

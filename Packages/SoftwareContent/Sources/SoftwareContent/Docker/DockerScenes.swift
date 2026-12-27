@@ -47,7 +47,7 @@ enum DockerScenes {
                 .init(caption: "動かすのに必要なものを、まとめて用意します。", events: [
                     .text("title", "イメージで渡す場合"),
                     .mark(["code1", "node1"], .request),
-                    .text("result", "コードと実行環境を、1つのイメージにまとめる", .request),
+                    .text("result", "コード、実行環境、ライブラリ、OSのファイルを\n1つのイメージにまとめる", .request),
                 ], startsNewPage: true),
                 .init(caption: "渡した先でも、同じ環境で動きます。", events: [
                     .together([
@@ -183,7 +183,7 @@ enum DockerScenes {
             steps: [
                 .init(caption: "上から順に実行し、結果を1行ごとに残します。", events: [
                     title("先にコードをコピーするDockerfile（作る手順）", "1回目のビルド（イメージを作る）")] + codeFirst + [
-                    run(0, "実行して\n結果を残す", .request), run(1, "実行して\n結果を残す", .request), run(2, "実行して\n結果を残す", .request),
+                    run(0, "実行した結果を\n層として残す", .request), run(1, "実行した結果を\n層として残す", .request), run(2, "実行した結果を\n層として残す", .request),
                 ], startsNewPage: true),
                 .init(caption: "変わった行から下は、全部やり直しです。", events: [
                     title("先にコードをコピーするDockerfile（作る手順）", "コードを1行直して、もう一度ビルド")] + codeFirst + [
@@ -194,7 +194,7 @@ enum DockerScenes {
                 ], startsNewPage: true),
                 .init(caption: "よく変わるコードを、最後にコピーします。", events: [
                     title("コードを最後にコピーするDockerfile（作る手順）", "1回目のビルド（イメージを作る）")] + listFirst + [
-                    .together(lines.indices.map { run($0, "実行して\n結果を残す", .request) }),
+                    .together(lines.indices.map { run($0, "実行した結果を\n層として残す", .request) }),
                 ], startsNewPage: true),
                 .init(caption: "変わった行が下にあるので、やり直しが減ります。", events: [
                     title("コードを最後にコピーするDockerfile（作る手順）", "コードを1行直して、もう一度ビルド")] + listFirst + [
@@ -229,7 +229,7 @@ enum DockerScenes {
                     .mark(["app"], .response),
                     .together([.link(from: "browser", to: "hostPort", .request, label: "開く"), .mark(["hostPort"], .request)]),
                     .link(from: "hostPort", to: "containerPort", .failure, isBlocked: true),
-                    .text("result", "ホストの3000番は、コンテナにつながらない\nConnection refused（接続を拒否）", .failure),
+                    .text("result", "ネットワークが別なので、コンテナに届かない\nConnection refused（接続を拒否）", .failure),
                 ], startsNewPage: true),
                 .init(caption: "公開すると、ホストのポートから転送されます。", events: [
                     .text("title", "-p 8080:3000 を付けて起動した場合"),
@@ -261,19 +261,21 @@ enum DockerScenes {
 
     private static let localhost = RegionDiagram(
         regions: [
-            .init(title: "appコンテナ", x: 0, width: 0.43, y: 30, height: 144),
-            .init(title: "dbコンテナ", x: 0.57, width: 0.43, y: 30, height: 144),
+            .init(title: "同じネットワーク", x: 0, width: 1, y: 28, height: 172, steps: 0 ... 2),
+            .init(title: "初期設定のネットワーク", x: 0, width: 1, y: 28, height: 172, steps: 3 ... 3, tones: [3: .failure]),
+            .init(title: "appコンテナ", x: 0.02, width: 0.42, y: 52, height: 142),
+            .init(title: "dbコンテナ", x: 0.56, width: 0.42, y: 52, height: 142),
         ],
         blocks: BlockDiagram(
             blocks: [
                 .init(id: "title", text: "", x: 0, width: 1, y: 0, style: .label),
-                .init(id: "app", text: "アプリ", x: 0.02, width: 0.39, y: 54, lines: 2),
-                .init(id: "self", text: "", x: 0.02, width: 0.39, y: 128, lines: 2),
-                .init(id: "db", text: "PostgreSQL\n5432番で待つ", x: 0.59, width: 0.39, y: 54, lines: 2),
-                .init(id: "docker", text: "", x: 0, width: 0.43, y: 206, lines: 2),
-                .init(id: "dockerNote", text: "", x: 0.47, width: 0.53, y: 206, style: .note, lines: 2),
-                .init(id: "resultA", text: "", x: 0, width: 1, y: 182, style: .note, lines: 2),
-                .init(id: "resultB", text: "", x: 0, width: 1, y: 254, style: .note, lines: 2),
+                .init(id: "app", text: "アプリ", x: 0.04, width: 0.38, y: 76, lines: 2),
+                .init(id: "self", text: "", x: 0.04, width: 0.38, y: 148, lines: 2),
+                .init(id: "db", text: "PostgreSQL\n5432番で待つ", x: 0.58, width: 0.38, y: 76, lines: 2),
+                .init(id: "docker", text: "", x: 0.02, width: 0.42, y: 218, lines: 2),
+                .init(id: "dockerNote", text: "", x: 0.47, width: 0.53, y: 218, style: .note, lines: 2),
+                .init(id: "resultA", text: "", x: 0, width: 1, y: 208, style: .note, lines: 2),
+                .init(id: "resultB", text: "", x: 0, width: 1, y: 266, style: .note, lines: 2),
             ],
             steps: [
                 .init(caption: "localhostは、アプリがいるコンテナを指します。", events: [
@@ -292,6 +294,12 @@ enum DockerScenes {
                 .init(caption: "ポートの公開は、ホストから使うときだけです。", events: [
                     .text("resultB", "同じネットワークのコンテナどうしなら\n-p（ポートの公開）は要らない", .response),
                 ]),
+                .init(caption: "初期設定のままでは、名前を使えません。", events: [
+                    .text("title", "docker runで、別々に起動した場合"), .text("app", "アプリ\n接続先はdb"),
+                    .together([.link(from: "app", to: "docker", .request, label: "dbはどこ？"), .text("docker", "Docker", .request)]),
+                    .together([.text("docker", "Docker\n分からない", .failure), .text("dockerNote", "初期設定のネットワークは\n名前を扱わない", .failure)]),
+                    .text("resultB", "docker network createで作ったネットワークを\n両方のコンテナに指定すると、名前を使える", .response),
+                ], startsNewPage: true),
             ]
         )
     )
@@ -383,17 +391,17 @@ enum DockerScenes {
         // 1秒に20MBずつ確保するプログラムを、上限200MB・スワップなしで動かしたときの、コンテナのメモリ使用量
         let samples = [("1秒", 32), ("4秒", 93), ("7秒", 153), ("9秒", 193)]
         let left = 0.32, limit = 0.5
-        func row(_ index: Int) -> CGFloat { 74 + CGFloat(index) * 32 }
+        func row(_ index: Int) -> CGFloat { 88 + CGFloat(index) * 32 }
         func show(_ index: Int) -> BlockDiagram.Event {
             .together([.text("name\(index)", "\(samples[index].0)後 \(samples[index].1)MB"), .text("bar\(index)", " ", .request)])
         }
         return BlockDiagram(
             blocks: [
-                .init(id: "title", text: "上限200MB、ディスクでの代用（スワップ）なしで起動\n1秒に20MBずつ、使用量が増えるアプリ", x: 0, width: 1, y: 0, style: .label, lines: 2),
-                .init(id: "head", text: "メモリの使用量", x: 0, width: 0.36, y: 46, style: .label),
-                .init(id: "limit", text: "上限 200MB", x: left + limit - 0.15, width: 0.3, y: 46, style: .label),
+                .init(id: "title", text: "docker run -m 200m --memory-swap 200m\n上限200MB、ディスクでの代用（スワップ）なし\nアプリの使用量は、1秒に20MBずつ増える", x: 0, width: 1, y: 0, style: .label, lines: 3),
+                .init(id: "head", text: "メモリの使用量", x: 0, width: 0.36, y: 60, style: .label),
+                .init(id: "limit", text: "上限 200MB", x: left + limit - 0.15, width: 0.3, y: 60, style: .label),
                 .init(id: "limitEnd", text: "", x: left + limit - 0.15, width: 0.3, y: row(5) - 4),
-                .init(id: "result", text: "", x: 0, width: 1, y: row(5) - 2, style: .note, lines: 2),
+                .init(id: "result", text: "", x: 0, width: 1, y: row(5) - 2, style: .note, lines: 3),
                 .init(id: "name4", text: "", x: 0, width: 0.31, y: row(4), style: .label),
                 .init(id: "bar4", text: "", x: left, width: limit, y: row(4)),
             ] + samples.indices.flatMap { index -> [BlockDiagram.Block] in
@@ -404,13 +412,15 @@ enum DockerScenes {
             },
             lines: [("limit", "limitEnd")],
             steps: [
-                .init(caption: "コンテナが使えるメモリに、上限を付けました。", events: [.mark(["limit"], .note), show(0), show(1)]),
+                .init(caption: "コンテナが使えるメモリに、上限を付けました。", events: [
+                    .together([.mark(["limit"], .note), .text("result", "上限がないと、1つがメモリを使い切って\nほかを止めることがある", .note)]), show(0), show(1),
+                ]),
                 .init(caption: "上限に近づいても、アプリは気付きません。", events: [
                     show(2), show(3), .text("result", "アプリのログには、まだ異常が出ない"),
                 ]),
                 .init(caption: "上限を超えようとすると、カーネルが止めます。", events: [
                     .together([.text("name4", "10秒後", .failure), .text("bar4", "カーネルがSIGKILLで止める", .failure), .mark(["limit"], .failure)]),
-                    .text("result", "エラーの記録も、後始末もできない\n終了コード 137、OOMKilled = true（メモリ不足）", .failure),
+                    .text("result", "エラーの記録も、後始末もできない\n終了コード 137（128＋SIGKILLの番号9）\nOOMKilled = true（メモリ不足で停止）", .failure),
                 ]),
             ]
         )

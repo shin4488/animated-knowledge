@@ -13,6 +13,7 @@ enum PublicKeyScenes {
         replay.scene(id: "pk-replay"),
         sizes.scene(id: "pk-sizes"),
         ssh.scene(id: "pk-ssh"),
+        commit.scene(id: "pk-commit"),
         harvest.scene(id: "pk-harvest"),
         rawBody.scene(id: "pk-raw-body"),
     ]
@@ -22,6 +23,7 @@ enum PublicKeyScenes {
         steps: [
             .init(caption: "共通鍵暗号では、相手にも同じ鍵が要ります。", events: [
                 .marker("鍵が1つの場合（共通鍵暗号）"),
+                .note(at: 0, "初めて通信する相手にも、\n先に鍵を渡す"),
                 .message(from: 0, to: 2, "共通鍵", detail: "データを隠すときも戻すときも使う", tone: .request),
                 .note(at: 1, "同じ鍵をコピーできる", tone: .failure),
                 .message(from: 2, to: 0, "暗号文", detail: "共通鍵で隠したデータ", tone: .response),
@@ -44,7 +46,7 @@ enum PublicKeyScenes {
 
     private static let twoUses = BlockDiagram(
         blocks: [
-            .init(id: "title", text: "暗号化：内容を隠して送る", x: 0, width: 1, y: 0, style: .label),
+            .init(id: "title", text: "1. 暗号化：内容を隠して送る", x: 0, width: 1, y: 0, style: .label),
             .init(id: "publicHead", text: "だれでも\n公開鍵を持てる", x: 0, width: 0.4, y: 28, style: .label, lines: 2),
             .init(id: "privateHead", text: "鍵の持ち主\n秘密鍵も持つ", x: 0.6, width: 0.4, y: 28, style: .label, lines: 2),
             .init(id: "publicTop", text: "内容", x: 0, width: 0.4, y: 74),
@@ -61,7 +63,7 @@ enum PublicKeyScenes {
                 .text("result", "だれでも隠せるが、\n読めるのは秘密鍵の持ち主だけ", .response),
             ]),
             .init(caption: "署名では、先に秘密鍵を使います。", events: [
-                .text("title", "電子署名：作った人を確かめる"),
+                .text("title", "2. 電子署名：作った人を確かめる"),
                 .text("publicTop", ""),
                 .text("privateTop", "内容"),
                 .together([.link(from: "privateTop", to: "privateBottom", .request, label: "秘密鍵で\n署名を作る"), .text("privateBottom", "内容 ＋ 署名", .request)]),
@@ -96,7 +98,7 @@ enum PublicKeyScenes {
             .init(caption: "RSAは、鍵より長いデータを暗号化できません。", events: [
                 .link(from: "file", to: "sealedFile", .failure, label: "公開鍵で", isBlocked: true),
                 .text("sealedFile", "暗号化\nできない", .failure),
-                .text("result", "一度に暗号化できるのは190バイトまで\n（鍵が2048ビットの場合）", .failure),
+                .text("result", "一度に暗号化できるのは190バイトまで\n（鍵が2048ビットのRSA-2048の場合）", .failure),
             ]),
             .init(caption: "ファイルは共通鍵で、共通鍵は公開鍵で隠します。", events: [
                 .text("title", "共通鍵と組み合わせる：送る側"),
@@ -121,7 +123,7 @@ enum PublicKeyScenes {
     /// p = 23、g = 5 の例。5^6 mod 23 = 8、5^15 mod 23 = 19、19^6 mod 23 = 8^15 mod 23 = 2
     private static let keyExchange = BlockDiagram(
         blocks: [
-            .init(id: "title", text: "鍵交換：共通の鍵を、送らずに2人で作る", x: 0, width: 1, y: 0, style: .label),
+            .init(id: "title", text: "鍵交換：共通の鍵を、送らずに作る（小さい数の例）", x: 0, width: 1, y: 0, style: .label),
             .init(id: "public", text: "だれに見られてもよい数：5 と 23", x: 0, width: 1, y: 28),
             .init(id: "leftHead", text: "自分", x: 0, width: 0.4, y: 60, style: .label),
             .init(id: "rightHead", text: "相手", x: 0.6, width: 0.4, y: 60, style: .label),
@@ -150,7 +152,7 @@ enum PublicKeyScenes {
             .init(caption: "届いた数で、同じ計算をもう一度します。", events: [
                 .together([.text("leftWork2", "19を6回掛け合わせ\n23で割った余り"), .text("rightWork2", "8を15回掛け合わせ\n23で割った余り")]),
                 .together([.text("leftShared", "2", .response), .text("rightShared", "2", .response)]),
-                .text("result", "2を送っていないのに、同じ値になった\n→ この値から共通の鍵を作る", .response),
+                .text("result", "2を送っていないのに、同じ値になった\n→ 鍵を作る関数（HKDFなど）で、共通の鍵にする", .response),
             ]),
             .init(caption: "今のコンピューターでは、秘密の数を求められません。", events: [
                 .together([
@@ -185,7 +187,7 @@ enum PublicKeyScenes {
             ], startsNewPage: true),
             .init(caption: "相手の署名があれば、すり替えに気付けます。", events: [
                 .marker("送る数に、相手の署名を付ける場合"),
-                .note(at: 0, "相手の公開鍵を\n前もって持っている"),
+                .note(at: 0, "届いた公開鍵は、すり替えられる\n→ 本物を、前もって手に入れておく"),
                 .message(from: 2, to: 1, "19", detail: "＋19への署名", tone: .request),
                 .note(at: 1, "相手の秘密鍵がなく、\n21への署名は作れない", tone: .failure),
                 .message(from: 1, to: 0, "21", detail: "＋19への署名", tone: .failure),
@@ -259,7 +261,7 @@ enum PublicKeyScenes {
             ]),
             .init(caption: "コピーを送るだけで、検証に成功します。", events: [
                 .message(from: 1, to: 2, "同じ通知", detail: "＋同じ署名", tone: .failure),
-                .note(at: 2, "署名の検証に成功\nまた100円を足す\n→ 送られるたびに増える", tone: .failure),
+                .note(at: 2, "検証に成功し、2回目と\n分からず、また100円を足す\n→ 送られるたびに増える", tone: .failure),
             ]),
             .init(caption: "署名のほかに、番号と時刻も確かめます。", events: [
                 .marker("番号と送信時刻も確かめる場合"),
@@ -274,16 +276,16 @@ enum PublicKeyScenes {
     private static let sizes = KeySizeDiagram(groups: [
         .init(
             title: "RSA", rows: [
-                .init(name: "RSA-2048", publicKeyBytes: 256, signatureBytes: 256),
-                .init(name: "RSA-3072", publicKeyBytes: 384, signatureBytes: 384),
+                .init(name: "RSA-2048", strength: 112, publicKeyBytes: 256, signatureBytes: 256),
+                .init(name: "RSA-3072", strength: 128, publicKeyBytes: 384, signatureBytes: 384),
             ],
             note: "強くするほど鍵も署名も長く、\n計算も遅くなる", tone: .note,
             caption: "RSAは、鍵を長くして強くします。"
         ),
         .init(
             title: "楕円曲線という計算を使う方式", rows: [
-                .init(name: "P-256", publicKeyBytes: 64, signatureBytes: 64),
-                .init(name: "P-384", publicKeyBytes: 96, signatureBytes: 96),
+                .init(name: "P-256", strength: 128, publicKeyBytes: 64, signatureBytes: 64),
+                .init(name: "P-384", strength: 192, publicKeyBytes: 96, signatureBytes: 96),
             ],
             note: "P-384は、RSA-3072より\n短いのに、強い", tone: .response,
             caption: "楕円曲線の方式は、短い鍵で強くできます。"
@@ -308,9 +310,9 @@ enum PublicKeyScenes {
                 .note(at: 0, "記録した公開鍵と同じで、\n署名も合う → 本物", tone: .response),
             ]),
             .init(caption: "次に、サーバーが利用者を確かめます。", events: [
-                .marker("2. サーバーが、利用者を確かめる"),
+                .marker("2. サーバーが、利用者を確かめる（公開鍵認証）"),
                 .note(at: 1, "authorized_keysというファイル：\n前に登録した利用者の公開鍵"),
-                .note(at: 0, "この接続だけの値に、\n手元の秘密鍵で署名する"),
+                .note(at: 0, "この接続だけの値に、\n手元の秘密鍵で署名する\n→ 別の接続では使えない"),
                 .message(from: 0, to: 1, "利用者の公開鍵", detail: "＋利用者の署名", tone: .request),
                 .note(at: 1, "登録した公開鍵と同じで、\n署名も合う → 本人", tone: .response),
                 .message(from: 1, to: 0, "ログインを許可", tone: .response),
@@ -325,12 +327,40 @@ enum PublicKeyScenes {
         ]
     )
 
+    private static let commit = SequenceDiagram(
+        participants: ["別の人\n花子ではない", "Git\n変更を記録する", "レビューする人\n作者を確かめる"],
+        steps: [
+            .init(caption: "作者の名前とメールアドレスは、自由に設定できます。", events: [
+                .marker("作者の名前だけを見る場合"),
+                .note(at: 0, "作者の名前を、花子に設定", tone: .failure),
+                .message(from: 0, to: 1, "コミット", detail: "変更の記録\n作者：花子", tone: .failure),
+                .message(from: 1, to: 2, "コミット", detail: "作者：花子", tone: .failure),
+                .note(at: 2, "花子が作ったように見える", tone: .failure),
+            ]),
+            .init(caption: "署名があれば、作った人を確かめられます。", events: [
+                .marker("署名も確かめる場合"),
+                .note(at: 2, "花子の公開鍵を、\n前もって登録しておく"),
+                .message(from: 1, to: 2, "コミット", detail: "作者：花子\n＋花子の署名", tone: .response),
+                .note(at: 2, "登録した公開鍵で検証に成功\n→ 花子が作った", tone: .response),
+            ], startsNewPage: true),
+            .init(caption: "名前だけを変えても、署名は付けられません。", events: [
+                .note(at: 0, "花子の秘密鍵がなく、\n花子の署名を作れない", tone: .failure),
+                .message(from: 1, to: 2, "コミット", detail: "作者：花子\n署名なし", tone: .failure),
+                .note(at: 2, "名前が花子でも、\n花子が作ったとは認めない", tone: .response),
+            ]),
+        ]
+    )
+
     private static let harvest = TimelineDiagram(
         groups: [
             .init(title: "今日の通信（鍵交換）", lanes: [
                 .init(name: "時期", segments: [
                     .init(start: 0, end: 6, label: "大きな量子コンピューターなし", color: .gray, style: .waiting),
                     .init(start: 6, end: 10, label: "できた後", color: .orange),
+                ]),
+                .init(name: "秘密鍵", segments: [
+                    .init(start: 0, end: 6, label: "公開鍵から計算できない", color: .gray, style: .waiting),
+                    .init(start: 6, end: 10, label: "計算できる", color: .red),
                 ]),
                 .init(name: "攻撃者", segments: [
                     .init(start: 0, end: 2.4, label: "通信を記録", color: .orange),
@@ -390,7 +420,7 @@ enum PublicKeyScenes {
             ]),
             .init(caption: "署名を作ったときと違う内容では、失敗します。", events: [
                 .together([.link(from: "rebuilt", to: "result", .failure), .link(from: "signature", to: "result", .failure)]),
-                .text("result", "検証に失敗", .failure),
+                .text("result", "検証に失敗（理由は返らない）", .failure),
                 .text("note", "意味は同じでも、バイト列が違う", .failure),
             ]),
             .init(caption: "変換する前の内容で、先に検証します。", events: [

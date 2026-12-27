@@ -30,7 +30,7 @@ enum CookieScenes {
             .init(caption: "サーバーが値を渡し、ブラウザが保存します。", events: [
                 .marker("Cookieがある場合"),
                 .message(from: 0, to: 1, "商品をカートに入れる", tone: .request),
-                .note(at: 1, "利用者42に、k3v9を割り当てる", tone: .response),
+                .note(at: 1, "利用者42を見分ける値として\nk3v9を割り当てる", tone: .response),
                 .message(from: 1, to: 0, "Set-Cookie: session=k3v9", detail: "この値を保存して", tone: .response),
                 .note(at: 0, "判断1：保存するか\n条件に合うので、保存する"),
             ], startsNewPage: true),
@@ -41,7 +41,7 @@ enum CookieScenes {
             ]),
             .init(caption: "条件に合わないと、Cookieは届きません。", events: [
                 .marker("判断1か2で、条件に合わない場合"),
-                .message(from: 1, to: 0, "Set-Cookie: session=k3v9", detail: "この値を保存して", tone: .response),
+                .message(from: 1, to: 0, "Set-Cookie: session=k3v9", tone: .response),
                 .note(at: 0, "保存しない、または付けない\n理由は、サーバーに知らせない", tone: .failure),
                 .message(from: 0, to: 1, "カートを見せて", detail: "Cookieなし", tone: .request),
                 .note(at: 1, "だれのカートか分からない", tone: .failure),
@@ -60,6 +60,10 @@ enum CookieScenes {
         func cookie(_ text: String, _ note: String) -> [BlockDiagram.Event] {
             [.text("cookie", text, .request), .text("note", note)]
         }
+        /// 比べない行を消す
+        func hide(_ rows: Range<Int>) -> [BlockDiagram.Event] {
+            rows.flatMap { [.text("address\($0)", ""), .text("result\($0)", "")] }
+        }
         return BlockDiagram(
             blocks: [
                 .init(id: "cookieHead", text: "shop.example.comが返すSet-Cookie", x: 0, width: 1, y: 0, style: .label),
@@ -75,18 +79,21 @@ enum CookieScenes {
                 ]
             },
             steps: [
-                .init(caption: "Domainがなければ、同じホストにだけ付きます。", events: cookie("id=1; Path=/", "Domainを書かない → 発行したホストだけ\n（Path=/ は、すべてのパスに付く）") + [
+                .init(caption: "Domainがなければ、同じホストにだけ付きます。", events: cookie("id=1", "Domainを書かない\n→ 発行したホスト（サーバー名）だけ") + [
                     result(0, true, "同じホスト"), result(1, true, "ポートは見ない"), result(2, true, "httpでもよい"),
-                    result(3, false, "ホストが違う"), result(4, false, "ホストが違う"),
-                ], startsNewPage: true),
-                .init(caption: "Domainを書くと、付く範囲が広がります。", events: cookie("id=1; Path=/; Domain=example.com", "Domainを書く → example.comと、その下すべて") + [
-                    .together([result(0, true, "サブドメイン"), result(1, true, "サブドメイン"), result(2, true, "サブドメイン")]),
-                    result(3, true, "サブドメイン"), result(4, true, "example.com自体"),
-                ], startsNewPage: true),
-                .init(caption: "Secureを書くと、httpには付きません。", events: cookie("id=1; Path=/; Secure", "Domainなし、Secureあり → 最も狭い") + [
-                    .together([result(0, true, "httpsなので"), result(1, true, "httpsなので")]),
-                    result(2, false, "httpなので"),
                     .together([result(3, false, "ホストが違う"), result(4, false, "ホストが違う")]),
+                ], startsNewPage: true),
+                .init(caption: "Domainを書くと、付く範囲が広がります。", events: cookie("id=1; Domain=example.com", "Domainを書く\n→ example.comと、その下のホストすべて") + [
+                    .together((0 ..< 4).map { result($0, true, "サブドメイン") }), result(4, true, "example.com自体"),
+                ], startsNewPage: true),
+                .init(caption: "Secureを書くと、httpには付きません。", events: hide(3 ..< 5) + cookie("id=1; Secure", "Secureを書く\n→ 暗号化するhttpsの送り先だけ") + [
+                    .together([result(0, true, "httpsなので"), result(1, true, "httpsなので")]), result(2, false, "httpなので"),
+                ], startsNewPage: true),
+                .init(caption: "名前が似ていても、別のパスには付きません。", events: [
+                    .text("addressHead", "ブラウザが次に送る先のパス"),
+                    .text("address0", "/admin"), .text("address1", "/admin/users"), .text("address2", "/administrator"),
+                ] + hide(3 ..< 5) + cookie("id=1; Path=/admin", "Pathを書く\n→ 同じパスと、その下だけ（/ の区切りで比べる）") + [
+                    result(0, true, "同じパス"), result(1, true, "その下"), result(2, false, "別のパス"),
                 ], startsNewPage: true),
             ]
         )
@@ -112,21 +119,23 @@ enum CookieScenes {
     private static let sameSite: BlockDiagram = {
         let values = ["None", "Lax", "Strict"]
         let rows = ["リンクで移動(GET)", "フォームでPOST", "画像・iframe・fetch", "同じサイトから"]
-        func fill(_ row: Int, _ sent: [Bool]) -> [BlockDiagram.Event] {
-            [.mark(["row\(row)"], .request)] + sent.indices.map { column in
-                .text("cell\(row)-\(column)", sent[column] ? "付く" : "付かない", sent[column] ? .response : .waiting)
-            }
+        func cell(_ row: Int, _ column: Int, _ isSent: Bool) -> BlockDiagram.Event {
+            .text("cell\(row)-\(column)", isSent ? "付く" : "付かない", isSent ? .response : .waiting)
         }
-        func send(_ label: String, _ note: String) -> [BlockDiagram.Event] {
-            [.together([.link(from: "from", to: "to", .request, label: label), .text("fromNote", note, .request), .text("result", "")])]
+        func send(_ label: String, _ note: String, row: Int) -> BlockDiagram.Event {
+            .together([.link(from: "from", to: "to", .request, label: label), .text("fromNote", note, .request), .text("result", ""), .mark(["row\(row)"], .request)])
         }
         return BlockDiagram(
             blocks: [
                 .init(id: "from", text: "other.example\n別のサイト", x: 0, width: 0.37, y: 0, lines: 2),
                 .init(id: "to", text: "shop.example.com\n自分のサイト", x: 0.63, width: 0.37, y: 0, lines: 2),
                 .init(id: "fromNote", text: "", x: 0, width: 1, y: 48, style: .note),
-                .init(id: "head", text: "SameSiteの値ごとのCookie", x: 0.44, width: 0.56, y: 78, style: .label),
+                .init(id: "head", text: "SameSiteの値ごとに、Cookieが付くか", x: 0.3, width: 0.7, y: 78, style: .label),
                 .init(id: "result", text: "", x: 0, width: 1, y: 264, style: .note),
+                // 最後のページ：SameSiteを書かないとき
+                .init(id: "chrome", text: "", x: 0, width: 1, y: 160, style: .note, lines: 2),
+                .init(id: "others", text: "", x: 0, width: 1, y: 206, style: .note),
+                .init(id: "always", text: "", x: 0, width: 1, y: 238, style: .note),
             ] + values.indices.map { .init(id: "head\($0)", text: values[$0], x: 0.44 + Double($0) * 0.19, width: 0.18, y: 98, style: .label) }
                 + rows.indices.flatMap { row -> [BlockDiagram.Block] in
                     let y = 124 + CGFloat(row) * 34
@@ -134,20 +143,35 @@ enum CookieScenes {
                         + values.indices.map { .init(id: "cell\(row)-\($0)", text: " ", x: 0.44 + Double($0) * 0.19, width: 0.18, y: y) }
                 },
             steps: [
-                .init(caption: "別サイトのリンクでは、Strictが付きません。", events: send("リンクで移動", "別サイトのリンクを押して、画面ごと移る") + fill(0, [true, true, false]) + [
+                .init(caption: "別サイトのリンクでは、Strictが付きません。", events: [
+                    send("リンクで移動", "リンクを押して、画面ごと移る", row: 0),
+                    .together([cell(0, 0, true), cell(0, 1, true)]), cell(0, 2, false),
                     .text("result", "Strictだと、最初の画面がログインなしになる", .note),
                 ]),
-                .init(caption: "別サイトからのPOSTには、Laxも付きません。", events: send("POSTで送信", "別サイトのフォームから送って、画面ごと移る") + fill(1, [true, false, false]) + [
+                .init(caption: "別サイトからのPOSTには、Laxも付きません。", events: [
+                    send("POSTで送信", "フォームから送って、画面ごと移る", row: 1),
+                    cell(1, 0, true), .together([cell(1, 1, false), cell(1, 2, false)]),
                     .text("result", "別サイトからLaxが付くのは、画面ごと移るGETだけ", .note),
                 ]),
-                .init(caption: "画面が移らない通信には、Noneだけ付きます。", events: send("画像やfetch", "別サイトを開いたまま、画面を移らずに送る") + fill(2, [true, false, false]) + [
+                .init(caption: "画面が移らない通信には、Noneだけ付きます。", events: [
+                    send("画像やfetch", "開いている画面を移らずに送る", row: 2),
+                    cell(2, 0, true), .together([cell(2, 1, false), cell(2, 2, false)]),
                     .text("result", "埋め込んで使うCookieには、Noneが要る", .note),
                 ]),
                 .init(caption: "同じサイトからなら、どの値でも付きます。", events: [
                     .together([.text("from", "blog.example.com\n同じサイト", .response), .text("fromNote", ""), .text("result", "")]),
-                ] + send("リンクやPOST", "サブドメインが違っても、サイトは同じ") + fill(3, [true, true, true]) + [
-                    .text("result", "SameSiteで外れるのは、別サイトからだけ", .note),
+                    send("リンクやPOST", "サブドメインが違っても、サイトは同じ", row: 3),
+                    .together(values.indices.map { cell(3, $0, true) }),
                 ]),
+                .init(caption: "書かないときの動きは、ブラウザで違います。", events: [
+                    .text("head", "SameSiteを書かないとき、Cookieが付くか"), .text("row0", rows[1]),
+                    .text("head0", "Chrome"), .text("head1", "Firefox"), .text("head2", "Safari"),
+                ] + (1 ..< rows.count).flatMap { row in [.text("row\(row)", "")] + values.indices.map { .text("cell\(row)-\($0)", "") } } + [
+                    .link(from: "from", to: "to", .request, label: "POSTで送信"),
+                    cell(0, 0, false), .text("chrome", "Chromeは、Laxとして扱う\n（保存から2分間は、POSTにも付ける）", .note),
+                    .together([cell(0, 1, true), cell(0, 2, true)]), .text("others", "FirefoxとSafariは、Laxとして扱わない", .note),
+                    .text("always", "動きをそろえるため、必ず書く", .response),
+                ], startsNewPage: true),
             ]
         )
     }()
@@ -169,6 +193,9 @@ enum CookieScenes {
                 .message(from: 1, to: 2, "GET /orders/7", detail: "LaxのCookieが\n付く", tone: .request),
                 .note(at: 2, "GETの移動なので付く\n→ 利用者42だと分かる", tone: .response),
             ], startsNewPage: true),
+            .init(caption: "支払いの結果は、サーバーどうしで確かめます。", events: [
+                .message(from: 2, to: 0, "支払いは済んだ？", detail: "戻ってきた内容は信用せず、\n決済サイトのAPIで確かめる", tone: .request),
+            ]),
         ]
     )
 
@@ -217,12 +244,19 @@ enum CookieScenes {
                         reject(0, "httpだから"), save(1, "例外"),
                         .text("note", "手元のlocalhostは、httpでも保存される", .response),
                     ], startsNewPage: true),
+                .init(caption: "200個を保存すると、31個が消えました。", events:
+                    [.text("cookieHead", "200個を、順に保存する")] +
+                    page("5. 1つのサイトに保存できる数にも、上限がある", ["先に保存した\n1〜31個目", "後から保存した\n32〜200個目"]) + [
+                        .together([.link(from: "cookie0", to: "result0", .failure, isBlocked: true), .text("result0", "消える", .failure)]),
+                        .together([.link(from: "cookie1", to: "result1", .response), .text("result1", "残る", .response)]),
+                        .text("note", "上限を超えた分、先に保存したものが消える", .failure),
+                    ], startsNewPage: true),
             ]
         )
     }()
 
     private static let prefix = RegionDiagram(
-        regions: [.init(title: "ブラウザの保存場所", x: 0, width: 1, y: 122, height: 82, isTitleAtBottom: true)],
+        regions: [.init(title: "ブラウザの保存場所", x: 0, width: 1, y: 122, height: 82, steps: 1 ... 3, isTitleAtBottom: true)],
         blocks: BlockDiagram(
             blocks: [
                 .init(id: "title", text: "名前が session の場合", x: 0, width: 1, y: 0, style: .label),
@@ -233,13 +267,28 @@ enum CookieScenes {
                 .init(id: "otherNote", text: "", x: 0.52, width: 0.46, y: 134, style: .note, lines: 2),
                 .init(id: "request", text: "", x: 0, width: 1, y: 240, lines: 2),
                 .init(id: "requestNote", text: "", x: 0, width: 1, y: 286, style: .note),
+                // 1ページ目：HttpOnly。矢印を縦に引くため、文字のない四角を両端にする
+                .init(id: "script", text: "", x: 0, width: 1, y: 26, lines: 2),
+                .init(id: "scriptLeft", text: "", x: 0.24, width: 0.02, y: 26, lines: 2),
+                .init(id: "scriptRight", text: "", x: 0.74, width: 0.02, y: 26, lines: 2),
+                .init(id: "ownNote", text: "", x: 0.02, width: 0.46, y: 180, style: .note, lines: 2),
+                .init(id: "protectedNote", text: "", x: 0.52, width: 0.46, y: 180, style: .note, lines: 2),
             ],
             steps: [
+                .init(caption: "HttpOnlyは、JavaScriptに値を見せません。", events: [
+                    .text("title", "ページに、攻撃者のスクリプトが入り込んだ場合"), .text("shop", ""), .text("blog", ""),
+                    .text("script", "攻撃者のスクリプト\nページの中で動く"),
+                    .text("own", "session=k3v9\nHttpOnlyなし"), .text("other", "session=k3v9\nHttpOnlyあり"),
+                    .together([.link(from: "scriptLeft", to: "own", .failure, label: "読む、書き換える"), .mark(["own"], .failure)]),
+                    .text("ownNote", "値を攻撃者に\n盗まれる", .failure),
+                    .together([.link(from: "scriptRight", to: "other", .failure, label: "読む、書き換える", isBlocked: true), .mark(["other"], .response)]),
+                    .text("protectedNote", "JavaScriptからは\nどちらもできない", .response),
+                ], startsNewPage: true),
                 .init(caption: "blogからも、同じ名前のCookieを作れます。", events: [
                     .together([.link(from: "shop", to: "own", .response, label: "ログインで発行"), .text("own", "session=k3v9\nshopにだけ付く", .response)]),
                     .mark(["blog"], .failure),
                     .together([.link(from: "blog", to: "other", .failure, label: "Domain=example.com\nを付けて作る"), .text("other", "session=x0x0\nshopにも付く", .failure)]),
-                ]),
+                ], startsNewPage: true),
                 .init(caption: "両方が届き、サーバーは区別できません。", events: [
                     .together([
                         .link(from: "own", to: "request", .request), .link(from: "other", to: "request", .failure),
@@ -293,7 +342,7 @@ enum CookieScenes {
                 ]),
             ],
             steps: [
-                .init(caption: "操作しても、Cookieの期限は延びません。", group: 0, until: 30),
+                .init(caption: "延びるのは、サーバー側の記録の期限だけです。", group: 0, until: 30),
                 .init(caption: "30分で、Cookieだけが先に消えます。", group: 0, until: 60),
                 .init(caption: "もう一度返すと、Cookieの期限も延びます。", group: 1, until: 60),
             ],
@@ -362,7 +411,7 @@ enum CookieScenes {
             steps: [
                 .init(caption: "埋め込まれたサイトも、Cookieを使えます。", events: [
                     .mark(["newsMap", "recipeMap"], .note),
-                    .text("intro", "地図のサイトは、開いているサイトと違う\n→ 地図のCookieは、第三者のCookie", .note),
+                    .text("intro", "地図のサイトは、開いているサイトと違う\n→ 第三者（サードパーティー）のCookieになる", .note),
                 ]),
                 .init(caption: "Chromeは、どちらにも同じものを付けます。", events: [
                     .text("title", "Chrome（初期設定、SameSite=None）"), .text("shared", "id=7"),

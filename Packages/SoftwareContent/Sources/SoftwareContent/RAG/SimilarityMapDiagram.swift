@@ -27,16 +27,18 @@ struct SimilarityMapDiagram {
     var points: [Point]
     /// モデルに渡す件数
     var selectedCount: Int
+    /// 文章を数字に変換するモデル
+    var converter: String
     /// 変換した数字の個数
     var dimension: String
     var mapTitle: String
-    /// 選んだ後に書く、分かること
+    /// 選んだ後に書く、分かること。`\n` で2行にできる
     var result: String
     var captions: [String]
 
     static let titleHeight: CGFloat = 24
     static let mapHeight: CGFloat = 188
-    static let resultHeight: CGFloat = 26
+    static let resultHeight: CGFloat = 40
 
     private var sentencesHeight: CGFloat { sentences.reduce(0) { $0 + $1.height } }
 
@@ -64,7 +66,7 @@ struct SimilarityMapDiagram {
         case ..<0:
             return [
                 SceneBeat(motion: 0.5, text: sentences[step].translation, spokenText: "\(sentences[step].role)：\(sentences[step].translation)"),
-                SceneBeat(motion: 1.5, text: dimension),
+                SceneBeat(motion: 1.5, text: converter + dimension, spokenText: "\(converter)で、\(dimension)の数字に変換"),
             ]
         case 0:
             return [
@@ -75,7 +77,7 @@ struct SimilarityMapDiagram {
         default:
             return [
                 SceneBeat(motion: 1.5, text: (1 ... selectedCount).map { "\($0)位" }.joined()),
-                SceneBeat(motion: 0.5, text: result),
+                SceneBeat(motion: 0.5, text: result, spokenText: result.replacing("\n", with: "、")),
             ]
         }
     }
@@ -113,6 +115,7 @@ private struct SimilarityMapView: View {
             Text(diagram.result)
                 .font(.system(size: 11.5, weight: .semibold))
                 .foregroundStyle(DiagramTone.response.color)
+                .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .noteBackground(DiagramTone.response.color)
                 .frame(height: SimilarityMapDiagram.resultHeight)
@@ -122,6 +125,7 @@ private struct SimilarityMapView: View {
 
     private func sentenceView(_ sentence: SimilarityMapDiagram.Sentence, step: Int) -> some View {
         let conversion = progress(step: step, beat: 1)
+        let numbers = "\(sentence.vector)（\(diagram.dimension)）"
         return HStack(alignment: .top, spacing: 0) {
             Text(sentence.role)
                 .font(.system(size: 11.5, weight: .semibold))
@@ -138,8 +142,8 @@ private struct SimilarityMapView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(Color.primary.opacity(0.07), in: .rect(cornerRadius: 5))
                 HStack(spacing: 4) {
-                    Text("↓ \(diagram.dimension)").font(.system(size: 11, weight: .medium)).opacity(conversion.part(0, 0.2))
-                    Text(sentence.vector.prefix(Int((Double(sentence.vector.count) * conversion.part(0.2, 1)).rounded(.up))))
+                    Text("↓ \(diagram.converter)").font(.system(size: 11, weight: .medium)).opacity(conversion.part(0, 0.2))
+                    Text(numbers.prefix(Int((Double(numbers.count) * conversion.part(0.2, 1)).rounded(.up))))
                         .font(.system(size: 11, weight: .medium, design: .monospaced))
                         .foregroundStyle(sentence.tone.color)
                 }

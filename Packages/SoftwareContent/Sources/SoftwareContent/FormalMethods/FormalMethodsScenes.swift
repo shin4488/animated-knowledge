@@ -127,6 +127,7 @@ enum FormalMethodsScenes {
                 ] + orders.indices.flatMap { row in (0 ..< 4).map { .text("cell\(row)-\($0)", orders[row][$0]) } } + [
                     result(correct, "結果2：正しい", .response),
                     result(wrong, "結果1：誤り", .failure),
+                    .text("missed", "処理が3つなら90通り、4つなら2,520通り", .note),
                 ], startsNewPage: true),
                 .init(caption: "形式手法は、6通りすべてを調べます。", events: [
                     .together([.mark(cells(correct), .request), .text("tested", "順番に呼び出すテストが試すのは、上の2つだけ", .request)]),
@@ -212,7 +213,7 @@ enum FormalMethodsScenes {
             steps: [
                 .init(caption: "ロックの状態を、3つの値で表します。", events: [
                     .text("example", "例：期限付きのロック（1つずつ使わせる仕組み）"),
-                    .text("lock", "先に取った処理だけが、集計して保存する"),
+                    .text("lock", "同じ集計を、先にロックを取った処理だけが行う"),
                     .text("expiry", "処理が止まっても残らないよう、期限で切れる"),
                     .text("stateHead", "状態：ある時点の値の組"),
                 ] + values.indices.map { index in
@@ -235,10 +236,10 @@ enum FormalMethodsScenes {
         )
     }()
 
-    /// `\*` から後ろは、TLA+ のコメント
+    /// `\*` から後ろは、TLA+ のコメント。`/\` と `\/` は、等幅でない文字だと重なって読めないため、細い空白を挟む
     private static let specification = MessageDiagram(
         messages: [
-            .init(title: "設計を書く言語TLA+で、ロックを書く（抜粋）", parts: [
+            .init(title: #"設計を書く言語TLA+の例（抜粋、\* はコメント）"#, parts: [
                 .init(name: "状態", lines: [
                     #"VARIABLES holder,  \* ロックの持ち主"#,
                     #"          token,   \* 最後の番号"#,
@@ -249,7 +250,7 @@ enum FormalMethodsScenes {
                     #"Acquire(w) ==  \* 処理wがロックを取る"#,
                     #"  /\ holder = "none"   \* 持ち主なし"#,
                     #"  /\ token < MaxToken  \* かつ、番号が上限未満"#,
-                ], color: .orange, note: "取れるのは、この条件がそろったときだけ"),
+                ], color: .orange, note: #"== は定義、/\#u{2009}\ は「かつ」。そろったときだけ取れる"#),
                 .init(name: "結果", lines: [
                     #"  /\ holder' = w         \* 持ち主はw"#,
                     #"  /\ token' = token + 1  \* 1増やす"#,
@@ -258,7 +259,7 @@ enum FormalMethodsScenes {
                     #"Next == \/ Expire        \* 期限切れ"#,
                     #"  \/ \E w \in Workers : \* どれかの処理"#,
                     #"    Acquire(w) \/ Write(w) \* 取得か保存"#,
-                ], color: .purple, note: "順序は書かず、ツールがすべての順序を試す"),
+                ], color: .purple, note: #"\\#u{2009}/ は「または」。ツールがすべての順序を試す"#),
                 .init(name: "性質", lines: [
                     "NoStaleWrite ==",
                     "  [][stored' >= stored]_vars",
@@ -278,7 +279,7 @@ enum FormalMethodsScenes {
         let path = [("a", "1 Aが取得"), ("expired", "2 期限切れ"), ("b2", "3 Bが取得"), ("saved", "4 Bが保存"), ("stale", "5 Aが保存")]
         return BlockDiagram(
             blocks: [
-                .init(id: "title", text: "ツールが、起こりうる操作をすべて試す", x: 0, width: 1, y: 0, style: .label),
+                .init(id: "title", text: "モデル検査：起こりうる操作を、すべて試す（一部）", x: 0, width: 1, y: 0, style: .label),
                 .init(id: "start", text: "最初の状態", x: 0.5, width: 0.335, y: 26),
                 .init(id: "a", text: "", x: 0.34, width: 0.27, y: 78),
                 .init(id: "b", text: "", x: 0.72, width: 0.28, y: 78),
@@ -321,7 +322,7 @@ enum FormalMethodsScenes {
                 ]),
                 .init(caption: "どうすれば違反が起きるのかも分かります。", events: [
                     .together([.mark(["start"], .failure)] + path.map { .text($0.0, $0.1, .failure) }),
-                    .text("result", "違反に至る1から5の手順を、ツールが示す\n浅い順に調べるので、手順は短い", .failure),
+                    .text("result", "違反に至る1から5の手順（反例）を、ツールが示す\n浅い順に調べるので、手順は短い", .failure),
                 ]),
             ]
         )
@@ -331,7 +332,7 @@ enum FormalMethodsScenes {
         participants: ["処理A\n集計する", "ロック\n番号を渡す", "処理B\n集計する", "保存先\n結果を持つ"],
         steps: [
             .init(caption: "処理Aが止まり、ロックの期限が切れます。", events: [
-                .marker("ツールが見つけた手順"),
+                .marker("ツールが見つけた反例（違反に至る手順）"),
                 .message(from: 0, to: 1, "取得", detail: "使いたい", tone: .request),
                 .message(from: 1, to: 0, "番号 1", detail: "使ってよい", tone: .response),
                 .note(at: 0, "集計の途中で\n長く止まる", tone: .waiting),
@@ -410,6 +411,7 @@ enum FormalMethodsScenes {
                 .init(id: "beforeHead", text: "", x: 0.28, width: 0.41, y: 118, style: .label, lines: 2),
                 .init(id: "reasonHead", text: "", x: 0.72, width: 0.28, y: 125, style: .label),
                 .init(id: "result", text: "", x: 0, width: 1, y: 300, style: .note, lines: 2),
+                .init(id: "tool", text: "", x: 0, width: 1, y: 346, style: .note),
             ] + proofRows,
             steps: [
                 .init(caption: "ツールが調べられるのは、決めた範囲だけです。", events: [
@@ -427,6 +429,7 @@ enum FormalMethodsScenes {
                 .init(caption: "数えなくても、すべての場合を示せました。", events: [
                     .text("result", "どの操作でも、番号は小さくならない\n→ 何回行っても、処理がいくつでも同じ", .response),
                     .together([.mark(["many"], .response), .text("unchecked", "証明できた", .response)]),
+                    .text("tool", "証明に抜けがないかは、LeanやRocqが確かめる"),
                 ]),
             ]
         )
@@ -451,7 +454,7 @@ enum FormalMethodsScenes {
                 .link(from: "retry", to: "waiting", .note, label: "やり直す"),
                 .text("result", "悪いことは起きない\n→ 安全性は満たす", .response),
             ], startsNewPage: true),
-            .init(caption: "失敗し続けると、いつまでも終わりません。", events: [
+            .init(caption: "失敗し続けると、同じ動きを繰り返します。", events: [
                 .text("title", "「いつか終わる」（活性）を調べると、違反"),
                 .together([.link(from: "waiting", to: "running", .failure, label: "始める"), .mark(["running"], .failure)]),
                 .together([.link(from: "running", to: "retry", .failure, label: "失敗"), .text("retry", "失敗 1回", .failure)]),
@@ -460,7 +463,7 @@ enum FormalMethodsScenes {
                 .together([.link(from: "running", to: "retry", .failure, label: "失敗"), .text("retry", "失敗 2回", .failure)]),
                 .link(from: "retry", to: "waiting", .failure, label: "やり直す"),
                 .text("retry", "失敗 3回…", .failure),
-                .text("result", "繰り返すだけで\n終わらない", .failure),
+                .text("result", "安全性を満たしていても\nいつまでも終わらない", .failure),
             ], startsNewPage: true),
             .init(caption: "上限を決めると、必ずどちらかで終わります。", events: [
                 .together([.text("title", "3回失敗したらやめる設計に直す"), .text("retry", "失敗 1回")]),

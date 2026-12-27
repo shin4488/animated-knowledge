@@ -4,11 +4,9 @@
 
 ## 何が起きるのか
 
-利用者が入力した文字列を、そのままHTMLに混ぜると、入力の一部がスクリプトとして動きます。
-
 ![攻撃者が投稿したタグがそのまま保存され、閲覧者のブラウザでonerrorのスクリプトとして動き、Cookieの付いたリクエストと画面の内容を送ることを順に示した図](scene:xss-flow)
 
-スクリプトは、[アプリのコードと同じこと](https://developer.mozilla.org/en-US/docs/Web/Security/Attacks/XSS)ができます。ログイン用の[Cookie](topic:cookie)に、値を読ませない `HttpOnly` を付けて防げるのは、その一部だけです。
+スクリプトが[できること](https://developer.mozilla.org/en-US/docs/Web/Security/Attacks/XSS)のうち、ログイン用の[Cookie](topic:cookie)に、値を読ませない `HttpOnly` を付けて防げるのは、一部だけです。
 
 | スクリプトがすること | `HttpOnly` があると |
 | --- | --- |
@@ -23,11 +21,11 @@
 
 ## 入り込む3つの経路
 
-値がどこを通って画面に届くかで、[3つに分けて呼びます](https://owasp.org/www-community/Types_of_Cross-Site_Scripting)。
+値がどこを通るかで、[3つに分けて呼びます](https://owasp.org/www-community/Types_of_Cross-Site_Scripting)。
 
 ![保存型は保存した値、反射型はURLの値がサーバーの返すHTMLに混ざり、DOM型はサーバーに届かない値がinnerHTMLで混ざることと、どの型もHTMLに入れるところで防ぐことを順に示した図](scene:xss-kinds)
 
-保存した値を、JavaScriptが `innerHTML` に入れて動くこともあり、分類は重なります。
+保存した値を、JavaScriptが `innerHTML` に入れることもあり、分類は重なります。
 
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
@@ -36,11 +34,9 @@
 
 ## 出力するときに、文字として扱う
 
-HTMLで意味を持つ記号を、文字を表す書き方に変えて出力します。この変換が、エスケープです。
+![入力したタグをそのまま返すとタグとして読まれてonerrorが動き、記号を、文字を表す書き方に変えて返す（エスケープ）と、文字のまま画面に出ることを比べた図](scene:xss-escape)
 
-![入力したタグをそのまま返すとタグとして読まれてonerrorが動き、記号を変えて返すと文字のまま画面に出ることを比べた図](scene:xss-escape)
-
-多くのテンプレートやフレームワークは、エスケープを自動で行います。次の書き方では、外れます。
+多くのテンプレートやフレームワークは自動でエスケープしますが、次の書き方では外れます。
 
 | 使うもの | エスケープが外れる書き方 |
 | --- | --- |
@@ -57,21 +53,17 @@ HTMLで意味を持つ記号を、文字を表す書き方に変えて出力し�
 
 ## 値を置く場所で、対策が変わる
 
-エスケープが効くかどうかは、[値を置く場所](https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html#output-encoding)で決まります。
+エスケープが効くかは、[値を置く場所](https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html#output-encoding)で決まります。
 
 ![タグの間と引用符のある属性はエスケープで防げ、引用符のない属性、リンクのURL、scriptの中は防げない理由と、加える対策を表で示した図](scene:xss-places)
 
 ### 属性は、引用符で囲む
 
-テンプレートでは、`value={{ name }}` ではなく、`value="{{ name }}"` と書きます。
-
 ![引用符のない属性では空白の後ろがonfocus属性になって動き、引用符で囲むと、入力に引用符があっても全体が値になることを比べた図](scene:xss-attribute)
 
 ### リンクは、URLのスキームを確かめる
 
-スキームは、URLの先頭の `https:` などです。XSSは、プロフィールの欄など、利用者がリンク先を決められる箇所でも起きます。
-
-![javascriptで始まるURLはエスケープしても変わらず、押すと動くことと、先頭のスキームを確かめてhttpとhttpsだけをリンクにすることを比べた図](scene:xss-url)
+![プロフィールのリンク先に入れた、javascriptで始まるURLはエスケープしても変わらず、押すと動くことと、URLの先頭（スキーム）を確かめてhttpとhttpsだけをリンクにすることを比べた図](scene:xss-url)
 
 ```js
 const site = "https://app.example.com";
@@ -87,20 +79,18 @@ function safeUrl(value) {
 }
 ```
 
-React 19は、[`javascript:` のURLを止めます](https://react.dev/blog/2024/04/25/react-19-upgrade-guide#other-breaking-changes)。Vueは止めないため、[サーバーで、保存する前に確かめる](https://vuejs.org/guide/best-practices/security.html#url-injection)よう案内しています。
+React 19は[`javascript:` のURLを止めます](https://react.dev/blog/2024/04/25/react-19-upgrade-guide#other-breaking-changes)が、Vueは止めず、[サーバーで、保存する前に確かめる](https://vuejs.org/guide/best-practices/security.html#url-injection)よう案内しています。
 
 ### スクリプトには、JSONで渡す
 
-サーバーで読んだデータを、`<script>` の中に書いて、画面のコードに渡すことがあります。
-
-![名前に含まれるscriptの終了タグでスクリプトが終わり、後ろのタグが動くことと、小なり記号を変えて入れると文字列のまま読めることを比べた図](scene:xss-script)
+![サーバーで読んだ名前をスクリプトの中に書いて画面のコードに渡すと、名前に含まれるscriptの終了タグでスクリプトが終わり、後ろのタグが動くことと、小なり記号を変えて入れると文字列のまま読めることを比べた図](scene:xss-script)
 
 ```js
 const json = JSON.stringify(user)
   .replace(/</g, "\\u003c");
 ```
 
-ライブラリの[Reduxの文書](https://redux.js.org/usage/server-rendering#security-considerations)にある書き方です。Djangoなら、[`json_script`](https://docs.djangoproject.com/en/5.2/ref/templates/builtins/#json-script) が同じ変換をします。
+ライブラリの[Reduxの文書](https://redux.js.org/usage/server-rendering#security-considerations)にある書き方です。Djangoでは、[`json_script`](https://docs.djangoproject.com/en/5.2/ref/templates/builtins/#json-script) が同じ変換をします。
 
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
@@ -108,17 +98,13 @@ const json = JSON.stringify(user)
 
 ## HTMLやファイルを受け取る
 
-太字やリンクを使える投稿欄では、エスケープするとタグがそのまま見えます。代わりに、許可したものだけを残します（サニタイズ）。
+![太字を使える投稿欄では、エスケープするとタグがそのまま見えるため、許可したものだけを残す（サニタイズ）こと、許可の一覧にある太字とリンクは残し、一覧にないjavascriptのURL、onerror、scriptを除くことと、除くものを一覧にすると書き漏らしたonfocusが動くことを示した図](scene:xss-sanitize)
 
-![許可の一覧にある太字とリンクは残し、一覧にないjavascriptのURL、onerror、scriptを除くことと、除くものを一覧にすると書き漏らしたonfocusが動くことを示した図](scene:xss-sanitize)
-
-自分で置換を書かず、[DOMPurify](https://github.com/cure53/DOMPurify)などのライブラリを使います。ブラウザの [`setHTML()`](https://developer.mozilla.org/en-US/docs/Web/API/Element/setHTML) でもできますが、対応していないブラウザがあります。
+自分で置換を書かず、[DOMPurify](https://github.com/cure53/DOMPurify)などのライブラリを使います。ブラウザの [`setHTML()`](https://developer.mozilla.org/en-US/docs/Web/API/Element/setHTML) でもできますが、未対応のブラウザがあります。
 
 ### ファイルは、別のドメインに置く
 
-画像や添付ファイルに、スクリプトが含まれることがあります。
-
-![SVGのURLを直接開くとスクリプトが動き、アプリと同じドメインなら注文の画面を読め、別のドメインなら読めないことを比べた図](scene:xss-upload)
+![攻撃者がスクリプトを書いたSVG画像のURLを直接開くとスクリプトが動き、アプリと同じドメインなら注文の画面を読め、別のドメインなら読めないことを比べた図](scene:xss-upload)
 
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
@@ -128,9 +114,9 @@ const json = JSON.stringify(user)
 
 ## 漏れに備えるCSP
 
-エスケープの漏れが1か所でもあると、XSSは成立します。[CSP（Content Security Policy）](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CSP)は、許可していないスクリプトをブラウザに止めさせる、2つ目の対策です。
+[CSP（Content Security Policy）](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CSP)は、許可していないスクリプトを、ブラウザに止めさせる設定です。
 
-![CSPがないとすべてのスクリプトが動き、CSPがあるとnonceの値が同じスクリプトだけが動くことと、値が応答ごとに変わるため前の値では動かないことを示した図](scene:xss-csp)
+![CSPがないと、エスケープの漏れで入り込んだスクリプトも動き、CSPがあるとnonceの値が同じスクリプトだけが動くことと、値が応答ごとに変わるため前の値では動かないことを示した図](scene:xss-csp)
 
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
@@ -141,9 +127,7 @@ const json = JSON.stringify(user)
 
 ### 既存のアプリに入れる
 
-いきなり止めると、アプリ自身のスクリプトも止まります。先に、報告だけを集めます。
-
-![報告だけのCSPで違反を集め、自分のonclickを直し、残ったonerrorを調べてから、止めるCSPに変えることを順に示した図](scene:xss-csp-rollout)
+![いきなり止めるとアプリ自身のonclickも止まるため、報告だけのCSPで違反を集め、onclickを直し、残ったonerrorを調べてから、止めるCSPに変えることを順に示した図](scene:xss-csp-rollout)
 
 > 次のヘッダーを返します（値は1行で書きます）。`r4nd` は、レスポンスごとに作るランダムな値です。`object-src` はプラグイン、`base-uri` は相対URLの基準の変更を止めます。報告先は、`Reporting-Endpoints` で名前を付け、`report-to` で指定します。対応していない[古いブラウザ](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/report-to#browser_compatibility)のために、`report-uri` も書きます。`report-sample` は、違反したコードの先頭も報告に入れます。
 >
@@ -168,9 +152,7 @@ const json = JSON.stringify(user)
 
 ## 見つけて、直したことを確かめる
 
-入力の側から探すと、経路が多く、漏れが出ます。画面に入れる箇所から探します。
-
-![innerHTMLを検索で見つけ、入れた値を逆にたどってURLの値に行き着き、textContentに直してタグが文字のまま表示されることをテストで確かめる図](scene:xss-trace)
+![入力の側から探すと漏れが出るため、画面に入れるinnerHTMLを検索で見つけ、入れた値を逆にたどってURLの値に行き着き、textContentに直してタグが文字のまま表示されることをテストで確かめる図](scene:xss-trace)
 
 > エスケープを外す書き方と、引用符のない属性を検索します。
 >
@@ -192,7 +174,7 @@ const json = JSON.stringify(user)
 > });
 > ```
 
-JavaScriptで画面を作っているなら、ブラウザを動かすテストで確かめます。入れる値は、場所ごとに変えます。
+JavaScriptで作る画面は、ブラウザを動かすテストで確かめます。入れる値は、場所ごとに変えます。
 
 | 場所 | 入れる値 | 直っているとき |
 | --- | --- | --- |

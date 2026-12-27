@@ -68,7 +68,7 @@ enum JWTScenes {
                 .init(code: #"{ "alg": "ES256","#, meaning: "署名の方式"),
                 .init(code: #"  "typ": "at+jwt","#, meaning: "トークンの種類"),
                 .init(code: #"  "kid": "k1" }"#, meaning: "鍵の名前"),
-            ], note: "文字の形を変えてあるだけ（Base64url）\n→ 元に戻すと読める"),
+            ], note: "URLで使える文字に変えただけ（Base64url）\n→ 元に戻すと読める"),
             .init(caption: "ペイロードは、だれでも読めます。", title: "ペイロードを元に戻すと", part: 1, lines: [
                 .init(code: #"{ "iss": "https://id.example","#, meaning: "発行元"),
                 .init(code: #"  "aud": "orders-api","#, meaning: "宛先"),
@@ -200,7 +200,7 @@ enum JWTScenes {
                     .together([.text("note", ""), show(1, 0 ... 0, passes: true)]),
                     show(1, 1 ... 2, passes: false),
                     show(1, 3 ... 6, passes: true),
-                    .text("note", "正しく署名されたものなら\n宛先が違っても、期限が切れていても通る", .failure),
+                    .text("note", "署名が正しければ、同じ鍵を使う開発環境の\nトークンも、期限切れのトークンも通る", .failure),
                 ]),
                 .init(caption: "確かめる項目を、すべてそろえます。", events: [
                     .together([.text("note", ""), show(2, 0 ... 0, passes: true)]),
@@ -232,7 +232,7 @@ enum JWTScenes {
                 .text("title", "攻撃：公開鍵を、共通鍵として使う"), .text("maker", "攻撃者"),
                 .together([.link(from: "public", to: "maker", .failure, label: "使う"), .text("maker", "攻撃者\n公開鍵の文字列で、署名を作る", .failure)]),
                 .together([.link(from: "maker", to: "token", .failure, label: "署名を付ける"), .text("token", "トークン（利用者77）\nalg：HS256＝共通鍵の方式", .failure)]),
-                .text("note", "HS256＝作る鍵と、確かめる鍵が同じ方式"),
+                .text("note", "algは、送る人が自由に書ける\nHS256＝作る鍵と、確かめる鍵が同じ方式"),
             ], startsNewPage: true),
             .init(caption: "APIがalgに従うと、だまされます。", events: [
                 .together([.link(from: "token", to: "api", .failure, label: "送る"), .text("api", "注文API\nalgに従い、HS256で計算する", .failure)]),
@@ -255,7 +255,7 @@ enum JWTScenes {
             .init(caption: "必要になったときに、鍵を取りに行きます。", events: [
                 .message(from: 0, to: 1, "JWT", detail: "鍵の名前 kid=k1", tone: .request),
                 .note(at: 1, "k1の鍵を持っていない", tone: .waiting),
-                .message(from: 1, to: 2, "公開鍵の一覧は？", tone: .request),
+                .message(from: 1, to: 2, "公開鍵の一覧は？", detail: "決まったURL", tone: .request),
                 .message(from: 2, to: 1, "一覧（JWKS）", detail: "k1", tone: .response),
                 .note(at: 1, "一覧を保存し\nk1で確かめる", tone: .response),
             ]),
@@ -272,6 +272,16 @@ enum JWTScenes {
                 .message(from: 1, to: 2, "公開鍵の一覧は？", tone: .request),
                 .message(from: 2, to: 1, "一覧（JWKS）", detail: "k1, k2", tone: .response),
                 .note(at: 1, "k2で確かめる\n（APIの設定は変えない）", tone: .response),
+            ], startsNewPage: true),
+            .init(caption: "取り直しを抑え、発行元への通信を増やしません。", events: [
+                .marker("でたらめなkidを送り続けられたとき"),
+                .message(from: 0, to: 1, "JWT", detail: "kid=zzz1", tone: .failure),
+                .message(from: 1, to: 2, "公開鍵の一覧は？", tone: .request),
+                .message(from: 2, to: 1, "一覧（JWKS）", detail: "k1, k2", tone: .response),
+                .note(at: 1, "zzz1はない → 断る", tone: .response),
+                .message(from: 0, to: 1, "JWT", detail: "kid=zzz2", tone: .failure),
+                .note(at: 1, "取り直しの間隔に、下限がある\n→ 続けては取り直さず、断る", tone: .response),
+                .note(at: 2, "問い合わせが\n増えない", tone: .response),
             ], startsNewPage: true),
         ]
     )
@@ -361,11 +371,11 @@ enum JWTScenes {
     )
 
     private static let size = TokenSizeChart(
-        limit: ("Cookieに入れられる上限", 4096),
+        limit: ("Cookieの上限（名前と値の合計）", 4096),
         end: 5000,
         steps: [
             .init(caption: "JWTは、中身を持つ分だけ長くなります。", bars: [
-                .init(name: "セッションID：番号だけ", bytes: 43),
+                .init(name: "セッションID：ログイン記録の番号", bytes: 43),
                 .init(name: "JWT：基本の5項目", bytes: 262),
             ], note: "JWTは、中身をすべて持つ\n（発行元、宛先、利用者、発行時刻、期限）"),
             .init(caption: "項目を増やすほど、長くなります。", bars: [

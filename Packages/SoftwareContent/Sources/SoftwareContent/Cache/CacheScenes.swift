@@ -50,7 +50,7 @@ enum CacheScenes {
                     title("キャッシュを使わない場合"),
                     .text("nameA1", "1回目"), .text("nameA2", "2回目"), .text("nameA3", "3回目"),
                     query("A1"), query("A2"), query("A3"),
-                    .text("resultA", "毎回、同じ集計を繰り返す", .failure),
+                    .text("resultA", "毎回待たされ、データベースの負荷も増える", .failure),
                 ], startsNewPage: true),
                 .init(caption: "1回目の結果を、取っておきます。", events: [
                     title("キャッシュを使う場合"),
@@ -155,7 +155,7 @@ enum CacheScenes {
                     ] + reloads(every: 60) + [
                         .init(start: 62, end: 90, label: "60秒に1回", color: DiagramTone.note.color, style: .text),
                     ]),
-                ], result: "古い価格が35秒続く"),
+                ], result: "古い価格は35秒（最長60秒）"),
                 .init(title: "期限10秒", lanes: [
                     original,
                     .init(name: "返す価格", segments: [
@@ -205,22 +205,22 @@ enum CacheScenes {
     )
 
     private static let staleSet = SequenceDiagram(
-        participants: ["読む処理\n価格を表示", "キャッシュ\n価格の一時保存", "データベース\n元の価格", "更新\n1000円にする"],
+        participants: ["読む処理\n価格を表示", "キャッシュ\nはじめは空", "データベース\n元の価格", "更新\n1000円にする"],
         steps: [
             .init(caption: "読んだ価格を、まだ保存していません。", events: [
-                .note(at: 1, "空（保存がない）", tone: .waiting),
+                .marker("消す方法で、読み取りと更新が重なった場合"),
                 .message(from: 0, to: 2, "価格は？", tone: .request),
                 .message(from: 2, to: 0, "1200円", tone: .response),
                 .note(at: 0, "保存はこれから", tone: .waiting),
             ]),
-            .init(caption: "保存する前に、更新が重なります。", events: [
+            .init(caption: "保存する前の短い間に、更新が重なりました。", events: [
                 .marker("保存する前に、値下げが入る"),
                 .message(from: 3, to: 2, "値下げ", detail: "1000円に変更", tone: .request),
                 .message(from: 3, to: 1, "消す", detail: "空なので、何も変わらない", tone: .request),
             ]),
             .init(caption: "消した後に保存したので、古い値が残ります。", events: [
                 .message(from: 0, to: 1, "1200円", detail: "保存", tone: .failure),
-                .note(at: 1, "値下げ前の1200円が\n期限まで残る", tone: .failure),
+                .note(at: 1, "値下げ前の1200円が\n期限まで残る\n→ 消す方法でも、期限を付ける", tone: .failure),
             ]),
         ]
     )
@@ -236,7 +236,7 @@ enum CacheScenes {
             ] + readers.indices.map { .init(id: readers[$0], text: "処理\($0 + 1)", x: Double($0) * 0.26, width: 0.22, y: 110, lines: 2) },
             steps: [
                 .init(caption: "期限が切れた直後に、読み取りが重なります。", events: [
-                    .text("title", "何もしない場合"),
+                    .text("title", "よく読まれる結果の期限が切れ、何もしない場合"),
                     .text("cache", "キャッシュ\n売れ筋の上位10件"),
                     .text("cache", "キャッシュ\n期限が切れて、空", .failure),
                     .together(readers.map { .link(from: $0, to: "cache", .waiting) }),
@@ -244,7 +244,7 @@ enum CacheScenes {
                 ], startsNewPage: true),
                 .init(caption: "全員が、同じ計算を始めます。", events: [
                     .together(readers.map { .link(from: $0, to: "db", .failure) } + [.text("db", "データベース\n同じ集計を、同時に4回", .failure)]),
-                    .text("result", "重なるほど、1回の集計が遅くなり\nその間に、次の読み取りも来る", .failure),
+                    .text("result", "重なるほど遅くなり、その間に次の読み取りも来る\n50回重ねると、37ミリ秒が約1秒に延びた", .failure),
                 ]),
                 .init(caption: "ロックを取れた1つだけが、計算します。", events: [
                     .text("title", "作り直す処理を1つに限る場合"),
@@ -258,7 +258,7 @@ enum CacheScenes {
                     .together([.link(from: "r0", to: "cache", .request, label: "結果を保存"), .text("cache", "キャッシュ\n売れ筋の上位10件", .response)]),
                     .together(waiting.map { .link(from: "cache", to: $0, .response) }
                         + waiting.indices.map { .text(waiting[$0], "処理\($0 + 2)\n受け取る", .response) }),
-                    .text("result", "全員が、1回の集計で済む", .response),
+                    .text("result", "集計は1回だけで、全員に返せる\n50回重ねても、0.2秒以内に返せた", .response),
                 ]),
             ]
         )

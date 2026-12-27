@@ -22,7 +22,7 @@ enum HTTPScenes {
     // MARK: - 通信が始まるまで
 
     private static let connection = SequenceDiagram(
-        participants: ["ブラウザ\nページを開く", "DNSリゾルバー\nIPアドレスを調べる", "Webサーバー\nページを返す"],
+        participants: ["クライアント\nブラウザやアプリ", "DNSリゾルバー\nIPアドレスを調べる", "サーバー\nページを返す"],
         steps: [
             .init(caption: "はじめに、接続先のIPアドレスを調べます。", events: [
                 .marker("1. 名前解決"),
@@ -31,9 +31,10 @@ enum HTTPScenes {
                 .marker("開始から20ms（curlのnamelookup）"),
             ]),
             .init(caption: "そのIPアドレスに、TCPで接続します。", events: [
-                .marker("2. TCP接続（443番ポートへ）"),
-                .message(from: 0, to: 2, "SYN", detail: "接続したい", tone: .request),
+                .marker("2. TCP接続（データを順番に届ける準備）"),
+                .message(from: 0, to: 2, "SYN", detail: "443番ポートに接続したい", tone: .request),
                 .message(from: 2, to: 0, "SYN-ACK", detail: "受け入れる", tone: .response),
+                .note(at: 0, "1往復に50ms\nサーバーが遠いほど長い"),
                 .message(from: 0, to: 2, "ACK", detail: "確認した", tone: .request),
                 .marker("開始から70ms（curlのconnect）"),
             ], startsNewPage: true),
@@ -42,14 +43,13 @@ enum HTTPScenes {
                 .message(from: 0, to: 2, "ClientHello", detail: "暗号化を始めたい", tone: .request),
                 .message(from: 2, to: 0, "ServerHello, 証明書", detail: "鍵を作る値と、身元の証明", tone: .response),
                 .note(at: 0, "証明書を確かめ\n暗号化の鍵を決める", tone: .response),
-                .message(from: 0, to: 2, "Finished", detail: "準備完了", tone: .request),
                 .marker("開始から120ms（curlのappconnect）"),
             ], startsNewPage: true),
             .init(caption: "ここで初めて、リクエストを送ります。", events: [
                 .marker("4. HTTPのやり取り"),
-                .message(from: 0, to: 2, "GET /products", detail: "商品のページが欲しい", tone: .request),
+                .message(from: 0, to: 2, "GET /products", detail: "リクエスト：ページが欲しい", tone: .request),
                 .note(at: 2, "処理に80ms"),
-                .message(from: 2, to: 0, "200 OK", detail: "ページを返す", tone: .response),
+                .message(from: 2, to: 0, "200 OK", detail: "レスポンス：ページを返す", tone: .response),
                 .marker("開始から250ms（curlのstarttransfer）"),
             ], startsNewPage: true),
         ]
@@ -86,7 +86,7 @@ enum HTTPScenes {
             .init(caption: "接続を残しておくと、すぐに送れます。", group: 1, until: 250),
         ],
         end: 252,
-        axisLabel: "経過時間"
+        axisLabel: "経過時間（数値は例）"
     )
 
     // MARK: - メッセージの構造
@@ -94,7 +94,7 @@ enum HTTPScenes {
     private static let message = MessageDiagram(
         messages: [
             .init(title: "リクエスト（クライアント → サーバー）", parts: [
-                .init(name: "注文を作成", lines: ["POST /orders HTTP/1.1"], color: .blue, note: "リクエスト行：すること、対象のパス、バージョン"),
+                .init(name: "注文を作成", lines: ["POST /orders HTTP/1.1"], color: .blue, note: "リクエスト行：メソッド（操作）、対象のパス、バージョン"),
                 .init(name: "送り先のホスト", lines: ["Host: api.example.com"], color: .orange, note: "ヘッダー：付加情報を「名前: 値」で渡す"),
                 .init(name: "ボディの形式", lines: ["Content-Type: application/json"], color: .orange),
                 .init(name: "ボディのバイト数", lines: ["Content-Length: 24"], color: .orange),
@@ -135,7 +135,7 @@ enum HTTPScenes {
             ]),
             .init(caption: "そのまま送り直すと、注文が重複します。", events: [
                 .message(from: 0, to: 1, "POST /orders", detail: "もう一度送る", tone: .request),
-                .note(at: 1, "別の注文とみなし\n注文1002も作成", tone: .failure),
+                .note(at: 1, "POSTは冪等でない\n→ 別の注文とみなし\n注文1002も作成", tone: .failure),
                 .note(at: 0, "1件のつもりが、2件になる", tone: .failure),
             ]),
             .init(caption: "注文ごとに違うキーを付けて送ります。", events: [
@@ -183,13 +183,13 @@ enum HTTPScenes {
                 .init(id: "browser", text: "ブラウザ\n注文を見る", x: 0, width: 0.25, y: 0, lines: 2),
                 .init(id: "proxy", text: "プロキシ\n中継する", x: 0.36, width: 0.3, y: 0, lines: 2),
                 .init(id: "app", text: "アプリ\n処理する", x: 0.77, width: 0.23, y: 0, lines: 2),
-                .init(id: "result", text: "", x: 0, width: 1, y: 314, style: .note),
+                .init(id: "result", text: "", x: 0, width: 1, y: 314, style: .note, lines: 2),
             ] + rows,
             steps: [
                 .init(caption: "アプリの結果を、プロキシが中継します。", events: request + relayed(0, app: "注文1が\nある", code: "200\n成功", tone: .response)),
                 .init(caption: "届いても、対象がなければ404です。", events: request + relayed(1, app: "注文999が\nない", code: "404\n対象がない", tone: .failure)),
                 .init(caption: "処理の失敗は、アプリが500で返します。", events: request + relayed(2, app: "例外が\n発生", code: "500\nアプリの失敗", tone: .failure) + [
-                    .text("result", "404と500を決めたのは、アプリ", .note),
+                    .text("result", "404と500を決めたのは、アプリ\n→ アプリのログから調べる", .note),
                 ]),
                 .init(caption: "接続できないときなどは、502になります。", events: [
                     .together([.link(from: "browser", to: "proxy", .request), .text("result", "")]),
@@ -197,14 +197,14 @@ enum HTTPScenes {
                     .link(from: "proxy3", to: "app3", .failure, isBlocked: true),
                     .text("proxy3", "正しい応答を\n受け取れない", .failure),
                     .together([.link(from: "proxy3", to: "code3", .failure), .text("code3", "502\n中継の失敗", .failure)]),
-                    .text("result", "502を決めたのは、プロキシ", .note),
+                    .text("result", "502を決めたのは、プロキシ\n→ プロキシのログから調べる", .note),
                 ]),
                 .init(caption: "アプリは、処理を続けていることがあります。", events: [
                     .together([.link(from: "browser", to: "proxy", .request), .text("proxy4", "中継する"), .text("result", "")]),
                     .together([.link(from: "proxy4", to: "app4", .request), .text("app4", "処理に\n90秒かかる", .waiting)]),
                     .text("proxy4", "60秒で\n待つのをやめる", .failure),
                     .together([.link(from: "proxy4", to: "code4", .failure), .text("code4", "504\n時間切れ", .failure)]),
-                    .text("result", "504を決めたのも、プロキシ", .note),
+                    .text("result", "504を決めたのも、プロキシ\n→ プロキシのログから調べる", .note),
                 ]),
             ]
         )
@@ -229,7 +229,7 @@ enum HTTPScenes {
             .init(caption: "サーバーは、前のリクエストと結び付けません。", events: [
                 .marker("Cookieがない場合"),
                 .message(from: 0, to: 1, "GET /orders", detail: "IDなし", tone: .request),
-                .note(at: 1, "ログインの直後でも\nだれからか分からない", tone: .failure),
+                .note(at: 1, "1件ずつ、単独で解釈する\n→ ログインの直後でも\nだれからか分からない", tone: .failure),
                 .message(from: 1, to: 0, "401 Unauthorized", detail: "ログインが必要", tone: .failure),
             ], startsNewPage: true),
         ]
@@ -237,7 +237,7 @@ enum HTTPScenes {
 
     private static let sessionStore = BlockDiagram(
         blocks: [
-            .init(id: "title", text: "リクエストを2台に振り分ける構成\nログインの記録を、各サーバーのメモリに保存", x: 0, width: 1, y: 0, style: .label, lines: 2),
+            .init(id: "title", text: "リクエストを2台に振り分ける構成\nログインの記録（セッション）を、各サーバーに保存", x: 0, width: 1, y: 0, style: .label, lines: 2),
             .init(id: "browser", text: "ブラウザ", x: 0.22, width: 0.56, y: 42, lines: 2),
             .init(id: "a", text: "サーバーA", x: 0, width: 0.4, y: 130),
             .init(id: "b", text: "サーバーB", x: 0.6, width: 0.4, y: 130),
@@ -258,7 +258,7 @@ enum HTTPScenes {
                 .text("result", "401：ログインしていない扱いになる", .failure),
             ]),
             .init(caption: "記録を、サーバーの外の1か所に置きます。", events: [
-                .text("title", "リクエストを2台に振り分ける構成\nログインの記録を、共有ストアに保存"),
+                .text("title", "リクエストを2台に振り分ける構成\nログインの記録（セッション）を、共有ストアに保存"),
                 .text("memoryA", ""), .text("memoryB", ""),
                 .text("store", "共有ストア（Redisなど）\n記録なし"),
                 .link(from: "browser", to: "a", .request, label: "1. ログイン"),
@@ -281,8 +281,8 @@ enum HTTPScenes {
             .init(caption: "送ってよいかを、先に問い合わせます。", events: [
                 .marker("APIの許可がある場合：JSONのPOST"),
                 .message(from: 0, to: 1, "POSTしたい", tone: .request),
-                .note(at: 1, "別のホストへ送るJSON\n→ 先に許可を確かめる"),
-                .message(from: 1, to: 2, "OPTIONS", detail: "送ってよいか\n（プリフライト）", tone: .request),
+                .note(at: 1, "ホストが違う = 別オリジン\nJSONのPOSTは\n先に許可を確かめる"),
+                .message(from: 1, to: 2, "OPTIONS", detail: "送ってよいか", tone: .request),
                 .message(from: 2, to: 1, "204", detail: "許可ヘッダーあり", tone: .response),
             ]),
             .init(caption: "許可があると、本来のリクエストを送ります。", events: [
@@ -306,7 +306,7 @@ enum HTTPScenes {
                 .message(from: 1, to: 2, "GET", tone: .request),
                 .note(at: 2, "処理を終える"),
                 .message(from: 2, to: 1, "200", detail: "許可ヘッダーなし", tone: .failure),
-                .note(at: 1, "内容を渡さない", tone: .failure),
+                .note(at: 1, "許可がないので\n内容を渡さない", tone: .failure),
                 .message(from: 1, to: 0, "CORSのエラー", tone: .failure),
             ], startsNewPage: true),
         ]
@@ -320,8 +320,8 @@ enum HTTPScenes {
             .init(caption: "期限と、内容の版を一緒に受け取ります。", events: [
                 .marker("1回目"),
                 .message(from: 0, to: 1, "GET /app.css", tone: .request),
-                .message(from: 1, to: 0, "200 OK", detail: "max-age=60（60秒使える）\nETag: \"v1\"（内容の版）", tone: .response),
-                .note(at: 0, "内容と版を保存"),
+                .message(from: 1, to: 0, "200 OK", detail: "Cache-Control: max-age=60\n60秒は、そのまま使える\nETag: \"v1\"（内容の版）", tone: .response),
+                .note(at: 0, "内容と版を保存\n（キャッシュ）"),
             ]),
             .init(caption: "期限の間は、サーバーに問い合わせません。", events: [
                 .marker("30秒後（期限の前）"),
@@ -357,10 +357,10 @@ enum HTTPScenes {
                 .note(at: 0, "URLが同じなので\n古いapp.jsを使う", tone: .failure),
             ]),
             .init(caption: "HTMLだけは、毎回確認させます。", events: [
-                .marker("ファイル名にハッシュを入れる場合"),
+                .marker("名前に、中身から計算したハッシュを入れる場合"),
                 .message(from: 0, to: 1, "GET /", detail: "HTMLが欲しい", tone: .request),
                 .message(from: 1, to: 0, "200 OK", detail: "app.3f9a.jsを読み込む\nno-cache（毎回確認する）", tone: .response),
-                .message(from: 0, to: 1, "GET /app.3f9a.js", detail: "3f9aは中身から計算した値", tone: .request),
+                .message(from: 0, to: 1, "GET /app.3f9a.js", detail: "3f9aがハッシュ", tone: .request),
                 .message(from: 1, to: 0, "200 OK", detail: "max-age=31536000（1年）", tone: .response),
             ], startsNewPage: true),
             .init(caption: "名前が変わるので、新しい方を取得します。", events: [
@@ -480,7 +480,7 @@ enum HTTPScenes {
                 .init(id: "tcp", text: "", x: 0, width: 0.36, y: 119, lines: 2),
                 .init(id: "tls", text: "", x: 0, width: 0.36, y: 216, lines: 2),
                 .init(id: "http", text: "", x: 0, width: 0.36, y: 296, lines: 2),
-                .init(id: "httpNote", text: "", x: 0, width: 0.36, y: 340, style: .note, lines: 2),
+                .init(id: "httpNote", text: "", x: 0, width: 0.36, y: 340, style: .note, lines: 3),
             ] + failure("resolve", y: 26) + failure("refused", y: 90) + failure("timeout", y: 154)
                 + failure("certificate", y: 218, lines: 2) + failure("status", y: 296, lines: 3),
             steps: [
@@ -496,7 +496,7 @@ enum HTTPScenes {
                 ] + fail("tls", "certificate", "certificate has expired", "証明書の期限切れ\nホスト名の不一致でも止まる")),
                 .init(caption: "5xxなら、ログで調べる場所を決めます。", events: [
                     pass("tls", "http", "4. HTTP\nページを頼む"),
-                    .text("httpNote", "1〜3で失敗すると\nアプリには届かない", .note),
+                    .text("httpNote", "1〜3で失敗すると\nアプリに届かず\nログも残らない", .note),
                 ] + fail("http", "status", "5xx（サーバー側の問題）", "アプリに同じ時刻のログが\nある → アプリを調べる\nない → 手前のプロキシを調べる")),
             ]
         )

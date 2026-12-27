@@ -58,7 +58,7 @@ enum SQLInjectionScenes {
                         .link(from: "input", to: "slot", .request, label: "連結する"), .text("slot", ""),
                         .text("value", "O", .response), .text("rest", "'Reilly", .failure),
                     ]),
-                    .text("verdict", "入力の ' で、値が O で終わる\n残りの Reilly は、SQLとして読まれる", .failure),
+                    .text("verdict", "入力の ' を、SQLの引用符と区別できない\n→ 値は O で終わり、残りをSQLとして読む", .failure),
                     .together([.text("resultHead", "結果"), .text("row1", "構文エラー", .failure)]),
                 ], startsNewPage: true),
                 .init(caption: "続きが正しいSQLになると、実行されます。", events: template("攻撃：条件を足す入力") + [
@@ -114,6 +114,14 @@ enum SQLInjectionScenes {
                 ]),
                 .together([.mark(["ignored"], .waiting), .text("verdict", "入力の ' で、名前の値が終わる\n標準のSQLでは、-- から行末までがコメント\n→ パスワードの条件が消える", .failure)]),
                 .together([.text("resultHead", "ログインの結果"), .text("result", "1件：管理者adminとしてログイン", .failure)]),
+            ], startsNewPage: true),
+            .init(caption: "パスワードは、アプリの中で確かめます。", events: [
+                .text("title", "正しい形：SQLの条件にするのは、名前だけ"), .text("sql", "SELECT id, hash FROM users"),
+                .text("prefix", "WHERE name ="), .text("value", "$1"), .text("name", "admin"), .text("password", "x 間違い"),
+                .together([.link(from: "name", to: "value", .response, label: "値として渡す"), .mark(["value"], .response)]),
+                .text("verdict", "この形でも、名前を連結すると、\n攻撃者の選んだ行を返される\n→ プレースホルダー（$1）で渡す", .note),
+                .text("verdict", "保存してあるハッシュ（元に戻せない形の値）を\n取り出し、入力したパスワードと\nアプリの中で照合する", .response),
+                .together([.text("resultHead", "ログインの結果"), .text("result", "照合に失敗：ログインできない", .response)]),
             ], startsNewPage: true),
         ]
     )
@@ -182,6 +190,14 @@ enum SQLInjectionScenes {
                 .message(from: 1, to: 0, "登録済み", detail: "答えが戻った", tone: .failure),
                 .note(at: 0, "1文字目は h と分かる", tone: .failure),
                 .marker("2文字目からも同じ：画面に出ない値が分かる"),
+            ], startsNewPage: true),
+            .init(caption: "答えが同じでも、かかった時間で分かります。", events: [
+                .marker("いつも同じ答えを返す画面の場合"),
+                .message(from: 0, to: 1, "admin@…", detail: "＋ハッシュが\nhで始まるなら\n5秒待つ", tone: .failure),
+                .message(from: 1, to: 2, "条件つきのSQL", tone: .failure),
+                .note(at: 2, "hで始まるので\n5秒待つ", tone: .failure),
+                .message(from: 1, to: 0, "いつもの答え", detail: "5秒遅れた", tone: .failure),
+                .note(at: 0, "1文字目は h と分かる", tone: .failure),
             ], startsNewPage: true),
         ]
     )
@@ -334,9 +350,9 @@ enum SQLInjectionScenes {
                 ),
             ],
             steps: [
-                .init(caption: "ORMでも、文字列に連結すると攻撃されます。", message: 0, parts: [0]),
-                .init(caption: "値だけを別に渡せば、攻撃されません。", message: 0, parts: [1]),
-                .init(caption: "SQLを書く機能でも、同じ問題が起きます。", message: 1, parts: [0]),
+                .init(caption: "条件を文字列で渡す機能に、連結すると危険です。", message: 0, parts: [0]),
+                .init(caption: "ふつうのメソッドは、値を分けて渡します。", message: 0, parts: [1]),
+                .init(caption: "SQLを文字列で渡す機能でも、連結は危険です。", message: 1, parts: [0]),
                 .init(caption: "SQLを書くときも、値を分けて渡せます。", message: 1, parts: [1]),
                 .init(caption: "よく似た名前の、2つの機能があります。", message: 2, parts: [0]),
                 .init(caption: "見た目ではなく、機能の名前で見分けます。", message: 2, parts: [1]),
@@ -361,7 +377,7 @@ enum SQLInjectionScenes {
                 .message(from: 2, to: 1, "集計のSQL", detail: "name = 'x'\nOR '1'='1'", tone: .failure),
                 .note(at: 1, "名前の中の OR が、条件になる", tone: .failure),
                 .message(from: 1, to: 2, "全員の行", detail: "本来は1人分", tone: .failure),
-                .note(at: 2, "防ぐ場所はここ\n保存した値も、値として渡す", tone: .response),
+                .note(at: 2, "防ぐのは、SQLを組み立てるここ\n保存した値も、値として渡す", tone: .response),
             ]),
         ]
     )
@@ -437,6 +453,14 @@ enum SQLInjectionScenes {
                 .message(from: 1, to: 0, "失敗しました", detail: "番号 3f9a21c4", tone: .response),
                 .note(at: 0, "ハッシュは分からない", tone: .response),
                 .note(at: 1, "問い合わせの番号から\nログを探せる", tone: .response),
+            ], startsNewPage: true),
+            .init(caption: "エラーを隠すだけでは、攻撃は止まりません。", events: [
+                .marker("エラーを隠し、連結が残っている場合"),
+                .message(from: 0, to: 1, "攻撃の入力", tone: .failure),
+                .message(from: 1, to: 2, "攻撃のSQL", tone: .failure),
+                .message(from: 1, to: 0, "答え", detail: "エラーは隠す", tone: .failure),
+                .note(at: 0, "答えの違いや、かかった時間から\nハッシュを読める", tone: .failure),
+                .note(at: 1, "先に、SQLの連結を直す", tone: .response),
             ], startsNewPage: true),
         ]
     )

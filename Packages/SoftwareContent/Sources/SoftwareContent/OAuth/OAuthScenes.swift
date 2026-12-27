@@ -46,10 +46,10 @@ enum OAuthScenes {
                     .text("stop", "やめるには\nパスワードを変える", .failure),
                     .text("stopResult", "同じパスワードを渡した\nほかのアプリも動かない", .failure),
                 ]),
-                .init(caption: "OAuthでは、トークンという値を渡します。", events: [
-                    .text("title", "OAuthを使う場合：代わりにトークンを渡す"),
+                .init(caption: "OAuthでは、API用の値だけを渡します。", events: [
+                    .text("title", "OAuthを使う場合：代わりに、API用の値を渡す"),
                     .text("user", "カレンダーの会社\nsakuraが許可した"),
-                    .together([.link(from: "user", to: "app", .response, label: "トークン\n予定を読むだけ用"), .mark(["app"], .response)]),
+                    .together([.link(from: "user", to: "app", .response, label: "アクセストークン\n予定を読むだけ用"), .mark(["app"], .response)]),
                     .text("result0", "できる", .response),
                     .text("result1", "断られる", .waiting),
                     .text("result2", "断られる", .waiting),
@@ -113,6 +113,7 @@ enum OAuthScenes {
                     row(0, #""access_token": "eyJhbGci…""#, "APIに付けて送る値", .response),
                     row(1, #""expires_in": 600"#, "期限（600秒）", .note),
                     row(2, #""scope": "calendar.read""#, "許された範囲", .note),
+                    row(3, #""refresh_token": "…""#, "期限後の取り直し用", .request),
                 ], startsNewPage: true),
             ]
         )
@@ -256,10 +257,12 @@ enum OAuthScenes {
                 .note(at: 1, "stateは攻撃者自身の値\n→ 一致してしまう", tone: .note),
             ]),
             .init(caption: "正しいアプリが、盗まれたコードを交換します。", events: [
+                .marker("PKCEを使わない場合"),
                 .message(from: 1, to: 2, "コードS", detail: "＋正しい秘密の値", tone: .request),
+                .note(at: 2, "送ったのは正しいアプリ\n→ 秘密の値では断れない", tone: .failure),
                 .message(from: 2, to: 1, "トークン", detail: "sakuraのもの", tone: .response),
                 .message(from: 1, to: 0, "ログイン成功", detail: "sakuraとして", tone: .failure),
-            ]),
+            ], startsNewPage: true),
             .init(caption: "PKCEは、コードをログインと結び付けます。", events: [
                 .marker("PKCEを使う場合：sakuraのログイン"),
                 .note(at: 1, "このログインだけの値1を作る\n（verifier）"),
@@ -283,7 +286,7 @@ enum OAuthScenes {
         steps: [
             .init(caption: "IDトークンを送って、ログインします。", events: [
                 .marker("nonceがない場合"),
-                .note(at: 0, "認可サーバーから\nIDトークンを受け取る"),
+                .note(at: 0, "IDトークンを受け取る\n＝だれがログインしたかの証明\n（認可サーバーの署名付き）"),
                 .message(from: 0, to: 1, "IDトークン", detail: "sakuraだと示す", tone: .request),
                 .note(at: 1, "署名・宛先・期限が正しい\n→ ログイン成功", tone: .response),
             ]),
@@ -314,6 +317,7 @@ enum OAuthScenes {
             .init(caption: "sakuraは、占いアプリにも許可を出しました。", events: [
                 .marker("アクセストークンでログインさせる場合"),
                 .message(from: 2, to: 0, "アクセストークン", detail: "sakuraが、情報を読むのを許可", tone: .response),
+                .note(at: 0, "示すのは「APIを使ってよい」だけ\n→ だれがログインしたかは示さない"),
             ]),
             .init(caption: "それを使うと、sakuraとして入れます。", events: [
                 .message(from: 0, to: 1, "同じトークン", detail: "ログインに使う", tone: .failure),
@@ -334,16 +338,16 @@ enum OAuthScenes {
 
     private static let accountLink = BlockDiagram(
         blocks: [
-            .init(id: "title", text: "メールアドレスで探す場合", x: 0, width: 1, y: 0, style: .label),
-            .init(id: "person", text: "攻撃者\nB社に登録", x: 0, width: 0.27, y: 38, lines: 2),
-            .init(id: "token", text: " ", x: 0.48, width: 0.52, y: 38, lines: 2),
-            .init(id: "note", text: "", x: 0, width: 0.44, y: 88, style: .note, lines: 2),
-            .init(id: "table", text: "アプリに登録済みの利用者", x: 0, width: 0.48, y: 134, style: .label),
-            .init(id: "key1", text: " ", x: 0.32, width: 0.68, y: 162, lines: 2),
-            .init(id: "user1", text: "利用者42\nsakura本人", x: 0, width: 0.3, y: 162, lines: 2),
-            .init(id: "key2", text: "", x: 0.32, width: 0.68, y: 206, lines: 2),
-            .init(id: "user2", text: "", x: 0, width: 0.3, y: 206, lines: 2),
-            .init(id: "result", text: "", x: 0, width: 1, y: 254, style: .note),
+            .init(id: "title", text: "A社でもB社でもログインできるアプリ\nメールアドレスで、同じ人かを決める場合", x: 0, width: 1, y: 0, style: .label, lines: 2),
+            .init(id: "person", text: "攻撃者\nB社に登録", x: 0, width: 0.27, y: 54, lines: 2),
+            .init(id: "token", text: " ", x: 0.48, width: 0.52, y: 54, lines: 2),
+            .init(id: "note", text: "", x: 0, width: 0.44, y: 104, style: .note, lines: 2),
+            .init(id: "table", text: "アプリに登録済みの利用者", x: 0, width: 0.48, y: 150, style: .label),
+            .init(id: "key1", text: " ", x: 0.32, width: 0.68, y: 178, lines: 2),
+            .init(id: "user1", text: "利用者42\nsakura本人", x: 0, width: 0.3, y: 178, lines: 2),
+            .init(id: "key2", text: "", x: 0.32, width: 0.68, y: 222, lines: 2),
+            .init(id: "user2", text: "", x: 0, width: 0.3, y: 222, lines: 2),
+            .init(id: "result", text: "", x: 0, width: 1, y: 270, style: .note),
         ],
         steps: [
             .init(caption: "他人のアドレスで登録した人が入れます。", events: [
@@ -354,7 +358,7 @@ enum OAuthScenes {
                 .text("result", "攻撃者が、sakuraのアカウントに入れる", .failure),
             ], startsNewPage: true),
             .init(caption: "発行元と番号の組なら、間違えません。", events: [
-                .text("title", "発行元（iss）と番号（sub）の組で探す場合"),
+                .text("title", "発行元（iss）と、発行元が付けた番号（sub）の\n組で、同じ人かを決める場合"),
                 .text("key1", "発行元 A社\n番号 1069"),
                 .together([.link(from: "person", to: "token", .request, label: "B社で\nログイン"), .text("token", "発行元 B社\n番号 5501", .request)]),
                 .together([.link(from: "token", to: "key1", .failure, label: "同じ組がない", isBlocked: true), .mark(["key1", "user1"], .waiting)]),

@@ -20,9 +20,9 @@ Reactは、画面を作るJavaScriptのライブラリです。state（画面の
 
 ## stateを変えてから、画面が変わるまで
 
-コンポーネントを呼び出すことを[レンダー](https://ja.react.dev/learn/render-and-commit)、違いをDOMに反映することをコミットと呼びます。
+処理は、[レンダーとコミット](https://ja.react.dev/learn/render-and-commit)の2段階に分かれます。
 
-![setCountを呼ぶと更新が予約され、クリックの処理が終わった後にReactがCartを呼び、前回と今回の結果を比べて、違っていた合計の文字だけをDOMに反映することを順に示した図](scene:react-steps)
+![setCountを呼ぶと更新が予約され、クリックの処理が終わった後にReactがCartを呼び（レンダー）、前回と今回の結果を比べて、違っていた合計の文字だけをDOMに反映する（コミット）ことを順に示した図](scene:react-steps)
 
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
@@ -33,7 +33,7 @@ Reactは、画面を作るJavaScriptのライブラリです。state（画面の
 
 ![最初の表示ではAppから下のすべてが呼ばれ、Cartのstateを変えるとCartから下の5つだけが呼ばれて、画面が変わるのは結果が違ったTotalだけであることを、コンポーネントの親子の図で示した図](scene:react-tree)
 
-呼ばれるきっかけは、次の3つです。表のcontextは、離れた子孫に、propsを使わずに値を渡す仕組みです。
+contextは、propsを使わずに、離れた子孫へ値を渡す仕組みです。
 
 | 呼ばれるきっかけ | 補足 |
 | --- | --- |
@@ -55,7 +55,7 @@ stateの値は、[1回の呼び出しの中では変わりません](https://ja.
 
 ![setCount(count + 1)を3回呼ぶと「1にする」予約が3つ並んで次のcountは1になり、c => c + 1を渡すと「1を足す」予約が順に反映されて3になることを比べた図](scene:react-batch)
 
-`createRoot`（表示の起点を作る関数）を使うReact 18以降では、`await` で待った後や、`setTimeout` で遅らせた後の更新も、[まとめて反映されます](https://ja.react.dev/blog/2022/03/29/react-v18#new-feature-automatic-batching)。
+`createRoot` で表示を始めるReact 18以降では、`await` などの後の更新も、[まとめて反映されます](https://ja.react.dev/blog/2022/03/29/react-v18#new-feature-automatic-batching)。
 
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
@@ -64,11 +64,9 @@ stateの値は、[1回の呼び出しの中では変わりません](https://ja.
 
 ## `key` で、前回の行と対応させる
 
-Reactは、前回と今回の結果を、[親子関係の中での位置](https://ja.react.dev/learn/preserving-and-resetting-state)で対応させます。一覧の行は、`key` で対応させます。
+![前回と今回の一覧を並べ、配列の番号をkeyにすると、りんごの行に入力した「2個」や行のstateが、同じ番号のバナナの行に付き、商品のIDをkeyにすると、並びを逆にしてもりんごの行に付いたままになることを比べた図](scene:react-key)
 
-![前回と今回の一覧を並べ、配列の番号をkeyにすると、りんごの行に入力した「2個」が同じ番号のバナナの行に付き、商品のIDをkeyにすると、並びを逆にしてもりんごの行に付いたままになることを比べた図](scene:react-key)
-
-行のコンポーネントが持つstateも、同じようにずれます。`key` を書かないと、[配列の番号が使われます](https://ja.react.dev/learn/rendering-lists#why-does-react-need-keys)。
+`key` のない一覧は[配列の番号](https://ja.react.dev/learn/rendering-lists#why-does-react-need-keys)で、一覧でない場所は[親子関係の中での位置](https://ja.react.dev/learn/preserving-and-resetting-state)で対応させます。
 
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
@@ -78,21 +76,19 @@ Reactは、前回と今回の結果を、[親子関係の中での位置](https:
 
 ## `useEffect` で、外部と合わせる
 
-`useEffect` は、接続、タイマー、通信など、[Reactの外にあるもの](https://ja.react.dev/learn/synchronizing-with-effects)を、stateに合わせるために使います。2つ目の引数に並べた値（依存）を前回と比べ、1つでも違うときに動きます。次に動く前と、画面から消えるときに動く処理を、後始末と呼びます。
+`useEffect` は、[Reactの外にあるもの](https://ja.react.dev/learn/synchronizing-with-effects)を、stateに合わせる関数です。
 
-![部屋を開くとDOMに反映した後でAに接続し、部屋を変えるとAから切断してからBに接続し、部屋が同じなら動かず、チャットを閉じるときにBから切断することを順に示した図](scene:react-effect-order)
+![部屋を開くとDOMに反映した後でAに接続し、部屋を変えると、依存の値が前回と違うため、後始末でAから切断してからBに接続し、部屋が同じなら動かず、チャットを閉じるときにBから切断することを順に示した図](scene:react-effect-order)
 
 ### 止まらなくなる条件
 
-依存に書いた値が、呼び出しのたびに変わり、その中でstateも変えると、[止まりません](https://ja.react.dev/reference/react/useEffect#my-effect-keeps-re-running-in-an-infinite-cycle)。2つ目の引数を省いたときも、同じです。
-
 ![呼び出しの中で作ったoptionsを依存に書くと、通信、stateの更新、もう一度の呼び出し、前回との比較が止まらずに回り、useEffectの関数の中で作って依存を空にすると1回で終わることを示した図](scene:react-effect-loop)
 
-図の回数は、手元のサーバーで試した例です。
+依存を省いて、中でstateを変えたときも、[止まらなくなります](https://ja.react.dev/reference/react/useEffect#my-effect-keeps-re-running-in-an-infinite-cycle)。
 
 ### 後始末を書く
 
-後始末は、`useEffect` に渡した関数から、関数として返します。通信では、古い応答を捨てるために使います。応答の順番が入れ替わる仕組みは、[JavaScriptの非同期処理](topic:async-js)で扱っています。
+`useEffect` に渡した関数から、後始末の関数を返します。通信では、[遅れて届いた古い応答](topic:async-js)を捨てます。
 
 ```js
 useEffect(() => {
@@ -113,11 +109,11 @@ useEffect(() => {
 
 ## 遅いときは、測ってから直す
 
-操作の遅れを感じないなら、呼び出しを[減らす必要はありません](https://ja.react.dev/reference/react/memo#should-you-add-memo-everywhere)。遅い操作は、ブラウザの拡張機能 [React DevTools](https://ja.react.dev/learn/react-developer-tools)の、時間を測る「Profiler」で記録します。
+ブラウザの拡張機能 [React DevTools](https://ja.react.dev/learn/react-developer-tools)の「Profiler」で測ります。
 
 ![1文字打ったときの記録でListに35ミリ秒かかり、親が呼ばれたことが理由だと分かり、Listを省いた後は文字が出るまでの時間が約100ミリ秒から約35ミリ秒になることを示した図](scene:react-profile)
 
-図の時間は、処理速度を4分の1に落としたChromeで、計測用のビルドを動かした例です。文字が出るまでの時間には、Reactが比べる時間や、ブラウザが描く時間も入ります。
+遅れを感じないなら、呼び出しを[減らす必要はありません](https://ja.react.dev/reference/react/memo#should-you-add-memo-everywhere)。
 
 > 1. Profilerの設定で「Record why each component rendered while profiling」をオンにします。
 > 2. 記録を始め、遅い操作を1回だけ行って、止めます。
@@ -136,7 +132,7 @@ useEffect(() => {
 
 ![memoを使わないとpropsが同じでもListと5,000行が呼ばれ、memoで包むと省かれ、呼び出しのたびに作り直した関数を渡すと省かれず、関数をuseCallbackで包むと再び省かれることを、前回と今回のpropsを比べて示した図](scene:react-memo)
 
-[React Compiler](https://ja.react.dev/learn/react-compiler/introduction)は、この省略を、ビルドのときに自動で加えるツールです。[2025年10月に1.0が出て](https://ja.react.dev/blog/2025/10/07/react-compiler-1)、React 17以降で使えます。新しいコードでは、手で `memo` などを書くより、[Compilerに任せる](https://ja.react.dev/learn/react-compiler/introduction#what-should-i-do-about-usememo-usecallback-and-reactmemo)ことが勧められています。
+[React Compiler](https://ja.react.dev/learn/react-compiler/introduction)（React 17以降。[1.0](https://ja.react.dev/blog/2025/10/07/react-compiler-1)は2025年10月）は、この省略をビルドのときに加えます。新しいコードでは、[手で書かずに任せる](https://ja.react.dev/learn/react-compiler/introduction#what-should-i-do-about-usememo-usecallback-and-reactmemo)のが推奨です。
 
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
@@ -145,11 +141,11 @@ useEffect(() => {
 
 ## 省けない呼び出しは、後に回す
 
-打った文字で一覧を絞り込むときは、一覧の呼び出しを省けません。React 18で入った `useDeferredValue`（値の反映を後に回す関数）を使うと、[入力欄を先に描けます](https://ja.react.dev/reference/react/useDeferredValue#deferring-re-rendering-for-a-part-of-the-ui)。
+打った文字で絞り込む一覧は、毎回変わるので省けません。
 
 ![入力欄と一覧を一緒に描くと文字が出るまで約400ミリ秒かかり、useDeferredValueで一覧を後に回すと、次の文字が来たときに描きかけの一覧を捨てて、約20ミリ秒で文字が出ることを比べた図](scene:react-deferred)
 
-図は、1行に1ミリ秒かかる一覧を200行描き、2文字目を0.1秒後に打った例です。
+`useDeferredValue`（React 18以降）は、[値の反映を後に回す](https://ja.react.dev/reference/react/useDeferredValue#deferring-re-rendering-for-a-part-of-the-ui)関数です。
 
 ```jsx
 const List = memo(SlowList);

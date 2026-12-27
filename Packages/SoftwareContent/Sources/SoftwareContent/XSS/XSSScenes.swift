@@ -96,14 +96,14 @@ enum XSSScenes {
                 .together([.link(from: "value", to: "screen", .response, label: "文字なので、そのまま表示"), .text("screen", "おいしい", .response)]),
             ]),
             .init(caption: "タグを入れると、処理が動いてしまいます。", events: [
-                .text("title", "タグを入力した場合：エスケープなし"),
+                .text("title", "入力したタグを、そのまま返す場合"),
                 .together([.mark(["title"], .failure), .text("input", "<img src=x onerror=…>", .failure)]),
                 .together([.link(from: "input", to: "value", .failure, label: "そのまま入れる"), .text("value", "<img src=x onerror=…>", .failure)]),
                 .together([.link(from: "value", to: "screen", .failure, label: "タグなので、画像を読み込む"), .text("screen", "画像を読み込めない", .failure)]),
                 .text("result", "読めないときの処理(onerror)が動く", .failure),
             ], startsNewPage: true),
             .init(caption: "記号を変えて入れると、文字のまま出ます。", events: [
-                .text("title", "タグを入力した場合：エスケープあり"),
+                .text("title", "記号を、文字を表す書き方に変える場合（エスケープ）"),
                 .together([.mark(["title"], .response), .text("input", "<img src=x onerror=…>", .failure)]),
                 .together([.link(from: "input", to: "value", .response, label: "< を &lt; に、> を &gt; に変える"), .text("value", "&lt;img src=x onerror=…&gt;", .response)]),
                 .together([.link(from: "value", to: "screen", .response, label: "タグではなく、記号の文字と読む"), .text("screen", "<img src=x onerror=…>", .response)]),
@@ -152,7 +152,7 @@ enum XSSScenes {
 
     private static let attribute = BlockDiagram(
         blocks: [
-            .init(id: "title", text: "引用符で囲まない場合", x: 0, width: 1, y: 0, style: .label),
+            .init(id: "title", text: "テンプレートに value={{ name }} と書く場合", x: 0, width: 1, y: 0, style: .label),
             .init(id: "inputName", text: "入力", x: 0, width: 0.17, y: 32, style: .label),
             .init(id: "input", text: " ", x: 0.18, width: 0.82, y: 32),
             .init(id: "htmlName", text: "返す\nHTML", x: 0, width: 0.17, y: 93, style: .label, lines: 2),
@@ -177,7 +177,7 @@ enum XSSScenes {
                 .together([.link(from: "extraNote", to: "screen", .failure, label: "欄を選んだとき"), .text("screen", "onfocusに書いた処理が動く", .failure)]),
             ]),
             .init(caption: "引用符で囲むと、入力の全体が値になります。", events: [
-                .text("title", "引用符で囲む場合"), .text("open", "<input value=\""), .text("close", "\">"),
+                .text("title", "value=\"{{ name }}\" と、引用符で囲む場合"), .text("open", "<input value=\""), .text("close", "\">"),
                 .together([.mark(["title"], .response), .text("input", "x onfocus=…", .failure)]),
                 .together([.link(from: "input", to: "value", .response, label: "\" と \" の間に入れる"), .text("value", "x onfocus=…", .response)]),
                 .text("wholeNote", "空白があっても\n次の \" までが値になる", .response),
@@ -197,7 +197,7 @@ enum XSSScenes {
         let bad = 0.2, good = 0.61, width = 0.39
         return BlockDiagram(
             blocks: [
-                .init(id: "title", text: "エスケープするだけの場合", x: 0, width: 1, y: 0, style: .label),
+                .init(id: "title", text: "プロフィールのリンク先を、エスケープするだけの場合", x: 0, width: 1, y: 0, style: .label),
                 .init(id: "inputName", text: "入力した\nURL", x: 0, width: 0.18, y: 24, style: .label, lines: 2),
                 .init(id: "badInput", text: "javascript:…", x: bad, width: width, y: 31),
                 .init(id: "goodInput", text: "https://…", x: good, width: width, y: 31),
@@ -234,7 +234,7 @@ enum XSSScenes {
 
     private static let script = BlockDiagram(
         blocks: [
-            .init(id: "title", text: "ふつうの名前の場合", x: 0, width: 1, y: 0, style: .label),
+            .init(id: "title", text: "サーバーで読んだ名前を、画面のコードに渡す場合", x: 0, width: 1, y: 0, style: .label),
             .init(id: "inputName", text: "名前の\n入力", x: 0, width: 0.17, y: 25, style: .label, lines: 2),
             .init(id: "input", text: " ", x: 0.18, width: 0.82, y: 32),
             .init(id: "htmlName", text: "返す\nHTML", x: 0, width: 0.17, y: 93, style: .label, lines: 2),
@@ -284,6 +284,8 @@ enum XSSScenes {
         ]
         let rows = kept + removed
         func y(_ index: Int) -> CGFloat { 92 + CGFloat(index) * 46 }
+        /// 一覧と投稿の表を使わないページで、消しておく
+        let hidden: [BlockDiagram.Event] = (["listHead", "list", "codeHead", "resultHead"] + rows.indices.flatMap { ["code\($0)", "result\($0)"] }).map { .text($0, "") }
         return BlockDiagram(
             blocks: [
                 .init(id: "listHead", text: "先に決めておく、許可の一覧", x: 0, width: 1, y: 0, style: .label),
@@ -296,6 +298,11 @@ enum XSSScenes {
                     .init(id: "result\(index)", text: " ", x: 0.68, width: 0.32, y: y(index), lines: 2),
                 ]
             } + [
+                .init(id: "introHead", text: "", x: 0, width: 1, y: 0, style: .label),
+                .init(id: "intro", text: "", x: 0.2, width: 0.6, y: 26),
+                .init(id: "escaped", text: "", x: 0, width: 0.47, y: 112, lines: 2),
+                .init(id: "sanitized", text: "", x: 0.53, width: 0.47, y: 112, lines: 2),
+                .init(id: "introNote", text: "", x: 0, width: 1, y: 160, style: .note),
                 .init(id: "denyHead", text: "", x: 0, width: 1, y: 0, style: .label),
                 .init(id: "deny", text: "", x: 0, width: 1, y: 26),
                 .init(id: "denyCode", text: "", x: 0, width: 0.5, y: 66),
@@ -308,15 +315,20 @@ enum XSSScenes {
                 .init(id: "allowNote", text: "", x: 0, width: 1, y: 246, style: .note),
             ],
             steps: [
+                .init(caption: "エスケープすると、太字にもなりません。", events: hidden + [
+                    .text("introHead", "太字やリンクを使える投稿欄"), .text("intro", "<b>太字</b>"),
+                    .together([.link(from: "intro", to: "escaped", .failure, label: "エスケープ"), .text("escaped", "画面：<b>太字</b>\nタグが、そのまま見える", .failure)]),
+                    .together([.link(from: "intro", to: "sanitized", .response, label: "サニタイズ"), .text("sanitized", "画面：太字\nタグとして働く", .response)]),
+                    .text("introNote", "サニタイズ：許可したものだけを残す", .response),
+                ], startsNewPage: true),
                 .init(caption: "許可したものは、そのまま残します。", events: [.mark(["list"], .response)] + kept.indices.map { index in
                     .together([.link(from: "code\(index)", to: "result\(index)", .response, label: "許可あり"), .text("result\(index)", rows[index].1, .response)])
-                }),
+                }, startsNewPage: true),
                 .init(caption: "一覧にない属性や要素は、除きます。", events: removed.indices.map { offset in
                     let index = kept.count + offset
                     return .together([.link(from: "code\(index)", to: "result\(index)", .note, label: "許可なし"), .text("result\(index)", rows[index].1, .note)])
                 }),
-                .init(caption: "許可を一覧にすると、書き漏らしても安全です。", events:
-                    (["listHead", "list", "codeHead", "resultHead"] + rows.indices.flatMap { ["code\($0)", "result\($0)"] }).map { .text($0, "") } + [
+                .init(caption: "許可を一覧にすると、書き漏らしても安全です。", events: hidden + [
                         .text("denyHead", "除くものを一覧にする場合"), .text("deny", "除く：script、onerror"), .text("denyCode", "<input onfocus=…>"),
                         .text("allowHead", "許可するものを一覧にする場合"), .text("allow", "許可：b、a、img…"), .text("allowCode", "<input onfocus=…>"),
                         .together([.mark(["denyHead"], .failure), .link(from: "denyCode", to: "denyResult", .failure), .text("denyResult", "残って動く", .failure)]),
@@ -373,7 +385,7 @@ enum XSSScenes {
                 .init(id: "sourceHead", text: "ページの中のスクリプト", x: 0, width: 0.56, y: 74, style: .label),
                 .init(id: "resultHead", text: "ブラウザ", x: 0.7, width: 0.3, y: 74, style: .label),
                 .init(id: "note", text: "", x: 0, width: 1, y: 242, style: .note),
-            ] + zip(ids, ["アプリの app.js", "入り込んだ onerror", "入り込んだ e.js\n別サイトから読み込む"]).enumerated().flatMap { index, row -> [BlockDiagram.Block] in
+            ] + zip(ids, ["アプリの app.js", "エスケープの漏れで\n入り込んだ onerror", "入り込んだ e.js\n別サイトから読み込む"]).enumerated().flatMap { index, row -> [BlockDiagram.Block] in
                 let y = 100 + CGFloat(index) * 46
                 return [
                     .init(id: row.0, text: row.1, x: 0, width: 0.56, y: y, lines: 2),
@@ -417,7 +429,7 @@ enum XSSScenes {
                 .message(from: 0, to: 1, "HTML", detail: "報告だけの\nCSPを付ける", tone: .response),
                 .note(at: 1, "CSP＝動かすスクリプトの指定\n違反があっても、止めずに動かす"),
                 .message(from: 1, to: 2, "違反の報告", detail: "onclick\nonerror", tone: .note),
-                .note(at: 2, "onclick：アプリ自身のコード\nonerror：見覚えがない"),
+                .note(at: 2, "onclick：アプリ自身のコード\n→ いま止めると、これも止まる\nonerror：見覚えがない"),
             ]),
             .init(caption: "自分のコードを直し、残った報告を調べます。", events: [
                 .marker("2. 自分のコードを直す"),
@@ -455,9 +467,10 @@ enum XSSScenes {
             .init(caption: "画面に入れる箇所を、先に見つけます。", events: [
                 .mark(["sink"], .failure),
                 .text("sinkNote", "タグも有効に\nなる書き方", .failure),
+                .text("verdict", "入力の側から探すと、経路が多く、漏れが出る", .note),
             ]),
             .init(caption: "入れた値を、出どころまでたどります。", events: [
-                .text("title", "2. 入れた値の出どころを、逆にたどる"),
+                .together([.text("title", "2. 入れた値の出どころを、逆にたどる"), .text("verdict", "")]),
                 .together([.link(from: "sink", to: "middle", .note, label: "textはどこから？"), .mark(["middle"], .note)]),
                 .together([.link(from: "middle", to: "source", .note, label: "qはどこから？"), .mark(["source"], .note)]),
                 .text("sourceNote", "URLの値\n外から届く", .note),

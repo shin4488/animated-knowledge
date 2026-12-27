@@ -19,36 +19,37 @@ enum TCPScenes {
     ]
 
     private static let order: BlockDiagram = {
+        func title(_ condition: String) -> String { "パケット（小さく分けたデータ）を、4つ送る\n\(condition)" }
         func row(_ name: String, y: CGFloat, texts: [String]) -> [BlockDiagram.Block] {
             texts.indices.map { .init(id: "\(name)\($0 + 1)", text: texts[$0], x: 0.28 + Double($0) * 0.18, width: 0.15, y: y) }
         }
         return BlockDiagram(
             blocks: [
-                .init(id: "title", text: "TCPを使わない場合", x: 0, width: 1, y: 0, style: .label),
-                .init(id: "sentName", text: "送る側の\nデータ", x: 0, width: 0.26, y: 25, style: .label, lines: 2),
-                .init(id: "heldName", text: "", x: 0, width: 0.26, y: 101, style: .label, lines: 2),
-                .init(id: "readName", text: "受け取る側の\nアプリ", x: 0, width: 0.26, y: 167, style: .label, lines: 2),
-                .init(id: "result", text: "", x: 0.28, width: 0.69, y: 208, style: .note),
-            ] + row("sent", y: 32, texts: ["1", "2", "3", "4"])
-                + row("held", y: 108, texts: ["", "", "", ""])
-                + row("read", y: 174, texts: [" ", " ", " ", " "]),
+                .init(id: "title", text: title("TCPを使わない場合"), x: 0, width: 1, y: 0, style: .label, lines: 2),
+                .init(id: "sentName", text: "送る側の\nパケット", x: 0, width: 0.26, y: 41, style: .label, lines: 2),
+                .init(id: "heldName", text: "", x: 0, width: 0.26, y: 117, style: .label, lines: 2),
+                .init(id: "readName", text: "受け取る側の\nアプリ", x: 0, width: 0.26, y: 183, style: .label, lines: 2),
+                .init(id: "result", text: "", x: 0.28, width: 0.69, y: 224, style: .note),
+            ] + row("sent", y: 48, texts: ["1", "2", "3", "4"])
+                + row("held", y: 124, texts: ["", "", "", ""])
+                + row("read", y: 190, texts: [" ", " ", " ", " "]),
             steps: [
-                .init(caption: "届かないデータがあると、途中が欠けます。", events: [
+                .init(caption: "途中で消えたり、順序が変わったりします。", events: [
                     .link(from: "sent1", to: "read1", .request), .text("read1", "1", .request),
                     .link(from: "sent2", to: "read2", .failure, label: "消える", isBlocked: true),
-                    .link(from: "sent3", to: "read2", .request), .text("read2", "3", .failure),
-                    .link(from: "sent4", to: "read3", .request), .text("read3", "4", .failure),
-                    .text("result", "2が抜けたまま読んでしまう", .failure),
+                    .link(from: "sent4", to: "read2", .request), .text("read2", "4", .failure),
+                    .link(from: "sent3", to: "read3", .request), .text("read3", "3", .failure),
+                    .text("result", "2が抜け、4が3より先に届いた", .failure),
                 ]),
                 .init(caption: "TCPは、抜けた所より先をアプリに渡しません。", events: [
-                    .text("title", "TCPを使う場合"),
+                    .text("title", title("TCPを使う場合")),
                     .text("heldName", "受け取る側の\nOS"),
                     .text("held1", " "), .text("held2", " "), .text("held3", " "), .text("held4", " "),
                     .together([.link(from: "sent1", to: "held1", .request), .text("held1", "1", .request)]),
                     .together([.link(from: "held1", to: "read1", .response), .text("read1", "1", .response)]),
                     .link(from: "sent2", to: "held2", .failure, label: "消える", isBlocked: true),
-                    .together([.link(from: "sent3", to: "held3", .request), .text("held3", "3", .note)]),
                     .together([.link(from: "sent4", to: "held4", .request), .text("held4", "4", .note)]),
+                    .together([.link(from: "sent3", to: "held3", .request), .text("held3", "3", .note)]),
                     .text("result", "3と4は、2が届くまでOSで待つ", .note),
                 ], startsNewPage: true),
                 .init(caption: "送り直しが届くと、順番どおりに渡します。", events: [
@@ -56,7 +57,7 @@ enum TCPScenes {
                     .together([.link(from: "held2", to: "read2", .response), .text("read2", "2", .response)]),
                     .together([.link(from: "held3", to: "read3", .response), .text("read3", "3", .response)]),
                     .together([.link(from: "held4", to: "read4", .response), .text("read4", "4", .response)]),
-                    .text("result", "1から4まで、欠けずにそろう", .response),
+                    .text("result", "アプリは、1から4を順番どおりに読める", .response),
                 ]),
             ]
         )
@@ -90,7 +91,7 @@ enum TCPScenes {
                     .together([.link(from: "bytes", to: "receive2", .request), .text("receive2", #"d":2}"#, .failure)]),
                     .text("receive2Note", "続きだけでは\n解析できない", .failure),
                 ]),
-                .init(caption: "1件の終わりに、印を付けて送ります。", events: [
+                .init(caption: "区切りは、アプリが決めて付けます。", events: [
                     .text("send1", #"{"id":1}\n"#), .text("send2", #"{"id":2}\n"#),
                     .text("sendName", "送る側：1件の終わりに改行(\\n)を付ける"),
                     .mark(["send1", "send2"], .request),
@@ -139,12 +140,14 @@ enum TCPScenes {
         participants: ["クライアント", "途中の機器\nファイアウォール", "サーバー"],
         steps: [
             .init(caption: "断られると、すぐに失敗します。", events: [
+                .marker("断られる場合"),
                 .message(from: 0, to: 2, "SYN", detail: "接続したい", tone: .request),
                 .note(at: 2, "このポートで待つ\nプログラムがない", tone: .failure),
                 .message(from: 2, to: 0, "RST", detail: "拒否", tone: .failure),
                 .note(at: 0, "Connection refused\n（すぐに失敗）", tone: .failure),
             ]),
             .init(caption: "途中で捨てられると、返事が来ません。", events: [
+                .marker("返事がない場合（サーバーの停止中も同じ）"),
                 .message(from: 0, to: 1, "SYN", detail: "接続したい", tone: .request),
                 .note(at: 1, "通さずに捨てる", tone: .failure),
                 .note(at: 0, "返事を待つ", tone: .waiting),
@@ -163,8 +166,8 @@ enum TCPScenes {
         participants: ["送る側", "受け取る側"],
         steps: [
             .init(caption: "受け取ると、次に欲しい番号を返します。", events: [
-                .message(from: 0, to: 1, "1〜1000番のデータ", detail: "番号は1バイトごとに付ける", tone: .request),
-                .message(from: 1, to: 0, "ACK 1001", detail: "次は1001番が欲しい", tone: .response),
+                .message(from: 0, to: 1, "1〜1000番のデータ", detail: "番号は1バイトごとに付ける\n（図では、1番から）", tone: .request),
+                .message(from: 1, to: 0, "ACK 1001", detail: "届いた知らせ（確認応答）\n次は1001番が欲しい", tone: .response),
             ]),
             .init(caption: "途中が失われると、同じ番号を返し続けます。", events: [
                 .message(from: 0, to: 1, "1001番から", tone: .request, isLost: true),
@@ -181,8 +184,8 @@ enum TCPScenes {
             .init(caption: "最後が失われると、待ってから送り直します。", events: [
                 .message(from: 0, to: 1, "最後のデータ", tone: .request, isLost: true),
                 .note(at: 1, "後に続くデータがなく\n失われたと気付けない", tone: .waiting),
-                .note(at: 0, "ACKが来ない", tone: .waiting),
-                .marker("0.3秒待つ"),
+                .note(at: 0, "ACKが来ない\n往復の時間から決めた分だけ待つ", tone: .waiting),
+                .marker("0.3秒後（往復に0.1秒かかる場合）"),
                 .message(from: 0, to: 1, "最後のデータ", detail: "再送", tone: .request),
                 .message(from: 1, to: 0, "ACK", detail: "届いた", tone: .response),
             ], startsNewPage: true),
@@ -249,13 +252,13 @@ enum TCPScenes {
         steps: [
             .init(caption: "片方が、もう送らないことを伝えます。", events: [
                 .note(at: 0, "アプリがcloseを呼ぶ", tone: .request),
-                .message(from: 0, to: 1, "FIN", detail: "もう送らない", tone: .request),
+                .message(from: 0, to: 1, "FIN", detail: "もう送らない\n（この向きだけを閉じる）", tone: .request),
                 .message(from: 1, to: 0, "ACK", detail: "分かった", tone: .response),
                 .note(at: 1, "CLOSE_WAIT\n自分のcloseを待つ状態"),
             ]),
             .init(caption: "もう片方も閉じると、終わります。", events: [
                 .note(at: 1, "アプリがcloseを呼ぶ", tone: .request),
-                .message(from: 1, to: 0, "FIN", detail: "こちらも送らない", tone: .request),
+                .message(from: 1, to: 0, "FIN", detail: "逆の向きも閉じる", tone: .request),
                 .message(from: 0, to: 1, "ACK", detail: "分かった", tone: .response),
                 .note(at: 1, "終了", tone: .response),
             ]),
@@ -281,9 +284,9 @@ enum TCPScenes {
         }
         return TimelineDiagram(
             groups: [
-                .init(title: "先に閉じた側", lanes: lanes("TIME_WAIT", color: DiagramTone.note.color, length: 60, after: "消える")),
+                .init(title: "先に閉じた側：多いだけなら、異常ではない", lanes: lanes("TIME_WAIT", color: DiagramTone.note.color, length: 60, after: "消える")),
                 .init(title: "閉じられた後、closeを忘れた側", lanes: lanes("CLOSE_WAIT のまま消えない", color: DiagramTone.failure.color, length: 120) + [
-                    .init(name: "次の接続", segments: [.init(start: 30, end: 120, label: "数の上限に達すると、受け取れない", color: DiagramTone.failure.color, style: .text)]),
+                    .init(name: "次の接続", segments: [.init(start: 30, end: 120, label: "プロセスの上限に達し、受け取れない", color: DiagramTone.failure.color, style: .text)]),
                 ]),
             ],
             steps: [
@@ -298,7 +301,7 @@ enum TCPScenes {
     private static let pool = BlockDiagram(
         blocks: [
             .init(id: "workName", text: "処理", x: 0, width: 0.24, y: 0, style: .label),
-            .init(id: "poolName", text: "プール\n作った接続の置き場", x: 0.33, width: 0.38, y: 0, style: .label, lines: 2),
+            .init(id: "poolName", text: "コネクションプール\n作った接続の置き場", x: 0.33, width: 0.38, y: 0, style: .label, lines: 2),
             .init(id: "work1", text: "処理1", x: 0, width: 0.24, y: 48),
             .init(id: "work2", text: "処理2", x: 0, width: 0.24, y: 92),
             .init(id: "work3", text: "処理3", x: 0, width: 0.24, y: 136),
@@ -314,6 +317,7 @@ enum TCPScenes {
                 .together([.link(from: "work1", to: "a", .request, label: "借りる"), .text("a", "使用中", .request)]),
                 .together([.link(from: "work2", to: "b", .request, label: "借りる"), .text("b", "使用中", .request)]),
                 .text("work3", "空きを待つ", .waiting),
+                .text("result", "上限の2本までなので、接続が増えすぎない", .response),
             ]),
             .init(caption: "返された接続を、次の処理が使います。", events: [
                 .text("b", "使用中"), .text("a", "使用中"), .text("work3", "空きを待つ"),
@@ -339,17 +343,21 @@ enum TCPScenes {
         steps: [
             .init(caption: "途中の機器は、通す接続を記録しています。", events: [
                 .message(from: 0, to: 2, "SQL", tone: .request),
-                .note(at: 1, "接続を記録", tone: .response),
+                .note(at: 1, "NATは、アドレスを\n書き換えるため\n接続を記録する", tone: .response),
                 .message(from: 2, to: 0, "結果", tone: .response),
                 .marker("通信のない時間が続く"),
                 .note(at: 1, "使っていないとみなし\n記録を消す", tone: .failure),
             ]),
             .init(caption: "記録がないので、次の通信が失敗します。", events: [
+                .marker("記録が消えた後"),
                 .message(from: 0, to: 1, "SQL", tone: .request),
                 .note(at: 1, "知らない接続", tone: .failure),
                 .message(from: 1, to: 0, "RST", detail: "拒否", tone: .failure),
                 .note(at: 0, "Connection reset by peer\n（接続が切れた）", tone: .failure),
-            ]),
+                .marker("返事をせずに捨てる機器の場合"),
+                .message(from: 0, to: 1, "SQL", tone: .request, isLost: true),
+                .note(at: 0, "返事がないまま待つ", tone: .waiting),
+            ], startsNewPage: true),
             .init(caption: "確認の通信を続けると、記録が残ります。", events: [
                 .marker("keepaliveを有効にした場合"),
                 .message(from: 0, to: 2, "SQL", tone: .request),
@@ -380,7 +388,7 @@ enum TCPScenes {
             .init(id: "slowNext", text: "", x: 0.69, width: 0.31, y: 262, style: .note, lines: 3),
         ],
         steps: [
-            .init(caption: "接続だけを試し、結果を3つに分けます。", events: [
+            .init(caption: "どこまで進むかで、調べる場所を絞ります。", events: [
                 .mark(["start"], .request),
                 .together([.link(from: "start", to: "refused", .failure), .mark(["refused"], .failure)]),
                 .text("refusedNext", "相手には届いた\nプロセスと\nポートを見る", .failure),
