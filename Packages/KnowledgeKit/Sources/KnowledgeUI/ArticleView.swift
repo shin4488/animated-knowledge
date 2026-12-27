@@ -110,9 +110,11 @@ struct ArticleView: View {
             onEvent(.topicShown(topicID: topic.id))
             // 画面全体をつかむと playback と互いに参照し合い、ページを閉じても解放されないため、使う値だけを渡す
             playback.onEvent = { [onEvent, topicID = topic.id] event in
+                let speed = PlaybackSpeed.current
                 switch event {
-                case .started(let id): onEvent(.sceneStarted(topicID: topicID, sceneID: id))
-                case .finished(let id): onEvent(.sceneFinished(topicID: topicID, sceneID: id))
+                case .started(let id): onEvent(.sceneStarted(topicID: topicID, sceneID: id, speed: speed))
+                case .finished(let id): onEvent(.sceneFinished(topicID: topicID, sceneID: id, speed: speed))
+                case .speedChanged(let id): onEvent(.playbackSpeedChanged(topicID: topicID, sceneID: id, speed: speed))
                 }
             }
         }

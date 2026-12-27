@@ -93,10 +93,12 @@ final class AppAnalytics {
             [("section_read", ["topic_id": topicID, "section": String(format: "%02d %@", number, title)])]
         case .topicFinished(let topicID):
             [("topic_finish", ["topic_id": topicID])]
-        case .sceneStarted(let topicID, let sceneID):
-            [("scene_start", ["topic_id": topicID, "scene_id": sceneID])]
-        case .sceneFinished(let topicID, let sceneID):
-            [("scene_finish", ["topic_id": topicID, "scene_id": sceneID])]
+        case .sceneStarted(let topicID, let sceneID, let speed):
+            [("scene_start", scene(sceneID, in: topicID, speed: speed))]
+        case .sceneFinished(let topicID, let sceneID, let speed):
+            [("scene_finish", scene(sceneID, in: topicID, speed: speed))]
+        case .playbackSpeedChanged(let topicID, let sceneID, let speed):
+            [("speed_change", scene(sceneID, in: topicID, speed: speed))]
         case .codeCopied(let topicID):
             [("code_copy", ["topic_id": topicID])]
         case .topicsReordered:
@@ -104,5 +106,10 @@ final class AppAnalytics {
         case .topicOrderReset:
             [("topics_order_reset", [:])]
         }
+    }
+
+    private static func scene(_ sceneID: String, in topicID: String, speed: Double) -> [String: String] {
+        // 端末の言語によらず、0.75・1・1.25 の形にする
+        ["topic_id": topicID, "scene_id": sceneID, "playback_speed": String(format: "%g", speed)]
     }
 }

@@ -75,11 +75,13 @@ public final class ScenePlayer: Identifiable {
     }
 }
 
-/// アニメーションの再生開始・完了イベント。1回のページ表示につき、1本ごとに1度だけ通知する
+/// アニメーションの再生のイベント。開始と完了は、1回のページ表示につき、1本ごとに1度だけ通知する
 public enum ScenePlaybackEvent: Equatable, Sendable {
     /// 目次やスクロールで通り過ぎたものを含めないよう、合計で2秒以上再生したときに知らせる
     case started(id: String)
     case finished(id: String)
+    /// 利用者が、このアニメーションのメニューで再生の速さを変えた
+    case speedChanged(id: String)
 }
 
 /// 1つのページにある複数のアニメーションの再生。同時に再生するのは1本だけにする
@@ -172,7 +174,7 @@ public final class ArticlePlayback {
         autoplayIfIdle()
     }
 
-    /// `speed` は、標準の速さを 1 としたときの再生の速さ
+    /// `speed` は、1秒の間に図の時間を何秒進めるか
     public func advance(_ player: ScenePlayer, by interval: TimeInterval, speed: Double = 1) {
         guard player.isPlaying else { return }
         if !player.isWaiting { playedTimes[player.id, default: 0] += interval }

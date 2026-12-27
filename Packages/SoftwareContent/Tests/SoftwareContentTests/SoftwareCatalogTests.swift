@@ -31,6 +31,7 @@ struct SoftwareCatalogTests {
     @Test func アニメーションの長さが仕様の範囲に収まる() throws {
         for topic in try SoftwareCatalog.topics() {
             for scene in topic.scenes {
+                // 標準の速さ（図の時間の1.15倍）では、約13〜96秒
                 #expect((15 ... 110).contains(scene.timeline.duration), "\(topic.id)/\(scene.id): \(scene.timeline.duration)秒")
             }
         }

@@ -25,7 +25,7 @@ struct SettingsView: View {
                         set: { AppAnalytics.shared.setEnabled($0) }
                     ))
                 } footer: {
-                    Text("開いたテーマ、読んだ節、再生したアニメーションを、個人を特定しない形で Google Analytics に送り、解説の改善に使います。")
+                    Text("開いたテーマ、読んだ節、再生したアニメーションとその速さを、個人を特定しない形で Google Analytics に送り、解説の改善に使います。")
                 }
                 Section("このアプリについて") {
                     NavigationLink(PolicyText.privacyTitle) {

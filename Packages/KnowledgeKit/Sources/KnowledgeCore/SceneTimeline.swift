@@ -83,6 +83,7 @@ public struct SceneMoment: Sendable, Equatable {
     }
 }
 
+/// 図の時間の割り振り。秒で表し、実際に進む速さは再生するときに決める
 public struct SceneTimeline: Sendable, Equatable {
     /// 段階が変わってから図が動き始めるまでの時間。この間に、説明文が次の位置へ移る
     private static let lead: TimeInterval = 0.35

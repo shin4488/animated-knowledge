@@ -10,6 +10,7 @@ Google Analytics for Firebase で、どのテーマが読まれ、どこで読�
 | どの節で読むのをやめるか | 節の分割、順番、説明の見直し | テーマ・節別の利用者数 | `section_read` |
 | 最後まで読まれるか | 1ページの長さの見直し | 「テーマを開いた → 節を読んだ → 最後まで読んだ」のファネル | `topic_open`、`section_read`、`topic_finish` |
 | アニメーションが最後まで見られるか | 1本の長さと段階の数の見直し | アニメーション・イベント名別の回数。`scene_finish` ÷ `scene_start` が完了の割合になる | `scene_start`、`scene_finish` |
+| 標準の速さが合っているか | 標準の速さ、選べる速さの見直し | イベント名・再生の速さ別の利用者数と回数 | `scene_start`、`scene_finish`、`speed_change` の `playback_speed` |
 | 用語のリンクが使われるか | リンクを置く場所 | テーマ・開いた経路別の回数 | `topic_open` |
 | コードのコピーや並び替えが使われるか | 機能を残すか、直すか | イベント名別の利用者数と回数 | `code_copy`、`topics_reorder`、`topics_order_reset` |
 | 使い続けられているか | テーマを追加する間隔 | 新規・リピーター別の利用者数の推移 | 自動で記録される値 |
@@ -26,12 +27,13 @@ Google Analytics for Firebase で、どのテーマが読まれ、どこで読�
 | `topic_open` | テーマを開いた | `topic_id=http`、`open_source=list`（用語のリンクからなら `link`） |
 | `section_read` | 同じ節に3秒とどまった。1回の表示で、節ごとに1度 | `topic_id=formal-methods`、`section=04 反例を読む` |
 | `topic_finish` | ページの終わりが画面に入った。目次で最後の節へ移ったときも数える。1回の表示で1度 | `topic_id=http` |
-| `scene_start` | アニメーションを合計2秒以上再生したか、最後まで再生した。1回の表示で、1本ごとに1度 | `topic_id=formal-methods`、`scene_id=fm-exploration` |
+| `scene_start` | アニメーションを合計2秒以上再生したか、最後まで再生した。1回の表示で、1本ごとに1度 | `topic_id=formal-methods`、`scene_id=fm-exploration`、`playback_speed=1` |
 | `scene_finish` | アニメーションを最後まで再生した（一時停止して、段階を1つずつ最後まで送ったときも含む）。1回の表示で、1本ごとに1度 | `scene_start` と同じ |
+| `speed_change` | 図の下のメニューで、再生の速さを変えた。変えるたびに送る | `scene_start` と同じ。`playback_speed` は変えた後の速さ |
 | `code_copy` | コードをコピーした。コードの内容は送らない | `topic_id=http` |
 | `topics_reorder`、`topics_order_reset` | 一覧を並び替えた、標準の順番に戻した | なし |
 
-`topic_id`（テーマ）、`section`（節）、`scene_id`（アニメーション）、`open_source`（開いた経路）は、Google Analytics のカスタム ディメンションに登録している。パラメータを増やしたら、登録も増やさないとレポートに出ない。節の見出しやアニメーションの ID を変えると、変える前と後は別の値として数えられる。
+`topic_id`（テーマ）、`section`（節）、`scene_id`（アニメーション）、`playback_speed`（標準を1とした再生の速さ）、`open_source`（開いた経路）は、Google Analytics のカスタム ディメンションに登録している。パラメータを増やしたら、登録も増やさないとレポートに出ない。節の見出しやアニメーションの ID を変えると、変える前と後は別の値として数えられる。
 
 ## 送る条件
 
