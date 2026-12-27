@@ -19,7 +19,7 @@ HTTPSでも、隠れない情報があります。
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
 > | HTTPSでも、URLの認証用トークンが漏れる | サーバーのログやブラウザの履歴に残る | URLに、トークンやパスワードを入れない |
-> | HTTPSへ移動させても、最初の1回はHTTPで送られる | 利用者が `http://` で開いた | [`Strict-Transport-Security`](https://developer.mozilla.org/ja/docs/Web/HTTP/Reference/Headers/Strict-Transport-Security) ヘッダーを返し、次回から最初にHTTPSで接続させる。期間中はHTTPに戻せないため、短い期間から始める |
+> | HTTPSへ移動させても、最初の1回はHTTPで送られる | 利用者が `http://` で開いた | [`Strict-Transport-Security`](https://developer.mozilla.org/ja/docs/Web/HTTP/Reference/Headers/Strict-Transport-Security) ヘッダー（HSTS）を返し、次回から最初にHTTPSで接続させる。期間中はHTTPに戻せないため、短い期間から始める |
 
 ## ハンドシェイク
 

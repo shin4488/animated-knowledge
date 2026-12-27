@@ -66,7 +66,7 @@ enum DNSPoisoningScenes {
                 .init(caption: "リゾルバーは、応答の値を比べます。", events: [
                     .text("result", "DNSの多くは、接続を作らないUDPで送る\n→ 相手を確かめる手順がない", .waiting),
                     .mark(["query0"], .request), .mark(["query1"], .request), .mark(["query2"], .request), .mark(["query3"], .request),
-                    .text("result", "代わりに、応答の4つの値を比べる\nすべて同じなら、本物として受け入れる", .request),
+                    .text("result", "相手を確かめられないので、4つの値を比べる\nすべて同じなら、本物として受け入れる", .request),
                 ]),
                 .init(caption: "2つの値は、攻撃者にも分かります。", events: [
                     .text("fakeTitle", "攻撃者の\n偽の応答", .failure),

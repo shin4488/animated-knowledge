@@ -208,7 +208,7 @@ enum ProxyScenes {
                     .init(name: "サーバーB", segments: [request(8, 22, "完了"), request(36, 50, "完了")]),
                 ], result: "エラーになる"),
                 .init(title: "良い例：先に、Aへ送るのをやめる", lanes: [
-                    routing(until: 18),
+                    routing(until: 17),
                     .init(name: "SIGTERM", segments: [
                         .init(start: 26, end: 28, color: DiagramTone.note.color),
                         .init(start: 28, end: 43, label: "終了の合図", color: DiagramTone.note.color, style: .text),

@@ -92,7 +92,7 @@ DNSの答えが偽物だった場合に備え、すべての通信をHTTPSにし
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
 > | アプリが、偽のサーバーにもパスワードを送る | 証明書のエラーを消すために、確認を無効にしている。Pythonの `verify=False`、curlの `-k` など | 無効にせず、エラーの原因を直す |
-> | HTTPSのサイトなのに、偽のページが出る | 初めて開くときに `http://` を使い、HTTPSへ移る前に偽のサーバーにつながった | HSTSを設定する。初回から守るには、ブラウザに最初から登録する[プリロード](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Strict-Transport-Security#preloading_strict_transport_security)も使う |
+> | HTTPSのサイトなのに、偽のページが出る | 初めて開くときに `http://` を使い、HTTPSへ移る前に偽のサーバーにつながった | HSTS（`Strict-Transport-Security` ヘッダー）を設定する。初回から守るには、ブラウザに最初から登録する[プリロード](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Strict-Transport-Security#preloading_strict_transport_security)も使う |
 
 ## 似た障害と見分ける
 

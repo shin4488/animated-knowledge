@@ -114,7 +114,7 @@ const json = JSON.stringify(user)
 
 ## 漏れに備えるCSP
 
-[CSP（Content Security Policy）](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CSP)は、エスケープに加えて、許可していないスクリプトをブラウザに止めさせる設定です。
+[CSP（Content Security Policy）](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CSP)は、エスケープに漏れがあっても、許可していないスクリプトをブラウザに止めさせる設定です。
 
 ![CSPがないと、エスケープの漏れで入り込んだスクリプトも動き、CSPがあるとnonceの値が同じスクリプトだけが動くことと、値が応答ごとに変わるため前の値では動かないことを示した図](scene:xss-csp)
 

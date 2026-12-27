@@ -89,7 +89,7 @@ enum TransactionScenes {
         ]
     )
 
-    /// 2つの処理が、1つの在庫を読み書きする図の四角。`Top` は読む矢印、`Bottom` は書く矢印の両端
+    /// 2つの処理が、1つの在庫を読み書きする図の四角。`Top` は上の矢印（読む、実行）、`Bottom` は下の矢印（書く、結果）の両端
     private static func stockBlocks(title: String) -> [BlockDiagram.Block] {
         let columns: [(id: String, name: String, x: Double, width: Double)] = [
             ("a", "処理A\n1個売る", 0, 0.28), ("stock", "データベース", 0.38, 0.24), ("b", "処理B\n1個売る", 0.72, 0.28),

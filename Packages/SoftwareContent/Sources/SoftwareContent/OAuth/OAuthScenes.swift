@@ -106,7 +106,7 @@ enum OAuthScenes {
                     row(1, "Authorization: Basic c2No…", "アプリの秘密の値", .request),
                     .text("auth", "認可サーバー\nどちらも正しい", .response),
                 ], startsNewPage: true),
-                .init(caption: "アプリは、トークンを付けてAPIを呼びます。", events: [
+                .init(caption: "アプリは、APIに付けるトークンを受け取ります。", events: [
                     .text("title", "4. /token の応答"),
                     .text("auth", "認可サーバー\n正しいと確かめた"),
                     .link(from: "auth", to: "app", .response, label: "トークン"),

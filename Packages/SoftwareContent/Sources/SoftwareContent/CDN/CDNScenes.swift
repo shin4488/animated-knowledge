@@ -354,7 +354,10 @@ enum CDNScenes {
                 .text("origin", "新しい内容", .response),
                 .together([.text("edge", "削除", .waiting), .text("edgeNote", "次に聞かれたら\n取り寄せ直す")]),
                 .together([.link(from: "browser-out", to: "edge-in", .request, label: "確認"), .text("browserNote", "毎回\n拠点に確認する")]),
-                .together([.link(from: "origin", to: "edge", .response, label: "応答"), .text("edge", "新しい内容", .response)]),
+                .together([
+                    .link(from: "origin", to: "edge", .response, label: "応答"), .text("edge", "新しい内容", .response),
+                    .text("edgeNote", "取り寄せて\nまた60分使う", .response),
+                ]),
                 .together([.link(from: "edge-out", to: "browser-in", .response, label: "応答"), .text("browser", "新しい内容", .response)]),
                 .text("result", "次に開いたときに、新しい内容が表示される", .response),
             ], startsNewPage: true),

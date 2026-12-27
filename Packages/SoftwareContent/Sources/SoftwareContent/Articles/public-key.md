@@ -59,11 +59,13 @@ HTTPSで使う[TLS](topic:tls)や、SSHが、接続を始めるときに使い�
 ```js
 import { generateKeyPairSync, sign, verify } from "node:crypto";
 
-const { publicKey, privateKey } = generateKeyPairSync("ed25519");
+const { publicKey, privateKey } = generateKeyPairSync("ec", {
+  namedCurve: "P-384",
+});
 const body = Buffer.from('{"id":7,"amount":100}');
 
-const signature = sign(null, body, privateKey);
-const ok = verify(null, body, publicKey, signature); // true
+const signature = sign("sha384", body, privateKey);
+const ok = verify("sha384", body, publicKey, signature); // true
 ```
 
 書き換えは、HMAC（共通の鍵を使うハッシュ）でも見つけられます。
