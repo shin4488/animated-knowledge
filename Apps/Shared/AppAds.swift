@@ -14,17 +14,19 @@ final class AppAds {
     /// 同意の選択を変える導線が UMP で必要とされているか。設定に「広告の同意の設定」を表示する
     private(set) var requiresPrivacyOptions = false
 
-    @ObservationIgnored private var hasRequestedConsent = false
+    /// 同意の確認をまだ始めていないか、前回の確認が通信の失敗などで終わったか
+    @ObservationIgnored private var needsConsentUpdate = true
     @ObservationIgnored private var hasStartedSDK = false
 
-    /// 起動時に呼ぶ。同意の情報を更新し、同意が必要な地域では同意の画面を出す。広告の ID がないビルドでは何もしない
+    /// 起動したときと、アプリに戻ったときに呼ぶ。同意の情報を更新し、同意が必要な地域では同意の画面を出す。
+    /// 確認が済んだ後と、広告の ID がないビルドでは何もしない
     func gatherConsent() {
-        guard AppInfo.adMobAppID != nil, AppInfo.adMobBannerUnitID != nil, !hasRequestedConsent else { return }
+        guard AppInfo.adMobAppID != nil, AppInfo.adMobBannerUnitID != nil, needsConsentUpdate else { return }
         #if DEBUG
         // App Store 用のスクリーンショットにテスト用の広告を写さない
         if ProcessInfo.processInfo.arguments.contains("-HideAds") { return }
         #endif
-        hasRequestedConsent = true
+        needsConsentUpdate = false
         // UMP の説明には完了の処理を呼ぶスレッドが書かれていないため、メインアクターに移してから状態を変える
         ConsentInformation.shared.requestConsentInfoUpdate(with: Self.requestParameters()) { @Sendable error in
             Task { @MainActor in AppAds.shared.consentInfoUpdated(error: error) }
@@ -43,14 +45,18 @@ final class AppAds {
     private func consentInfoUpdated(error: (any Error)?) {
         guard error == nil else {
             // 更新できなかったときは、前回までの同意で判断する
+            needsConsentUpdate = true
             applyConsent()
             return
         }
         // 同意が必要な地域に移ったときは、同意の画面を閉じるのを待たずに計測を止める
         AppAnalytics.shared.consentUpdated()
         // 同意が要らない地域や同意済みのときは、画面を出さずに終わる
-        ConsentForm.loadAndPresentIfRequired(from: nil) { @Sendable _ in
-            Task { @MainActor in AppAds.shared.applyConsent() }
+        ConsentForm.loadAndPresentIfRequired(from: nil) { @Sendable error in
+            Task { @MainActor in
+                AppAds.shared.needsConsentUpdate = error != nil
+                AppAds.shared.applyConsent()
+            }
         }
     }
 

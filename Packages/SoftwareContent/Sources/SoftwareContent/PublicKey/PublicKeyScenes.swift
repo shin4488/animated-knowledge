@@ -283,9 +283,9 @@ enum PublicKeyScenes {
         .init(
             title: "楕円曲線という計算を使う方式", rows: [
                 .init(name: "P-256", publicKeyBytes: 64, signatureBytes: 64),
-                .init(name: "Ed25519", publicKeyBytes: 32, signatureBytes: 64),
+                .init(name: "P-384", publicKeyBytes: 96, signatureBytes: 96),
             ],
-            note: "短くても、RSA-3072と\n同じ程度の強さ", tone: .response,
+            note: "P-384は、RSA-3072より\n短いのに、強い", tone: .response,
             caption: "楕円曲線の方式は、短い鍵で強くできます。"
         ),
         .init(

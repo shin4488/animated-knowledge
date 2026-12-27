@@ -90,4 +90,8 @@ extension String {
     /// 文字のない四角を描くための空白だけの文字を含む
     var isBlank: Bool { allSatisfy(\.isWhitespace) }
     var lineCount: Int { components(separatedBy: "\n").count }
+    /// 狭い四角に1文字ずつ縦に並べた語を、説明文と読み上げのために1つの語に戻す
+    var joiningVerticalText: String {
+        components(separatedBy: "\n").allSatisfy { $0.count == 1 } ? replacing("\n", with: "") : self
+    }
 }

@@ -86,7 +86,7 @@ struct BlockDiagram {
                 case .link(_, _, _, let label?, true): (label + "✕", label + "（届かない）")
                 case .link(_, _, _, nil, true): ("✕", "届かない")
                 case .link(_, _, _, let label?, false): (label, label)
-                case .text(_, let text, _): text.isBlank ? nil : (text, text)
+                case .text(_, let text, _): text.isBlank ? nil : (text, text.joiningVerticalText)
                 case .link, .mark, .outline, .together: nil
                 }
             }

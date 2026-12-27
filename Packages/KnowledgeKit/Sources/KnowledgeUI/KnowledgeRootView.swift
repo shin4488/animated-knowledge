@@ -9,6 +9,7 @@ public struct KnowledgeRootView<Banner: View, Settings: View>: View {
     private let beforeOpeningTopic: @MainActor () async -> Void
     private let banner: () -> Banner
     private let settings: () -> Settings
+    @Environment(\.dynamicTypeSize) private var textSize
     @State private var path: [TopicRoute] = []
     @State private var positions = ReadingPositionStore()
     @State private var order = TopicOrderStore()
@@ -78,6 +79,10 @@ public struct KnowledgeRootView<Banner: View, Settings: View>: View {
             }
             .onAppear { onEvent(.listShown) }
             .navigationTitle(title)
+            #if os(iOS)
+            // 大きい見出しは折り返されず、文字を大きくすると途中までしか表示されない
+            .navigationBarTitleDisplayMode(textSize <= .xLarge ? .large : .inline)
+            #endif
             .navigationDestination(for: TopicRoute.self) { route in
                 if let topic = topics.first(where: { $0.id == route.topicID }) {
                     ArticleView(topic: topic, positions: positions, resumes: route.resumes, onEvent: onEvent)

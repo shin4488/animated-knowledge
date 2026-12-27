@@ -135,6 +135,8 @@ ORMは、コードのオブジェクトとテーブルの行を対応させる�
 GRANT SELECT, INSERT, UPDATE ON orders TO app;
 ```
 
+PostgreSQLで、番号を `SERIAL` の列で振っていれば、[番号を作るシーケンスにも `USAGE` を許可](https://www.postgresql.org/docs/16/sql-grant.html)します。
+
 ### エラーの見せ方
 
 ![攻撃のSQLで起きたエラーの文に、パスワードのハッシュが含まれ、全文を画面に出すと攻撃者に読まれることと、全文をログに残して番号だけを画面に出すと読まれないことを比べた図](scene:sqli-error)

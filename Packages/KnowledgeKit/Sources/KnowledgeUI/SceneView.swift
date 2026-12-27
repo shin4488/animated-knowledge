@@ -28,7 +28,7 @@ struct SceneView: View {
         } action: { visibility in
             switch visibility {
             case .shown: playback.setVisible(true, id: player.id)
-            case .partial: break
+            case .partial: playback.setPartlyVisible(id: player.id)
             case .hidden: playback.setVisible(false, id: player.id)
             }
         }

@@ -52,7 +52,7 @@ B-treeは、`=` だけでなく、`<`、`BETWEEN`、`ORDER BY` にも使えま�
 SELECT * FROM orders
 WHERE user_id = 42
 ORDER BY created_at DESC
-LIMIT 3;
+LIMIT 2;
 
 CREATE INDEX ON orders (user_id, created_at);
 ```
@@ -120,7 +120,7 @@ CREATE INDEX ON orders (user_id, created_at);
 
 ![インデックスの有無で実行計画を比べ、読み方、見積もり、実際の行数と時間、捨てた行、読んだページを、1行ずつ意味を付けて示した図](scene:index-plan)
 
-図は、一部の項目を省いています。
+図は、並列の処理を使わない設定で実行し、一部の項目を省いています。並列で動くと `Parallel Seq Scan` と出て、`rows` と捨てた行数は、1つの処理あたりの平均になります。
 
 | 表示 | 意味 | 次にすること |
 | --- | --- | --- |

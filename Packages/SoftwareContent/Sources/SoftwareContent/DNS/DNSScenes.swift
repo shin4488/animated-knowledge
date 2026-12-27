@@ -92,7 +92,7 @@ enum DNSScenes {
                 .marker("www.example.com のIPを調べる"),
                 .message(from: 0, to: 1, "wwwのIPは？", tone: .request),
                 .message(from: 1, to: 2, "wwwのIPは？", tone: .request),
-                .message(from: 2, to: 1, "203.0.113.10", detail: "TTL 300\n300秒は保存可", tone: .response),
+                .message(from: 2, to: 1, "203.0.113.10", detail: "TTL 300\n→ 300秒は保存可", tone: .response),
                 .note(at: 1, "答えを300秒保存"),
                 .message(from: 1, to: 0, "203.0.113.10", tone: .response),
             ]),

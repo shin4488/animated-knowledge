@@ -358,7 +358,7 @@ enum SSRFScenes {
                     "サーバーの中のファイルを指すURL", url: "file:///etc/passwd",
                     ["file"], isStopped: true, result: "httpsではないので、断る"
                 ), startsNewPage: true),
-                .init(caption: "内部を指すドメイン名も、同じ3で断れます。", events: run(
+                .init(caption: "IPに変えてから見るので、3で断れます。", events: run(
                     "内部のIPを、整数で書いたURL", url: "https://167772936/users",
                     ["https 443番", "10.0.3.8", "内部"], isStopped: true, result: "内部のIPなので、接続せずに断る"
                 ), startsNewPage: true),

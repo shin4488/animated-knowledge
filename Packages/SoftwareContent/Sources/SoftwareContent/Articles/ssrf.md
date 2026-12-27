@@ -47,7 +47,9 @@ Webの安全対策を扱う団体[OWASP](https://cheatsheetseries.owasp.org/chea
 ALLOWED = {"img.example.com"}
 
 u = urlsplit(url)
-ok = u.scheme == "https" and u.hostname in ALLOWED
+ok = (u.scheme == "https"
+      and u.hostname in ALLOWED
+      and u.port in (None, 443))
 ```
 
 > | 起きること | 原因 | 防ぎ方 |
@@ -128,7 +130,7 @@ IPv4だけを使うのは、IPv6には、内部のIPv4アドレスを含む書�
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
 > | セキュリティグループ（機器ごとの通信の許可）で禁止したのに、メタデータに届く | [メタデータへの通信は、制限の対象外](https://docs.aws.amazon.com/vpc/latest/userguide/vpc-security-groups.html) | IMDSv2だけを許可する。使わないなら、メタデータを無効にする |
-> | IMDSv2だけにすると、動かなくなる処理がある | IMDSv1を使う、AWSの古いライブラリが残っている | 監視サービスCloudWatchで、トークンなしの回数（[`MetadataNoToken`](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/instance-metadata-transition-to-version-2.html)）が0になってから切り替える |
+> | IMDSv2だけにすると、動かなくなる処理がある | IMDSv1を使う、AWSの古いライブラリが残っている | 監視サービスCloudWatchの [`MetadataNoToken`](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/instance-metadata-transition-to-version-2.html)（トークンなしの回数）が0になってから切り替える |
 
 ## 応答をそのまま返さない
 
