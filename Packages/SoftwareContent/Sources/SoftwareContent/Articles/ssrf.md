@@ -98,7 +98,7 @@ def open_checked(host):
 
 - `AF_INET` でIPv4だけを使います。10.0.3.8を含むIPv6の `64:ff9b::a00:308` でも、`is_global` が真になるためです。
 - `server_hostname` は、[証明書](topic:tls)で本物のサーバーかを確かめるために渡します。
-- 返した接続を、`http.client` の `HTTPSConnection` の `sock` に入れて使うと、名前は調べ直されません。
+- 返った接続を、`http.client` の `HTTPSConnection` の `sock` に入れて使うと、名前は調べ直されません。
 
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
