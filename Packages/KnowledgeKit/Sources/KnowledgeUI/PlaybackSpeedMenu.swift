@@ -7,7 +7,7 @@ enum PlaybackSpeed {
     static let standard = 1.0
     static let choices = [0.5, 0.75, standard, 1.25, 1.5, 2]
     /// 標準の速さで、図の時間（`SceneTimeline` の秒）を進める倍率
-    static let timelineRate = 1.15
+    static let timelineRate = 1.1
 
     static var current: Double { UserDefaults.standard.object(forKey: key) as? Double ?? standard }
 }
