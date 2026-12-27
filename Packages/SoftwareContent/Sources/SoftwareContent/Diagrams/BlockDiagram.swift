@@ -18,6 +18,8 @@ struct BlockDiagram {
         var style = Style.box
         /// 表示する行の数。途中の段階で増えるときは、最も多い数にする
         var lines = 1
+        /// 複数の行のそろえ方。字下げのあるコードは、左にそろえる
+        var alignment = TextAlignment.center
 
         var height: CGFloat { 26 + 14 * CGFloat(lines - 1) }
         var maxY: CGFloat { y + height }
@@ -226,6 +228,7 @@ private struct BlockDiagramView: View {
                 }
                 ForEach(diagram.blocks, id: \.id) { block in
                     blockView(block, events: events)
+                        .multilineTextAlignment(block.alignment)
                         .frame(width: frames[block.id]!.width, height: frames[block.id]!.height)
                         .scaleEffect(Self.scale(of: block, width: frames[block.id]!.width, events: events))
                         .offset(x: frames[block.id]!.minX, y: frames[block.id]!.minY)
@@ -314,7 +317,6 @@ private struct BlockDiagramView: View {
     private func label(_ text: String) -> some View {
         Text(text)
             .lineLimit(text.lineCount)
-            .multilineTextAlignment(.center)
             .minimumScaleFactor(0.8)
             // 文字のない四角は、量を表す細い帯にも使う
             .padding(.horizontal, text.isBlank ? 0 : 4)
