@@ -12,7 +12,7 @@
 | --- | --- |
 | 文書が少なく、1回で渡せる | 検索せずに、[すべて渡す](https://www.anthropic.com/engineering/contextual-retrieval) |
 | 文書が多く、答えは一部にある | RAG |
-| 件数や合計を聞かれる | SQLで集計する関数を、モデルに使わせる（[AIエージェント](topic:ai-agent)） |
+| 件数や合計を聞かれる | SQLで集計する関数を、モデルに使わせる（[AIエージェント](topic:ai-agent)）。数え方は、[セマンティックレイヤー](topic:semantic-layer)で決めておく |
 
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
