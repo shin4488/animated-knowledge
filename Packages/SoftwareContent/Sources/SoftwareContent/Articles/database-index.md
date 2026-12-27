@@ -67,6 +67,8 @@ CREATE INDEX ON orders (user_id, created_at);
 
 ![pendingの行は少ないためインデックスで取り出し、大半を占めるdoneの行はインデックスを使うと何度も行き来するため、テーブルを先頭から順に読むほうが速いことを示した図](scene:index-selectivity)
 
+多くの行を読む集計が、ほかの処理を遅くするときの対策は、[OLTPとOLAP](topic:oltp-olap)で扱います。
+
 > | 起きること | 原因 | 直し方 |
 > | --- | --- | --- |
 > | `pending` を探すだけなのに、インデックスが大きい | 98%を占める `done` の行も含んでいる | [条件を付けたインデックス](https://www.postgresql.org/docs/16/indexes-partial.html)を作る。小さく、更新の負担も少ない |

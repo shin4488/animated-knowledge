@@ -12,6 +12,7 @@ public enum SoftwareCatalog {
         case attack = "攻撃と対策"
         case cryptography = "暗号"
         case backend = "バックエンド"
+        case data = "データ基盤"
         case programming = "プログラミングと設計"
         case tools = "開発ツール"
         case ai = "AI"
@@ -48,6 +49,7 @@ public enum SoftwareCatalog {
             try topic("uuid", symbolName: "number", tags: [.backend], scenes: UUIDScenes.all),
             try topic("cache", symbolName: "memorychip", tags: [.backend], scenes: CacheScenes.all),
             try topic("message-queue", symbolName: "tray.full", tags: [.backend], scenes: MessageQueueScenes.all),
+            try topic("oltp-olap", symbolName: "tablecells", tags: [.backend, .data], scenes: OLTPOLAPScenes.all),
             try topic("git", symbolName: "arrow.triangle.merge", tags: [.tools], scenes: GitScenes.all),
             try topic("docker", symbolName: "shippingbox", tags: [.tools], scenes: DockerScenes.all),
             try topic("ai-agent", symbolName: "arrow.triangle.2.circlepath", tags: [.ai], scenes: AIAgentScenes.all),
