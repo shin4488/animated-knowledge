@@ -148,6 +148,6 @@ Reactは、変更の前と後のstate（画面の元になる値）を、[`Objec
 > | --- | --- | --- |
 > | TypeScript | 引数を [`readonly Order[]`](https://www.typescriptlang.org/docs/handbook/2/objects.html#the-readonlyarray-type) や `Readonly<Order>` にする | 型の検査でエラーになる |
 > | Python | [`@dataclass(frozen=True)`](https://docs.python.org/3/library/dataclasses.html#frozen-instances) を付ける | 実行したときにエラーになる |
-> | JavaScript | [`Object.freeze(order)`](https://developer.mozilla.org/ja/docs/Web/JavaScript/Reference/Global_Objects/Object/freeze) で変更できなくしてから渡す | モジュール（`import` を使うファイル）では、エラーになる |
+> | JavaScript | [`Object.freeze(order)`](https://developer.mozilla.org/ja/docs/Web/JavaScript/Reference/Global_Objects/Object/freeze) で変更できなくしてから渡す | 実行したときにエラーになる |
 >
-> テストで `Object.freeze` した注文を渡すと、その注文を変えている関数を見つけられます。`"use strict"` のない古い形式のファイルでは、代入しても何も起きないので、見つけられません。
+> テストで `Object.freeze` した注文を渡すと、その注文を変えている関数を見つけられます。ただし、エラーになるのは、モジュール（`import` を使うファイル）か、`"use strict"` を書いたファイルです。それ以外の古い形式のファイルでは、代入しても何も起きません。
