@@ -30,6 +30,7 @@ public enum SoftwareCatalog {
             try topic("react-rendering", symbolName: "square.stack.3d.up", scenes: ReactRenderingScenes.all),
             try topic("database-index", symbolName: "list.number", scenes: DatabaseIndexScenes.all),
             try topic("transaction", symbolName: "cylinder.split.1x2", scenes: TransactionScenes.all),
+            try topic("uuid", symbolName: "number", scenes: UUIDScenes.all),
             try topic("cache", symbolName: "memorychip", scenes: CacheScenes.all),
             try topic("message-queue", symbolName: "tray.full", scenes: MessageQueueScenes.all),
             try topic("git", symbolName: "arrow.triangle.merge", scenes: GitScenes.all),

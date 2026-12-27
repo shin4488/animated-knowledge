@@ -74,7 +74,7 @@ HTTP/1.1以降は、[接続を閉じずに次のリクエストでも使う](htt
 
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
-> | 注文や決済が、二重に登録される | 応答が届かず、POSTを再送した | キーを受け取り、キーの列に一意制約（重複を禁じる設定）を付ける。決済サービスの[Stripe](https://docs.stripe.com/api/idempotent_requests)も同じ方法 |
+> | 注文や決済が、二重に登録される | 応答が届かず、POSTを再送した | 送る側が[UUID](topic:uuid)などで作ったキーを受け取り、キーの列に一意制約（重複を禁じる設定）を付ける。決済サービスの[Stripe](https://docs.stripe.com/api/idempotent_requests)も同じ方法 |
 > | 操作していないのに、データが消える | [検索エンジンの巡回や、ブラウザの先読みがGETを送った](https://www.rfc-editor.org/rfc/rfc9110.html#section-9.2.1) | GETで更新や削除をしない |
 > | 応答のないAPIを、待ち続ける | タイムアウトがない。Pythonのrequestsは[指定しないと待ち続ける](https://requests.readthedocs.io/en/latest/user/quickstart/#timeouts) | タイムアウトを必ず設定する |
 > | 一斉の再試行で、相手がさらに遅くなる | 同じ間隔で、何度も再送した | 回数に上限を付け、1秒、2秒、4秒と延ばし、ランダムな時間を足す。[`Retry-After`](https://developer.mozilla.org/ja/docs/Web/HTTP/Reference/Headers/Retry-After) で時間が示されれば、それだけ待つ |

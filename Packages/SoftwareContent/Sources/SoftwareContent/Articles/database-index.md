@@ -28,7 +28,7 @@ PostgreSQLもMySQLも、標準のインデックスは、木の形をしたB-tre
 > | --- | --- | --- |
 > | 利用者ごとの一覧も、利用者の削除も遅い | PostgreSQLは、[外部キー（別のテーブルの行を指す列）にインデックスを自動で作らない](https://www.postgresql.org/docs/16/ddl-constraints.html#DDL-CONSTRAINTS-FK) | `orders.user_id` のように、親から子を探す列には自分で作る |
 >
-> 主キーと、一意制約（重複を断る設定）の列には、自動で作られます。
+> 主キーと、一意制約（重複を断る設定）の列には、自動で作られます。主キーに使うIDの種類は、追加の速さに影響します。[UUID](topic:uuid)で扱います。
 
 ## 複合インデックス
 
