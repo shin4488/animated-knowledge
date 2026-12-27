@@ -9,7 +9,7 @@ public enum SoftwareCatalog {
         case network = "ネットワーク"
         case browser = "ブラウザ"
         case authentication = "認証"
-        case attack = "攻撃と対策"
+        case security = "セキュリティ"
         case cryptography = "暗号"
         case backend = "バックエンド"
         case data = "データ基盤"
@@ -24,7 +24,7 @@ public enum SoftwareCatalog {
         [
             try topic("http", symbolName: "arrow.left.arrow.right", tags: [.network], scenes: HTTPScenes.all),
             try topic("dns", symbolName: "magnifyingglass", tags: [.network], scenes: DNSScenes.all),
-            try topic("dns-poisoning", symbolName: "exclamationmark.magnifyingglass", tags: [.network, .attack], scenes: DNSPoisoningScenes.all),
+            try topic("dns-poisoning", symbolName: "exclamationmark.magnifyingglass", tags: [.network, .security], scenes: DNSPoisoningScenes.all),
             try topic("tcp", symbolName: "point.3.connected.trianglepath.dotted", tags: [.network], scenes: TCPScenes.all),
             try topic("tls", symbolName: "lock", tags: [.network, .cryptography], scenes: TLSScenes.all),
             try topic("proxy", symbolName: "arrow.triangle.branch", tags: [.network], scenes: ProxyScenes.all),
@@ -38,10 +38,10 @@ public enum SoftwareCatalog {
             try topic("oauth", symbolName: "person.crop.circle.badge.checkmark", tags: [.authentication], scenes: OAuthScenes.all),
             try topic("jwt", symbolName: "text.badge.checkmark", tags: [.authentication, .cryptography], scenes: JWTScenes.all),
             try topic("passkey", symbolName: "key.horizontal", tags: [.authentication, .cryptography], scenes: PasskeyScenes.all),
-            try topic("sql-injection", symbolName: "character.cursor.ibeam", tags: [.attack, .backend], scenes: SQLInjectionScenes.all),
-            try topic("xss", symbolName: "chevron.left.forwardslash.chevron.right", tags: [.attack, .browser], scenes: XSSScenes.all),
-            try topic("csrf", symbolName: "person.fill.questionmark", tags: [.attack, .browser], scenes: CSRFScenes.all),
-            try topic("ssrf", symbolName: "server.rack", tags: [.attack, .backend], scenes: SSRFScenes.all),
+            try topic("sql-injection", symbolName: "character.cursor.ibeam", tags: [.security, .backend], scenes: SQLInjectionScenes.all),
+            try topic("xss", symbolName: "chevron.left.forwardslash.chevron.right", tags: [.security, .browser], scenes: XSSScenes.all),
+            try topic("csrf", symbolName: "person.fill.questionmark", tags: [.security, .browser], scenes: CSRFScenes.all),
+            try topic("ssrf", symbolName: "server.rack", tags: [.security, .backend], scenes: SSRFScenes.all),
             try topic("pass-by-value", symbolName: "doc.on.doc", tags: [.programming], scenes: PassByValueScenes.all),
             try topic("object-oriented", symbolName: "cube", tags: [.programming], scenes: ObjectOrientedScenes.all),
             try topic("design-patterns", symbolName: "square.grid.2x2", tags: [.programming], scenes: DesignPatternsScenes.all),
