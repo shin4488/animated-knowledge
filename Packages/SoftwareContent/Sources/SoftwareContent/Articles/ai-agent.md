@@ -92,7 +92,7 @@ def run(history, max_turns=10):
 > | --- | --- | --- |
 > | 似た別のツールが選ばれる | 説明が短く、違いが分からない | [いつ使い、いつ使わないか](https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools)を、説明に書く |
 > | ツールを増やすと、選び間違いが増える | 選択肢が多い | [その仕事で使うものだけ](https://developers.openai.com/api/docs/guides/function-calling#best-practices-for-defining-functions)を渡す |
-> | 引数の組み合わせを間違える | 何でもできる、大きなツールにしている | `run_sql` ではなく、`get_order` のように用途を絞る |
+> | 引数の組み合わせを間違える | 何でもできる、大きなツールにしている | `run_sql` ではなく、`get_order` のように用途を絞る。集計なら、[セマンティックレイヤー](topic:semantic-layer)の指標と切り口の名前を引数にする |
 
 ## 外部の文章に紛れた指示
 
