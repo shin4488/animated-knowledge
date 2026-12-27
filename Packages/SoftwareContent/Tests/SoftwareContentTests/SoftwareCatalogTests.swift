@@ -22,6 +22,12 @@ struct SoftwareCatalogTests {
         #expect(Set(ids).count == ids.count)
     }
 
+    @Test func すべてのテーマにタグがありどのタグにもテーマがある() throws {
+        let topics = try SoftwareCatalog.topics()
+        #expect(topics.filter(\.tags.isEmpty).map(\.id) == [])
+        #expect(Set(topics.flatMap(\.tags)) == Set(SoftwareCatalog.tags))
+    }
+
     @Test func 記事が使うアニメーションと用意したアニメーションが一致する() throws {
         for topic in try SoftwareCatalog.topics() {
             #expect(topic.article.sceneIDs == topic.scenes.map(\.id), "\(topic.id)")

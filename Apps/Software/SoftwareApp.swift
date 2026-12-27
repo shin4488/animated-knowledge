@@ -19,7 +19,7 @@ struct SoftwareApp: App {
 
     var body: some Scene {
         WindowGroup {
-            KnowledgeRootView(title: AppInfo.name, topics: topics) { event in
+            KnowledgeRootView(title: AppInfo.name, topics: topics, tags: SoftwareCatalog.tags) { event in
                 AppAnalytics.shared.log(event)
             } beforeOpeningTopic: {
                 await InterstitialAds.shared.presentIfDue()

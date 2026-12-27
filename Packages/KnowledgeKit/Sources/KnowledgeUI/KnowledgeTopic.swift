@@ -48,13 +48,16 @@ public struct KnowledgeTopic: Identifiable, Sendable {
     public let article: Article
     public let symbolName: String
     public let scenes: [KnowledgeScene]
+    /// このテーマに付けたタグ。一覧の絞り込みに使う
+    public let tags: [String]
 
     public var id: String { article.id }
 
-    public init(article: Article, symbolName: String, scenes: [KnowledgeScene]) {
+    public init(article: Article, symbolName: String, scenes: [KnowledgeScene], tags: [String] = []) {
         self.article = article
         self.symbolName = symbolName
         self.scenes = scenes
+        self.tags = tags
     }
 
     func scene(id: String) -> KnowledgeScene? { scenes.first { $0.id == id } }
