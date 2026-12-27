@@ -4,11 +4,9 @@
 
 ## なぜパスワードをやめるのか
 
-パスワードも使い捨てコードも、入力した相手に知られます。
-
 ![偽サイトが、入力されたパスワードと使い捨てコードを期限内に本物へ送ってログインできるのに対し、パスキーでは、開いているページのドメインが違うため使えず、エラーだけが返り、何も盗まれないことを順に示した図](scene:passkey-phishing)
 
-米国の標準化機関NISTの指針も、手で入力するコードは[フィッシング耐性があるとはみなさない](https://pages.nist.gov/800-63-4/sp800-63b.html#verifimpers)としています（2025年8月）。
+米国の標準化機関NISTの指針も、手で入力するコードを、偽サイトに強い方法とは[みなしていません](https://pages.nist.gov/800-63-4/sp800-63b.html#verifimpers)（2025年8月）。
 
 | 比べる点 | パスワード | パスキー |
 | --- | --- | --- |
@@ -19,11 +17,9 @@
 
 ## 登録する
 
-パスキーの中身は、[公開鍵と秘密鍵](topic:public-key)の組です。ブラウザのWebAuthnというAPIで作ります。
+![サーバーが今回だけ使うチャレンジを送り、端末が本人を確かめて、サイト専用の秘密鍵と公開鍵の組であるパスキーを作り、チャレンジと公開鍵をサーバーに返し、秘密鍵は送らないことを示した図](scene:passkey-register)
 
-![サーバーが今回だけ使うチャレンジを送り、端末が本人を確かめてサイト専用の鍵の組を作り、チャレンジと公開鍵をサーバーに返し、秘密鍵は送らないことを示した図](scene:passkey-register)
-
-パスキーを作る `navigator.credentials.create()` に渡す主な設定は、次のとおりです。
+鍵の組の仕組みは、[公開鍵と秘密鍵](topic:public-key)で扱います。作るときは、ブラウザのWebAuthnというAPIの `navigator.credentials.create()` に、次のような設定を渡します。
 
 | 設定 | 値と理由 |
 | --- | --- |
@@ -37,13 +33,13 @@
 
 ![サーバーが今回だけ使うチャレンジを送り、端末が本人を確かめてチャレンジとオリジンに秘密鍵で署名し、サーバーが公開鍵で検証してセッションのCookieを渡すことを示した図](scene:passkey-login)
 
-検証が済んだ後は、パスワードでログインしたときと同じです。[セッション](topic:auth)で、ログインを保ちます。
+この後は、パスワードのときと同じく、[セッション](topic:auth)でログインを保ちます。
 
 ## 偽サイトで使えない理由
 
-![ブラウザが、開いているページのドメインとパスキーのRP IDを比べ、同じドメインとサブドメインでは使え、別のドメインでは似た名前でも、本物のドメインを指定しても使えず、許可する一覧に載せた別のドメインでは使えることを示した図](scene:passkey-rp-id)
+![ブラウザが、開いているページのドメインとパスキーのRP IDを比べ、同じドメインとサブドメインでは使え、別のドメインでは似た名前でも、本物のドメインを指定しても使えず、本物のドメインに置いた許可の一覧に載せた別のドメインでは使えることを示した図](scene:passkey-rp-id)
 
-許可するオリジン（関連オリジン）の一覧は、`https://shop.example/.well-known/webauthn` に置きます。Chrome 128、Safari 18、Firefox 152から[使えます](https://passkeys.dev/device-support/)（2026年9月）。
+関連オリジンは、Chrome 128、Safari 18、Firefox 152から[使えます](https://passkeys.dev/device-support/)（2026年9月）。
 
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
@@ -52,11 +48,9 @@
 
 ## サーバーで確かめる
 
-ログインを認める前に、[決められた項目](https://www.w3.org/TR/webauthn-3/#sctn-verifying-assertion)をすべて確かめます。
+![名前を入力していない人の公開鍵を、応答のidで探し、userHandleがその持ち主の番号と同じかを確かめた後、ログイン用か、今回送ったチャレンジか、自分のサイトとドメインか、操作と本人確認が済んでいるか、公開鍵で署名を検証できるかを、サーバーが順に確かめることを示した図](scene:passkey-verify)
 
-![届いた応答について、ログイン用か、今回送ったチャレンジか、自分のサイトとドメインか、操作と本人確認が済んでいるか、公開鍵で署名を検証できるかを、サーバーが順に確かめることを示した図](scene:passkey-verify)
-
-名前を入力しないログインでは、保存しておいた公開鍵を応答の `id` で探し、`userHandle`（登録時の `user.id`）が、その持ち主の番号と同じかを確かめます。残りの検証は、次のように書けます。`base64url` はデータをURLに使える文字だけで表す形式、`der` と `spki` は鍵の保存形式です。図の値は、Chromeの試験用の機能で作りました。
+[仕様で決められた項目](https://www.w3.org/TR/webauthn-3/#sctn-verifying-assertion)を、公開鍵を探した後から順に確かめる例です。`base64url` はデータをURLに使える文字だけで表す形式、`der` と `spki` は鍵の保存形式です。
 
 ```js
 import {
@@ -102,9 +96,9 @@ function verifyLogin(res, challenge, passkey) {
 
 ## ログイン画面を作る
 
-![ページを開いたときにgetを呼んで待ち、入力欄に触れるとパスキーとパスワードが同じ一覧に並び、パスキーがある人は署名で、ない人は同じ画面でパスワードを選んでログインすることを示した図](scene:passkey-autofill)
+![入力欄のautocompleteにwebauthnを書き、ページを開いたときに、mediationをconditionalにしたgetを呼んで選ばれるまで待ち、入力欄に触れるとパスキーとパスワードが同じ一覧に並び、パスキーがある人は署名で、ない人は同じ画面でパスワードを選んでログインすることを示した図](scene:passkey-autofill)
 
-入力欄に `webauthn` を書き、選ばれるまで待つ `mediation: "conditional"` を付けて `get()` を呼びます。候補に出るのは、[Chrome 108、Safari 16.1、Firefox 122から](https://passkeys.dev/device-support/)です。JSONを引数の形に変える `parseRequestOptionsFromJSON()` は、[2025年3月](https://developer.mozilla.org/en-US/docs/Web/API/PublicKeyCredential/parseRequestOptionsFromJSON_static)に、主要なブラウザで使えるようになりました。
+候補に出るのは、[Chrome 108、Safari 16.1、Firefox 122から](https://passkeys.dev/device-support/)です。JSONを引数の形に変える `parseRequestOptionsFromJSON()` は、[2025年3月](https://developer.mozilla.org/en-US/docs/Web/API/PublicKeyCredential/parseRequestOptionsFromJSON_static)から、主要なブラウザで使えます。
 
 ```html
 <input name="email"
@@ -136,9 +130,9 @@ await fetch("/passkey/login", {
 
 ## 端末の間で同期する
 
-![iPhoneのパスキーが暗号化されてMacに同期され、サーバーの公開鍵は1つのままであることと、同期されないWindowsのPCでは、QRコードをiPhoneで読み取るか、別のパスキーを作ることを示した図](scene:passkey-sync)
+![iPhoneのパスキーが暗号化されてMacに同期され、サーバーの公開鍵は1つのままであることと、同期されないWindowsのPCでは、QRコードをiPhoneで読み取るか、別のパスキーを作ること、同期できるパスキーかを、端末が返すflagsの右から4番目と5番目の桁で見分けられることを示した図](scene:passkey-sync)
 
-同期の範囲は、保存先で決まります（各社の文書を2026年12月に確認）。
+`flags` の各桁の意味は、[仕様](https://www.w3.org/TR/webauthn-3/#sctn-credential-backup)にあります。同期の範囲は、保存先で決まります（2026年12月に確認）。
 
 | 保存先 | 使える範囲 |
 | --- | --- |
@@ -149,17 +143,15 @@ await fetch("/passkey/login", {
 
 Androidでは、2026年9月から、対応するパスワード管理アプリの間でパスキーを[移せます](https://blog.google/products-and-platforms/platforms/android/switch-password-managers/)。
 
-同期できるパスキーかどうかは、`authenticatorData` の[フラグ](https://www.w3.org/TR/webauthn-3/#sctn-credential-backup)で分かります。`00011101` の右から4番目が「同期できる」、5番目が「同期済み」です。同期できないパスキーだけの人には、別の保存先にもう1つ作るよう勧めます。
-
 > | 起きること | 原因 | 直し方 |
 > | --- | --- | --- |
 > | QRコードを読み取っても、ログインが進まない | スマートフォンが[近くにあるか](https://support.microsoft.com/en-us/accounts-billing/security/what-are-passkeys-why-they-matter)も確かめている | [Bluetoothをオン](https://support.google.com/accounts/answer/13548313?hl=en)にする |
 
 ## 端末をなくしたとき
 
-![同期するパスキーは同期先から戻り、同期しないパスキーは予備を使うことと、復旧の手順がメールのリンクだけだと攻撃者も入れるため、2つの別々の方法で確かめ、連絡先に知らせることを示した図](scene:passkey-recovery)
+![同期するパスキーは同期先で本人の確認が済むと戻り、同期しないパスキーは予備を使うことと、復旧の手順がメールのリンクだけだと攻撃者も入れるため、2つの別々の方法で確かめ、連絡先に知らせることを示した図](scene:passkey-recovery)
 
-同期先から戻すときも、本人の確認があります。Appleでは、アカウントのパスワード、登録した電話番号に届くコード、前の端末のパスコードを[求められます](https://support.apple.com/en-us/102195)（2024年9月）。
+同期先から戻すとき、Appleでは、前の端末のパスコードなども[求められます](https://support.apple.com/en-us/102195)（2024年9月）。
 
 [2つの方法](https://pages.nist.gov/800-63-4/sp800-63b.html#recovery-at-aal2)での確認と、連絡先への[通知](https://pages.nist.gov/800-63-4/sp800-63b.html#recoverynotification)は、2要素の認証（2種類の手段で確かめる方法）が要るアカウントの復旧に、NISTの指針が求める条件です。
 
@@ -170,7 +162,7 @@ Androidでは、2026年9月から、対応するパスワード管理アプリ�
 
 ## パスキーでも防げないこと
 
-パスキーが守るのは、ログインのときだけです。ログインの後は、[Cookie](topic:cookie)などの、セッションの値を守る必要があります。
+ログインの後に使う[Cookie](topic:cookie)などの値は、パスキーでは守れません。
 
 ![ログイン後のCookieを不正なソフトに盗まれると、別の端末でも利用者の情報を見られるが、重要な操作の前に署名を求めると、Cookieだけでは進めないことを示した図](scene:passkey-limits)
 
@@ -185,7 +177,7 @@ Androidでは、2026年9月から、対応するパスワード管理アプリ�
 
 ![APIの有無、RP ID、端末の署名、サーバーの検証の順に調べ、止まった場所ごとに、出るエラーと原因を示した図](scene:passkey-troubleshooting)
 
-次は、Chrome 159で確かめたエラーです。
+Chrome 159で確かめたエラーです。
 
 | エラー | 原因 |
 | --- | --- |

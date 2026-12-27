@@ -7,6 +7,7 @@ enum DatabaseIndexScenes {
         fullScan.scene(id: "index-full-scan"),
         btree.scene(id: "index-btree"),
         composite.scene(id: "index-composite"),
+        function.scene(id: "index-function"),
         selectivity.scene(id: "index-selectivity"),
         write.scene(id: "index-write"),
         plan.scene(id: "index-plan"),
@@ -28,8 +29,9 @@ enum DatabaseIndexScenes {
                 .init(id: "count", text: "読んだ行 0", x: 0.64, width: 0.36, y: 34, style: .label),
                 .init(id: "start", text: "", x: 0.64, width: 0.36, y: 62, style: .note, lines: 2),
                 .init(id: "found", text: "", x: 0.64, width: 0.36, y: 108, style: .note, lines: 3),
-                .init(id: "result", text: "", x: 0.64, width: 0.36, y: 200, style: .note, lines: 2),
-                .init(id: "scale", text: "", x: 0.64, width: 0.36, y: 246, style: .note, lines: 2),
+                .init(id: "term", text: "", x: 0.64, width: 0.36, y: 168, style: .note, lines: 2),
+                .init(id: "result", text: "", x: 0.64, width: 0.36, y: 214, style: .note, lines: 2),
+                .init(id: "scale", text: "", x: 0.64, width: 0.36, y: 260, style: .note, lines: 2),
             ] + users.indices.map {
                 .init(id: row($0), text: "id=\($0 + 1)  user_id=\(users[$0])", x: 0, width: 0.6, y: 62 + CGFloat($0) * 30)
             },
@@ -42,6 +44,7 @@ enum DatabaseIndexScenes {
                     .text("found", "1件見つかった\nまだあるかも\n→ 最後まで読む"),
                 ] + read(2 ..< 8)),
                 .init(caption: "行が増えるほど、読む量も増えます。", events: [
+                    .text("term", "全部の行を読む\n＝フルスキャン"),
                     .together([.text("result", "必要なのは2行\n読んだのは8行", .failure), .mark(["count"], .failure)]),
                     .text("scale", "100万行あれば\n100万行を読む", .failure),
                 ]),
@@ -73,7 +76,7 @@ enum DatabaseIndexScenes {
                     .init(id: "tableName", text: "テーブル\n保存順", x: 0, width: 0.17, y: 240, style: .label, lines: 2),
                     .init(id: "from", text: "", x: 0.494, width: 0.12, y: 184, style: .label),
                     .init(id: "to", text: "", x: 0.88, width: 0.12, y: 184, style: .label),
-                    .init(id: "note", text: "", x: 0, width: 1, y: 290, style: .note),
+                    .init(id: "note", text: "", x: 0, width: 1, y: 290, style: .note, lines: 2),
                 ] + entries.indices.map {
                     .init(id: entry($0), text: "\(entries[$0].user)\n行\(entries[$0].row)", x: entryX($0), width: 0.09, y: 130, lines: 2)
                 } + users.indices.map {
@@ -91,7 +94,7 @@ enum DatabaseIndexScenes {
                         .text("note", "リーフには、値と、行の場所が並ぶ"),
                         .together([.mark([entry(4)], .response), .link(from: entry(4), to: row(2), .response, label: "行2にある"), .mark([row(2)], .response)]),
                         .together([.mark([entry(5)], .response), .link(from: entry(5), to: row(6), .response, label: "行6にある"), .mark([row(6)], .response)]),
-                        .text("note", "8行のうち、必要な2行だけを読んだ", .response),
+                        .text("note", "8行のうち、必要な2行だけを読んだ\n100万行でも3段なので、3ページで場所が分かる", .response),
                     ]),
                     .init(caption: "値の順に並ぶので、範囲の検索にも使えます。", events: [
                         .text("query", "user_idが30以上の注文を探す"),
@@ -100,7 +103,7 @@ enum DatabaseIndexScenes {
                         read(3),
                         .together([.text("from", "30"), .text("to", "右端"), .link(from: "from", to: "to", .response, label: "右へ順に読む")]),
                         read(4), read(5), read(6), read(7),
-                        .text("note", "隣のリーフへ続けて読み、5行の場所が分かる", .response),
+                        .text("note", "隣のリーフへ続けて読み、5行の場所が分かる\n<、BETWEEN、ORDER BYでも、この並びを使える", .response),
                     ], startsNewPage: true),
                 ]
             )
@@ -116,7 +119,7 @@ enum DatabaseIndexScenes {
         }
         return BlockDiagram(
             blocks: [
-                .init(id: "title", text: "user_idとcreated_atを組み合わせたインデックス", x: 0, width: 1, y: 0),
+                .init(id: "title", text: "複合インデックス（2つの列の組み合わせ）", x: 0, width: 1, y: 0),
                 .init(id: "userHead", text: "user_id", x: 0, width: 0.2, y: 32, style: .label),
                 .init(id: "dateHead", text: "created_at", x: 0.21, width: 0.25, y: 32, style: .label),
                 .init(id: "userNote", text: "", x: 0.5, width: 0.5, y: 58, style: .note, lines: 2),
@@ -152,6 +155,47 @@ enum DatabaseIndexScenes {
                     mark(6, .failure, "3月"),
                     .text("result", "user_idの順なので3月が散らばる → 全体を調べる", .failure),
                 ], startsNewPage: true),
+            ]
+        )
+    }()
+
+    private static let function: BlockDiagram = {
+        let names = ["Amy", "Bob", "Eve", "Zoe"]
+        /// テーブルでの行の順
+        let rows = ["Zoe", "Bob", "Amy", "Eve"]
+        func email(_ name: String) -> String { name + "@example.jp" }
+        return BlockDiagram(
+            blocks: [
+                .init(id: "title", text: "lower(email)は、emailを小文字にした値", x: 0, width: 1, y: 0, style: .label),
+                .init(id: "query", text: "lower(email)='amy@example.jp' を探す", x: 0, width: 1, y: 26),
+                .init(id: "left", text: "emailのインデックス\n元の値の順", x: 0, width: 0.44, y: 208, style: .label, lines: 2),
+                .init(id: "right", text: "usersテーブル\n保存順", x: 0.56, width: 0.44, y: 208, style: .label, lines: 2),
+                .init(id: "result", text: "", x: 0, width: 1, y: 252, style: .note, lines: 2),
+            ] + names.indices.flatMap { index -> [BlockDiagram.Block] in
+                let y = 90 + CGFloat(index) * 30
+                return [
+                    .init(id: "index\(index)", text: email(names[index]), x: 0, width: 0.44, y: y),
+                    .init(id: "row\(index)", text: email(rows[index]), x: 0.56, width: 0.44, y: y),
+                ]
+            },
+            steps: [
+                .init(caption: "列を関数で変えると、値の並びを使えません。", events: [
+                    .mark(["query"], .request),
+                    .together([.link(from: "query", to: "index0", .failure, isBlocked: true), .text("left", "emailのインデックス\n小文字の値がない", .failure)]),
+                    .link(from: "query", to: "row0", .request, label: "全部の行へ"),
+                ] + rows.indices.map {
+                    .text("row\($0)", email(rows[$0]).lowercased(), rows[$0] == "Amy" ? .response : .waiting)
+                } + [
+                    .text("result", "全部の行を小文字にして比べる\n100万行で191ミリ秒", .failure),
+                ]),
+                .init(caption: "変えた後の値を並べると、直接見つかります。", events:
+                    names.indices.map { .text("index\($0)", email(names[$0]).lowercased()) } + [
+                        .text("left", "lower(email)の\nインデックス"),
+                        .mark(["query"], .request),
+                        .together([.link(from: "query", to: "index0", .request, label: "並びから探す"), .mark(["index0"], .request)]),
+                        .together([.link(from: "index0", to: "row2", .response, label: "行3へ"), .mark(["row2"], .response)]),
+                        .text("result", "小文字の値の順に並んでいる\n100万行でも0.06ミリ秒", .response),
+                    ], startsNewPage: true),
             ]
         )
     }()
@@ -230,9 +274,10 @@ enum DatabaseIndexScenes {
                 .init(caption: "まず、テーブルに行を書き込みます。", events: [
                     .together([.link(from: "sql", to: "table", .request, label: "行を書く"), .mark(["table"], .request), .text("count", "書き込み 1か所")]),
                 ]),
-                .init(caption: "続けて、すべてのインデックスを更新します。", events: [
+                .init(caption: "インデックスが多いほど、書き込みが遅くなります。", events: [
                     add(0, count: 2), add(1, count: 3), add(2, count: 4), add(3, count: 5),
                     .text("result", "どのインデックスにも\n正しい位置に値を入れる必要がある"),
+                    .text("result", "30万行の追加にかかった時間\nインデックスなし 0.17秒 → 4つあると 1.37秒", .failure),
                 ]),
                 .init(caption: "使わないものを消すと、書き込みが減ります。", events: [
                     .text("count", "書き込み 5か所"),
@@ -289,8 +334,8 @@ enum DatabaseIndexScenes {
                 .message(from: 0, to: 1, "利用者8の名前を取得", detail: "SQL 2回目", tone: .failure),
                 .message(from: 0, to: 1, "利用者15の名前を取得", detail: "SQL 3回目", tone: .failure),
                 .message(from: 0, to: 1, "利用者22の名前を取得", detail: "SQL 4回目", tone: .failure),
-                .marker("あと97回、同じことを繰り返す"),
-                .note(at: 0, "SQLは合計101回\n注文が増えるほど遅くなる", tone: .failure),
+                .marker("あと97回繰り返し、SQLは合計101回"),
+                .note(at: 0, "一覧の1回＋1件ごとのN回＝N+1問題\n注文が増えるほど遅くなる\nインデックスを作っても、回数は減らない", tone: .failure),
             ]),
             .init(caption: "IDを集めて、1つのSQLで取得します。", events: [
                 .marker("まとめて取得する場合"),

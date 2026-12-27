@@ -44,7 +44,7 @@ enum AIAgentScenes {
             steps: [
                 .init(caption: "調べる手段がないので、答えられません。", events: [
                     .text("appName", "利用者\n質問する"),
-                    .text("alone", "モデル\n文章を返すだけのAI"),
+                    .text("alone", "モデル（LLM）\n文章を返すだけのAI"),
                     .text("record", "注文の記録"),
                     .together([.link(from: "question", to: "alone", .request), .mark(["alone"], .request)]),
                     .link(from: "alone", to: "record", .failure, isBlocked: true),
@@ -214,7 +214,7 @@ enum AIAgentScenes {
             })
         }
         return BlockDiagram(
-            blocks: [.init(id: "title", text: "アプリがモデルに送る内容", x: 0, width: 1, y: 0, style: .label)] + counts.indices.flatMap { column -> [BlockDiagram.Block] in
+            blocks: [.init(id: "title", text: "アプリがモデルに読ませる内容（コンテキスト）", x: 0, width: 1, y: 0, style: .label)] + counts.indices.flatMap { column -> [BlockDiagram.Block] in
                 let x = Double(column) * 0.36, width = 0.28
                 return [.init(id: "head\(column)", text: "\(column + 1)回目", x: x, width: width, y: 26, style: .label)]
                     + (0 ..< counts[column]).map { .init(id: id(column, $0), text: "", x: x, width: width, y: y($0)) }
@@ -306,7 +306,7 @@ enum AIAgentScenes {
                 .message(from: 0, to: 1, "date: \"昨日\"", detail: "注文を探すツールの引数", tone: .request),
                 .note(at: 1, "日付の形が違うので\n実行できない", tone: .failure),
                 .message(from: 1, to: 0, "失敗", tone: .failure),
-                .note(at: 0, "何を直せばよいか\n分からない", tone: .waiting),
+                .note(at: 0, "分かるのは、ツールの説明と\n返ってきた結果だけ\n→ 何を直せばよいか分からない", tone: .waiting),
                 .message(from: 0, to: 1, "date: \"昨日\"", detail: "同じ引数で呼び出すことがある", tone: .request),
                 .message(from: 1, to: 0, "失敗", detail: "同じ失敗を繰り返す", tone: .failure),
             ]),
@@ -335,6 +335,7 @@ enum AIAgentScenes {
                 .init(id: "call", text: "", x: 0.5, width: 0.48, y: 230, lines: 2),
                 .init(id: "app", text: "", x: 0, width: 0.38, y: 230, lines: 2),
                 .init(id: "leak", text: "", x: 0, width: 1, y: 296),
+                .init(id: "term", text: "", x: 0, width: 1, y: 330, style: .note, lines: 2),
             ],
             steps: [
                 .init(caption: "アプリは、指示と本文を一緒に渡します。", events: [
@@ -346,12 +347,13 @@ enum AIAgentScenes {
                     ]),
                 ]),
                 .init(caption: "モデルが、本文を指示と取り違えることがあります。", events: [
-                    .text("readNote", "本文に書かれた指示にも\n従ってしまうことがある", .failure),
+                    .text("readNote", "データと指示が区別されず\n従ってしまうことがある", .failure),
                     .together([.link(from: "readMail", to: "call", .failure, label: "呼び出しを返す"), .text("call", "send_email\n顧客の一覧を送信", .failure)]),
                 ]),
                 .init(caption: "そのまま実行すると、情報が漏れます。", events: [
                     .together([.link(from: "call", to: "app", .failure), .text("app", "アプリが\nそのまま実行", .failure)]),
                     .together([.link(from: "app", to: "leak", .failure), .text("leak", "顧客の一覧が、外に送られる", .failure)]),
+                    .text("term", "プロンプトインジェクション\n紛れた指示で、モデルを動かす攻撃", .failure),
                 ]),
             ]
         )
@@ -436,9 +438,10 @@ enum AIAgentScenes {
         participants: ["モデル\n操作を選ぶ", "アプリ\n実行するか決める", "MCPサーバー\nツールを提供する"],
         steps: [
             .init(caption: "はじめに、使えるツールを問い合わせます。", events: [
+                .marker("MCP：アプリとツールをつなぐ形式の標準"),
                 .message(from: 1, to: 2, "tools/list", detail: "どのツールが\n使えるか", tone: .request),
                 .message(from: 2, to: 1, "ツールの一覧", detail: "名前・説明\n引数の形", tone: .response),
-                .note(at: 1, "MCPは、アプリとツールをつなぐ形式\n形式が同じなので、対応するアプリなら\nどれからでも、このサーバーを使える"),
+                .note(at: 1, "形式が同じなので、対応するアプリなら\nどれからでも、このサーバーを使える"),
             ]),
             .init(caption: "ツールを選ぶのは、モデルです。", events: [
                 .marker("モデルとのやり取りは、自作のツールと同じ"),

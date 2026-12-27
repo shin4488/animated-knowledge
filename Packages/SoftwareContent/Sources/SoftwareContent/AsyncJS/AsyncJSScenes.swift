@@ -48,7 +48,7 @@ enum AsyncJSScenes {
                         .init(start: 38, end: 68, label: "空き", color: DiagramTone.waiting.color, style: .text),
                         .init(start: 68, end: 78, label: "表示", color: busy),
                     ]),
-                    .init(name: "通信", segments: [.init(start: 8, end: 68, label: "サーバーの応答を待つ", color: network)]),
+                    .init(name: "通信", segments: [.init(start: 8, end: 68, label: "スレッドの外で、応答を待つ", color: network)]),
                     .init(name: "クリック", segments: [
                         push,
                         .init(start: 28, end: 38, label: "反応", color: handled),
@@ -75,20 +75,20 @@ enum AsyncJSScenes {
                 "Promise.resolve().then(() => log(\"C\"));",
                 "log(\"D\");",
             ],
-            laneNames: ["実行中\n1つずつ動く", "マイクロタスク\n先に動く待ち行列", "タスク\n後で動く待ち行列"],
+            laneNames: ["コールスタック\n実行中の関数", "マイクロタスク\n先に動く待ち行列", "タスク\n後で動く待ち行列"],
             steps: [
                 .init(caption: "0ミリ秒でも、すぐには動きません。", frames: [
-                    .init(line: 0, lanes: [[logA], [], []], output: "A", note: "上の行から順に動かす"),
+                    .init(line: 0, lanes: [[logA], [], []], output: "A", note: "上の行から順に動かす\n（logは、console.logの略）"),
                     .init(line: 1, lanes: [["setTimeout"], [], []], note: "0ミリ秒後に動かす処理を渡す"),
                     .init(line: 1, lanes: [["setTimeout"], [], [logB]], note: "Bの処理は、タスクの待ち行列に入るだけ\nまだ動かない", tone: .note),
                 ]),
                 .init(caption: "待ち行列より先に、残りの行が動きます。", frames: [
-                    .init(line: 2, lanes: [["then"], [], [logB]], note: "結果が出た後に動かす処理を渡す"),
+                    .init(line: 2, lanes: [["then"], [], [logB]], note: "Promise：結果を後で受け取る値\nthenに、結果が出た後の処理を渡す"),
                     .init(line: 2, lanes: [["then"], [logC], [logB]], note: "Cの処理は、マイクロタスクの待ち行列に入る\nまだ動かない", tone: .note),
                     .init(line: 3, lanes: [[logD], [logC], [logB]], output: "D", note: "最後の行まで動かす"),
                 ]),
                 .init(caption: "動くコードがなくなると、待ち行列に進みます。", frames: [
-                    .init(lanes: [[], [logC], [logB]], note: "動いているコードがなくなった\n→ 待ち行列から取り出す", tone: .waiting),
+                    .init(lanes: [[], [logC], [logB]], note: "コールスタックが空になった\n→ 待ち行列から取り出す", tone: .waiting),
                     .init(line: 2, lanes: [[logC], [], [logB]], output: "C", note: "先に、マイクロタスクを\n空になるまで動かす"),
                 ]),
                 .init(caption: "マイクロタスクの後で、タスクが動きます。", frames: [
@@ -109,16 +109,16 @@ enum AsyncJSScenes {
             "load();",
             "log(\"2\");",
         ],
-        laneNames: ["実行中\n上が今の関数", "中断中\n応答を待つ", "マイクロタスク\n続きの待ち行列"],
+        laneNames: ["コールスタック\n上が実行中の関数", "中断中\n応答を待つ", "マイクロタスク\n続きの待ち行列"],
         steps: [
             .init(caption: "最初のawaitまでは、ふつうの関数と同じです。", frames: [
-                .init(line: 5, lanes: [["load"], [], []], note: "loadを呼ぶ"),
+                .init(line: 5, lanes: [["load"], [], []], note: "asyncを付けた関数、loadを呼ぶ"),
                 .init(line: 1, lanes: [["log(\"1\")", "load"], [], []], output: "1", note: "その場で、loadの中を動かす"),
                 .init(line: 2, lanes: [["getUser", "load"], [], []], note: "サーバーにユーザーを問い合わせる"),
             ]),
             .init(caption: "awaitで、loadだけが中断します。", frames: [
-                .init(line: 2, lanes: [[], ["load"], []], note: "応答が届くまで、loadを中断する\n呼び出した側に戻る", tone: .waiting),
-                .init(line: 6, lanes: [["log(\"2\")"], ["load"], []], output: "2", note: "応答を待たずに、次の行が動く"),
+                .init(line: 2, lanes: [[], ["load"], []], note: "応答が届くまで、loadを中断する\nPromiseを返して、呼び出した側に戻る", tone: .waiting),
+                .init(line: 6, lanes: [["log(\"2\")"], ["load"], []], output: "2", note: "load()をawaitしていないので\n応答を待たずに、次の行が動く"),
             ]),
             .init(caption: "応答が届くと、続きから動きます。", frames: [
                 .init(lanes: [[], [], ["load"]], note: "応答が届いた\n→ loadの続きが、待ち行列に入る", tone: .response),
@@ -145,7 +145,7 @@ enum AsyncJSScenes {
             .init(caption: "awaitまでの間には、割り込まれません。", events: [
                 .marker("awaitの前に、trueにする場合"),
                 .message(from: 1, to: 0, "false", detail: "送信中ではない", tone: .response),
-                .message(from: 0, to: 1, "trueにする", detail: "確かめた直後", tone: .request),
+                .message(from: 0, to: 1, "trueにする", detail: "awaitの前なので\n割り込まれない", tone: .request),
                 .note(at: 0, "在庫の確認をawait\n→ ここで中断", tone: .waiting),
                 .message(from: 1, to: 2, "true", detail: "もう送信中", tone: .response),
                 .note(at: 2, "送信をやめる", tone: .response),
@@ -174,13 +174,13 @@ enum AsyncJSScenes {
         }
         return TimelineDiagram(
             groups: [
-                .init(title: "続けて計算する", lanes: [
-                    .init(name: "スレッド", segments: [.init(start: 0, end: 1000, label: "1秒の計算", color: busy), reaction(at: 1000)]),
+                .init(title: "async関数で、続けて計算する", lanes: [
+                    .init(name: "スレッド", segments: [.init(start: 0, end: 1000, label: "同じスレッドで、1秒の計算", color: busy), reaction(at: 1000)]),
                     click(waiting: waiting("計算が終わるまで、画面も止まる", until: 1000), handledAt: 1000),
                 ], result: "反応まで約900ミリ秒"),
                 .init(title: "await null で区切る", lanes: [
                     .init(name: "スレッド", segments: chunks(20, from: 0, to: 1000) + [reaction(at: 1000)]),
-                    click(waiting: waiting("続きはマイクロタスクで、先に動く", until: 1000), handledAt: 1000),
+                    click(waiting: waiting("続きはマイクロタスクで、クリックより先", until: 1000), handledAt: 1000),
                 ], result: "反応まで約900ミリ秒"),
                 .init(title: "setTimeout で区切る", lanes: [
                     .init(name: "スレッド", segments: chunks(3, from: 0, to: 150) + [reaction(at: 150)] + chunks(17, from: 230, to: 1070)),
@@ -199,8 +199,8 @@ enum AsyncJSScenes {
 
     private static let blockedServer = TimelineDiagram(
         groups: [
-            .init(title: "pbkdf2Sync：終わるまで戻らない関数", lanes: [
-                .init(name: "利用者A", segments: [.init(start: 0, end: 220, label: "パスワードのハッシュを、同じスレッドで計算", color: busy)]),
+            .init(title: "pbkdf2Sync：同じスレッドで計算する関数", lanes: [
+                .init(name: "利用者A", segments: [.init(start: 0, end: 220, label: "パスワードのハッシュ（元に戻せない値）を計算", color: busy)]),
                 .init(name: "利用者B", segments: [
                     .init(start: 20, end: 220, label: "軽い処理も、スレッドが空くまで約200ミリ秒待つ", color: DiagramTone.waiting.color, style: .waiting),
                     .init(start: 220, end: 232, color: handled),
@@ -335,9 +335,9 @@ enum AsyncJSScenes {
         participants: ["検索画面\n入力欄と結果", "サーバー"],
         steps: [
             .init(caption: "次の検索の前に、前の検索を取り消します。", events: [
-                .message(from: 0, to: 1, "/search?q=to", tone: .request),
+                .message(from: 0, to: 1, "/search?q=to", detail: "fetchにsignalを渡して送る", tone: .request),
                 .note(at: 0, "入力欄：tokyo", tone: .request),
-                .note(at: 0, "abort()で、to を取り消す\n→ 前のfetchは、AbortErrorで終わる"),
+                .note(at: 0, "AbortControllerのabort()で取り消す\n→ signalを通じて、to のfetchに伝わる\n→ AbortErrorで終わる"),
                 .message(from: 0, to: 1, "/search?q=tokyo", tone: .request),
             ]),
             .init(caption: "最新の検索の結果だけが届きます。", events: [

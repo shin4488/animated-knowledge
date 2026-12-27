@@ -4,11 +4,7 @@
 
 ## 本人の知らない操作
 
-対策がないと、ログイン中の利用者が別のページを開いただけで、メールアドレスの変更、退会、購入などが行われます。
-
-![アプリにログインしたまま別サイトを開くと、フォームが自動で送信され、Cookieを見たアプリが本人とみなして、メールアドレスが変わることを順に示した図](scene:csrf-flow)
-
-図のCookieは、別サイトからの送信にも付く設定（`SameSite=None`）です。攻撃者は、Cookieの値も、アプリの応答も見ていません。それでも、操作は終わります。
+![アプリにログインしたまま別サイトを開くと、フォームが自動で送信され、別サイトからの送信にも付くCookieを見たアプリが本人とみなして、メールアドレスが変わること、攻撃者はCookieの値も応答も見ていないことを順に示した図](scene:csrf-flow)
 
 ### 成立する条件
 
@@ -24,11 +20,9 @@
 
 ![フォーム形式のPOSTは許可を確かめずに届き、応答は読めなくても変更が終わること、JSONのPOSTは先にOPTIONSで確かめ、許可がないので送られないことを順に示した図](scene:csrf-cors)
 
-許可を確かめずに送れるのは、フォームで送れる形式の[単純リクエスト](https://developer.mozilla.org/ja/docs/Web/HTTP/Guides/CORS#%E5%8D%98%E7%B4%94%E3%83%AA%E3%82%AF%E3%82%A8%E3%82%B9%E3%83%88)です。
+許可を確かめずに送るリクエストを、[単純リクエスト](https://developer.mozilla.org/ja/docs/Web/HTTP/Guides/CORS#%E5%8D%98%E7%B4%94%E3%83%AA%E3%82%AF%E3%82%A8%E3%82%B9%E3%83%88)と呼びます。
 
 ### JSONのAPI
-
-`Content-Type` は、本文の型を示すヘッダーです。図の415は、対応しない型を断るステータスです。フォームの型でも、`fetch` なら本文をJSONの形にして送れるため、型を見ないAPIは処理してしまいます。
 
 ![JSONを受け取るAPIに、別サイトから、フォームのa=bの形、text/plain、JSON形式で送ると、前の2つは確認なしで届き、型を見ないAPIは、本文がJSONの形なら処理してしまうこと、JSON形式は届かないことを、矢印で示した図](scene:csrf-content-type)
 
@@ -39,7 +33,7 @@
 
 ## SameSiteで防げない場合
 
-`SameSite` は、別サイトからの送信を制限する[Cookie](topic:cookie)の設定です。`Lax` なら、別サイトからのPOSTには付きません。それでも、次の3つの場合は、攻撃が成立します。
+`SameSite` は、別サイトからの送信に[Cookie](topic:cookie)を付けるかを決める設定です。
 
 ![GETで更新する処理をリンクで開く、同じサイトのサブドメインからPOSTを送る、SameSiteを書き忘れるという3つの場合に、Cookieが付く理由と、退会やアドレスの変更が起きることを示した図](scene:csrf-same-site-gaps)
 
@@ -54,9 +48,9 @@ Webの安全対策を扱う団体OWASPも、`SameSite` は[ほかの対策に重
 
 ## トークンで確かめる
 
-![アプリが、推測できないCSRFトークンを保存してフォームに入れ、同じ値が届けば変更を受け付けること、画面を読めない別サイトは値を知らず、403で断られることを順に示した図](scene:csrf-token)
+![アプリが、推測できないCSRFトークンをセッションに保存してフォームに入れ、画面から同じ値が届けば変更を受け付けること、画面を読めない別サイトは値を知らず、403で断られることを順に示した図](scene:csrf-token)
 
-トークンは自分で作らず、フレームワークの機能を使います。JavaScriptから送る画面では、値をページから取り出して、ヘッダーに入れます。図では、利用者ごとの記録（セッション）に保存した値と比べています。
+トークンは自分で作らず、フレームワークの機能を使います。
 
 | 値の比べ方 | 向く場面 |
 | --- | --- |
@@ -69,11 +63,11 @@ Webの安全対策を扱う団体OWASPも、`SameSite` は[ほかの対策に重
 
 ## ヘッダーで確かめる
 
-トークンの代わりに、ブラウザが付けるヘッダーで送り元を確かめる方法もあります。画面を変えずに、サーバー側の共通処理でまとめて入れられます。
+トークンの代わりになる方法で、画面を変えずに、サーバー側の共通処理でまとめて入れられます。
 
 ![アプリの画面からの更新はsame-originなので受け付け、サブドメインのsame-siteと別サイトのcross-siteは断り、ヘッダーが付かない古いブラウザはOriginを比べることを、矢印で示した図](scene:csrf-fetch-site)
 
-PythonのFlaskで、更新の前に確かめる例です。どちらのヘッダーもないリクエストは断るため、Webhook（外部からの通知）のようにブラウザ以外が呼ぶURLは、別に扱います。
+PythonのFlaskの例です。ブラウザ以外が呼ぶWebhook（外部からの通知）は、断られるため、別に扱います。
 
 ```python
 APP_ORIGIN = "https://shop.example.com"
@@ -91,7 +85,7 @@ def reject_cross_site():
     abort(403)
 ```
 
-`Sec-Fetch-Site` は、[2023年3月に、主なブラウザがすべて対応しました](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html#fetch-metadata-headers)。Goは1.25から、同じ考え方の確認を[標準ライブラリ](https://pkg.go.dev/net/http#CrossOriginProtection)に備えています。
+`Sec-Fetch-Site` には、[2023年3月に主なブラウザがすべて対応しました](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html#fetch-metadata-headers)。Goは1.25から、同じ考え方の確認を[標準ライブラリ](https://pkg.go.dev/net/http#CrossOriginProtection)に備えています。
 
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
@@ -99,8 +93,6 @@ def reject_cross_site():
 > | `Origin: null` を許可したら、攻撃が通った | 別サイトからも、`null` にして送れる | `null` は断る |
 
 ## 確認が要らないAPI
-
-CSRFは、ブラウザが自動で付ける値を使う攻撃です。自動で付かない値だけで本人を確かめるAPIには、送り元の確認が要りません。
 
 ![Cookieは別サイトのフォームにも自動で付くため送り元の確認が要ること、Authorizationヘッダーのトークンは自動で付かず、自分のページのコードだけが付けられるため、送り元の確認が要らないことを、3つの場合で比べた図](scene:csrf-authorization)
 
@@ -116,8 +108,6 @@ CSRFは、ブラウザが自動で付ける値を使う攻撃です。自動で�
 
 ## 正しい操作が403になるとき
 
-確認を入れると、本人の操作まで断ることがあります。画面を開いた後に、トークンが変わる例です。
-
 ![別のタブでログインし直すと有効なトークンが変わり、古いトークンの入った画面から本人が送っても403になり、画面を開き直すと受け付けられることを順に示した図](scene:csrf-stale-token)
 
 > 権限がない403と区別するため、まずログで理由を見ます。RubyのRailsの初期設定では、トークンの不一致に[422](https://guides.rubyonrails.org/configuring.html#config-action-dispatch-rescue-responses)を返します。
@@ -131,8 +121,6 @@ CSRFは、ブラウザが自動で付ける値を使う攻撃です。自動で�
 
 ## 見つけて、直ったことを確かめる
 
-探すのは、GETで更新する処理と、確認を外した処理の2つです。
-
 ![URLの一覧から、GETで更新する処理を見つけてPOSTに変え、Cookieを使うのに確認を外した処理は確認を戻し、外部サービスが呼ぶWebhookは代わりに署名を確かめることを示した図](scene:csrf-review)
 
 確認を外した箇所は、検索で探せます（Django、Rails、JavaのSpring Securityの例）。
@@ -141,7 +129,7 @@ CSRFは、ブラウザが自動で付ける値を使う攻撃です。自動で�
 git grep -nE 'csrf_exempt|skip_forgery|verify_authenticity|csrf.*disable'
 ```
 
-テストでは、ログインした状態で、別サイトからのリクエストを再現します。断られたことに加え、値が変わっていないことも確かめます。
+テストでは、断られたことに加え、値が変わっていないことも確かめます。
 
 ```python
 def test_rejects_cross_site():

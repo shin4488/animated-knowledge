@@ -126,6 +126,8 @@ enum MessageQueueScenes {
             .init(id: "queue", text: " ", x: 0.37, width: 0.26, y: 46, lines: 2),
             .init(id: "worker", text: " ", x: 0.74, width: 0.26, y: 46, lines: 2),
             .init(id: "queueNote", text: "", x: 0.2, width: 0.36, y: 92, style: .note, lines: 2),
+            .init(id: "message", text: "", x: 0.56, width: 0.44, y: 94, style: .note),
+            .init(id: "names", text: "", x: 0.3, width: 0.7, y: 144, style: .note, lines: 2),
             .init(id: "answer", text: "", x: 0, width: 0.26, y: 144, lines: 2),
             .init(id: "other", text: "", x: 0.74, width: 0.26, y: 144, lines: 2),
             .init(id: "result", text: "", x: 0, width: 1, y: 198, style: .note),
@@ -133,8 +135,10 @@ enum MessageQueueScenes {
         steps: [
             .init(caption: "依頼を保存できたら、先に応答します。", events: [
                 .together([.link(from: "app", to: "queue", .request, label: "入れる"), .text("queue", "注文1001の\nメールを送る", .request)]),
+                .text("message", "依頼の1件＝メッセージ"),
                 .together([.link(from: "queue", to: "answer", .response, label: "保存した"), .text("answer", "利用者に\n応答する", .response)]),
                 .text("result", "メールは、まだ送っていない"),
+                .text("names", "アプリ＝プロデューサー（入れる側）\nワーカー＝コンシューマー（実行する側）"),
             ]),
             .init(caption: "渡した依頼も、キューに残しておきます。", events: [
                 .text("queue", "注文1001の\nメールを送る"), .text("other", "別の\nワーカー"),
@@ -182,6 +186,7 @@ enum MessageQueueScenes {
                 .note(at: 1, "完了が届かない\n→ 送ったかどうか分からない", tone: .waiting),
                 .message(from: 1, to: 2, "メールの依頼", detail: "渡し直す", tone: .request),
                 .note(at: 2, "もう一度送る\n→ 同じメールが2通", tone: .failure),
+                .note(at: 1, "失われないが、2回以上届くことがある\n＝「少なくとも1回」（at-least-once）"),
             ], startsNewPage: true),
         ]
     )
@@ -217,6 +222,7 @@ enum MessageQueueScenes {
                     .together([.link(from: "queue0", to: "a0", .request, label: "渡す"), .text("a", "処理に45秒かかる", .request)]),
                     .text("hide", "30秒だけ隠す", .note),
                     .text("queueNote", "ほかのワーカーに見せない", .note),
+                    .text("result", "隠す時間＝SQSの可視性タイムアウト"),
                 ]),
                 .init(caption: "時間が過ぎると、別のワーカーにも渡します。", events: [
                     .text("queueNote", "30秒たった → 停止とみなす", .failure),
@@ -228,7 +234,7 @@ enum MessageQueueScenes {
                     .together([.link(from: "queue0", to: "a0", .request, label: "渡す"), .text("a", "処理に45秒かかる", .request), .text("hideShort", "隠す", .note)]),
                     .together([.link(from: "a20", to: "queue20", .note, label: "20秒で延長"), .text("extended", "さらに30秒隠す", .note)]),
                     .together([.link(from: "a45", to: "queue45", .response, label: "完了"), .text("removed", "依頼を消す", .response)]),
-                    .text("bNote", "Bには渡らないので、1回で済む", .response),
+                    .text("bNote", "ふつうはBに渡らず、1回で済む", .response),
                 ], startsNewPage: true),
                 .init(caption: "本当に止まったときは、別のワーカーに渡ります。", events: [
                     .text("title", "延長する前に、ワーカーAが止まった場合"),
@@ -256,7 +262,7 @@ enum MessageQueueScenes {
             .init(id: "pointName", text: "ポイント残高", x: 0.74, width: 0.26, y: 118, style: .label),
             .init(id: "point", text: "0", x: 0.74, width: 0.26, y: 142),
             .init(id: "idNote", text: "", x: 0, width: 0.62, y: 115, style: .note),
-            .init(id: "result", text: "", x: 0, width: 1, y: 200, style: .note),
+            .init(id: "result", text: "", x: 0, width: 1, y: 200, style: .note, lines: 2),
         ],
         steps: [
             .init(caption: "同じ依頼が2回届くと、2回足されます。", events: [
@@ -284,7 +290,7 @@ enum MessageQueueScenes {
                 .text("idNote", "同じIDは断られる（一意制約）", .note),
                 .text("worker2", "処理済み\n足さない", .response),
                 .together([.link(from: "worker2", to: "request2", .response, label: "完了"), .text("request2", "依頼を\n消す", .response)]),
-                .text("result", "2回届いても、100ポイントのまま", .response),
+                .text("result", "2回届いても、100ポイントのまま\n何回処理しても結果が同じ＝冪等（べきとう）", .response),
             ], startsNewPage: true),
         ]
     )
@@ -373,7 +379,7 @@ enum MessageQueueScenes {
                 .init(id: "retryNote", text: "", x: 0, width: 1, y: 126, style: .note),
 
                 .init(id: "done", text: "", x: 0.8, width: 0.2, y: 75),
-                .init(id: "deadName", text: "", x: 0, width: 0.4, y: 192, style: .label, lines: 2),
+                .init(id: "deadName", text: "", x: 0, width: 0.4, y: 185, style: .label, lines: 3),
                 .init(id: "dead", text: "", x: 0.42, width: 0.27, y: 192, lines: 2),
                 .init(id: "deadNote", text: "", x: 0.72, width: 0.28, y: 192, style: .note, lines: 2),
             ],
@@ -397,7 +403,7 @@ enum MessageQueueScenes {
                 ], startsNewPage: true),
                 .init(caption: "直らない依頼は、別のキューに移します。", events: [
                     .text("title", "決めた回数だけ失敗したら、移す場合"), .text("worker", "失敗\n2回目"), .text("done", " "),
-                    .text("deadName", "デッドレターキュー\n直らない依頼の置き場"), .text("dead", " "),
+                    .text("deadName", "デッドレターキュー\n（DLQ）\n直らない依頼の置き場"), .text("dead", " "),
                     .together([.link(from: "bad", to: "worker", .request, label: "渡す"), .text("worker", "失敗\n3回目", .failure)]),
                     .together([.link(from: "worker", to: "dead", .note, label: "移す"), .text("dead", "形式を誤った\n依頼", .note), .text("bad", " ")]),
                     .text("deadNote", "人が原因を調べ\n直して戻す", .note),
@@ -474,7 +480,7 @@ enum MessageQueueScenes {
             .init(id: "queueName", text: "", x: 0, width: 0.29, y: 157, style: .label),
             .init(id: "queue1", text: "", x: 0, width: 0.29, y: 183),
             .init(id: "queue2", text: "", x: 0, width: 0.29, y: 215),
-            .init(id: "result", text: "", x: 0, width: 1, y: 250, style: .note),
+            .init(id: "result", text: "", x: 0, width: 1, y: 250, style: .note, lines: 2),
         ],
         steps: [
             .init(caption: "依頼も、行として注文と一緒に保存します。", events: [
@@ -497,7 +503,7 @@ enum MessageQueueScenes {
                 .together([.text("sender", "送信処理\n再起動した", .note), .mark(["row"], .note)]),
                 .link(from: "rowLeft", to: "senderLeft", .note, label: "また送信予定を読む"),
                 .together([.link(from: "sender", to: "queue2", .note), .text("queue2", "同じ依頼", .note)]),
-                .text("result", "失われないが、2件になることがある"),
+                .text("result", "失われないが、2件になることがある\n→ 受け取る側を、冪等にしておく"),
             ], startsNewPage: true),
         ]
     )
@@ -506,16 +512,16 @@ enum MessageQueueScenes {
         let rows = ["1 メール", "2 メール", "3 請求書"]
         return BlockDiagram(
             blocks: [
-                .init(id: "title", text: "ロック中の行を待つ場合（FOR UPDATEだけ）", x: 0, width: 1, y: 0, style: .label),
-                .init(id: "workerName", text: "ワーカー", x: 0, width: 0.2, y: 30, style: .label),
-                .init(id: "jobName", text: "依頼のテーブル", x: 0.38, width: 0.28, y: 30, style: .label),
-                .init(id: "runName", text: "取り出せる時刻", x: 0.69, width: 0.31, y: 30, style: .label),
-                .init(id: "a", text: "A", x: 0, width: 0.2, y: 56),
-                .init(id: "b", text: "B", x: 0, width: 0.2, y: 88),
-                .init(id: "now", text: "いま 9:00", x: 0.69, width: 0.31, y: 154, style: .label),
-                .init(id: "note", text: "", x: 0, width: 1, y: 188, style: .note),
+                .init(id: "title", text: "FOR UPDATE（選んだ行をロックする）だけの場合\nロック中の行は、外れるまで待つ", x: 0, width: 1, y: 0, style: .label, lines: 2),
+                .init(id: "workerName", text: "ワーカー", x: 0, width: 0.2, y: 46, style: .label),
+                .init(id: "jobName", text: "依頼のテーブル", x: 0.38, width: 0.28, y: 46, style: .label),
+                .init(id: "runName", text: "取り出せる時刻", x: 0.69, width: 0.31, y: 46, style: .label),
+                .init(id: "a", text: "A", x: 0, width: 0.2, y: 72),
+                .init(id: "b", text: "B", x: 0, width: 0.2, y: 104),
+                .init(id: "now", text: "いま 9:00", x: 0.69, width: 0.31, y: 170, style: .label),
+                .init(id: "note", text: "", x: 0, width: 1, y: 204, style: .note),
             ] + rows.indices.flatMap { index -> [BlockDiagram.Block] in
-                let y = 56 + CGFloat(index) * 32
+                let y = 72 + CGFloat(index) * 32
                 return [
                     .init(id: "job\(index)", text: rows[index], x: 0.38, width: 0.28, y: y),
                     .init(id: "run\(index)", text: "9:00から", x: 0.69, width: 0.31, y: y),
@@ -528,7 +534,7 @@ enum MessageQueueScenes {
                     .text("note", "行2が空いていても、Aが終わるまで待つ", .failure),
                 ]),
                 .init(caption: "待たずに、空いている行を取ります。", events: [
-                    .text("title", "ロック中の行を飛ばす場合（SKIP LOCKED）"),
+                    .text("title", "SKIP LOCKEDを付けた場合\nロック中の行は、待たずに飛ばす"),
                     .together([.link(from: "a", to: "job0", .request, label: "取る"), .text("job0", "1 ロック中", .request)]),
                     .together([.link(from: "b", to: "job1", .response, label: "次を取る"), .text("job1", "2 ロック中", .response)]),
                     .text("note", "別々の行を、同時に処理できる", .response),

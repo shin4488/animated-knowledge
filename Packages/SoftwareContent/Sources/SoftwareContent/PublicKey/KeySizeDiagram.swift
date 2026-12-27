@@ -2,12 +2,16 @@ import KnowledgeCore
 import KnowledgeUI
 import SwiftUI
 
-/// 署名の方式ごとに、公開鍵と署名の大きさを棒の長さで比べる図
+/// 署名の方式ごとに、公開鍵と署名の大きさを棒の長さで比べ、強さを名前の下に書く図
 struct KeySizeDiagram {
     struct Row {
         var name: String
+        /// 破るのに必要な計算の量の目安（ビット）
+        var strength: Int?
         var publicKeyBytes: Int
         var signatureBytes: Int
+
+        fileprivate var strengthText: String? { strength.map { "強さ\($0)ビット" } }
     }
 
     /// 1つの段階で描く方式のまとまり
@@ -25,11 +29,11 @@ struct KeySizeDiagram {
             KeySizeDiagram.titleHeight + rowsHeight + (isNoteBelow ? KeySizeDiagram.noteHeight + 4 : 0)
         }
 
-        fileprivate var sceneStep: SceneStep {
-            SceneStep(caption, beats: [
+        fileprivate func sceneStep(opening: [String] = []) -> SceneStep {
+            SceneStep(caption, opening: opening, beats: [
                 SceneBeat(
-                    motion: 1.8, text: title + rows.map(\.name).joined(),
-                    spokenText: "\(title)：" + rows.map { "\($0.name)は、公開鍵\($0.publicKeyBytes)バイト、署名\($0.signatureBytes)バイト" }.joined(separator: "、")
+                    motion: 1.8, text: title + rows.map { $0.name + ($0.strengthText ?? "") }.joined(),
+                    spokenText: "\(title)：" + rows.map { "\($0.name)は、\($0.strengthText.map { "\($0)、" } ?? "")公開鍵\($0.publicKeyBytes)バイト、署名\($0.signatureBytes)バイト" }.joined(separator: "、")
                 ),
                 SceneBeat(motion: 0.5, text: note),
             ])
@@ -38,7 +42,8 @@ struct KeySizeDiagram {
 
     var groups: [Group]
 
-    static let legendHeight: CGFloat = 24
+    static let strengthMeaning = "強さ：破るのに必要な計算の量。1ビット増えると2倍"
+    static let legendHeight: CGFloat = 42
     static let titleHeight: CGFloat = 20
     static let rowHeight: CGFloat = 34
     static let noteHeight: CGFloat = 40
@@ -48,7 +53,8 @@ struct KeySizeDiagram {
         let bottoms = groups.indices.map { index in
             Self.legendHeight + groups[...index].reduce(-Self.spacing) { $0 + $1.height + Self.spacing }
         }
-        return KnowledgeScene(id: id, height: bottoms.last ?? 0, steps: groups.map(\.sceneStep), captionPositions: bottoms) { moment in
+        let steps = groups.indices.map { groups[$0].sceneStep(opening: $0 == 0 ? [Self.strengthMeaning] : []) }
+        return KnowledgeScene(id: id, height: bottoms.last ?? 0, steps: steps, captionPositions: bottoms) { moment in
             KeySizeDiagramView(groups: groups, moment: moment)
         }
     }
@@ -62,11 +68,14 @@ private struct KeySizeDiagramView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 14) {
-                legend("公開鍵", tone: .request)
-                legend("署名", tone: .response)
-                Spacer()
-                Text("単位：バイト").foregroundStyle(.secondary)
+            VStack(alignment: .leading, spacing: 5) {
+                HStack(spacing: 14) {
+                    legend("公開鍵", tone: .request)
+                    legend("署名", tone: .response)
+                    Spacer()
+                    Text("単位：バイト").foregroundStyle(.secondary)
+                }
+                Text(KeySizeDiagram.strengthMeaning).foregroundStyle(.secondary)
             }
             .font(.system(size: 11.5, weight: .medium))
             .frame(height: KeySizeDiagram.legendHeight, alignment: .top)
@@ -80,7 +89,7 @@ private struct KeySizeDiagramView: View {
     }
 
     private func groupView(_ group: KeySizeDiagram.Group, progress: Double) -> some View {
-        let ranges = group.sceneStep.beatRanges
+        let ranges = group.sceneStep().beatRanges
         let bars = progress.part(ranges[0]), note = progress.part(ranges[1])
         return VStack(alignment: .leading, spacing: 0) {
             Text(group.title)
@@ -111,9 +120,13 @@ private struct KeySizeDiagramView: View {
 
     private func rowView(_ row: KeySizeDiagram.Row, progress: Double) -> some View {
         HStack(spacing: 0) {
-            Text(row.name)
-                .font(.system(size: 12, weight: .semibold))
-                .frame(width: nameWidth, alignment: .leading)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(row.name).font(.system(size: 12, weight: .semibold))
+                if let strength = row.strengthText {
+                    Text(strength).font(.system(size: 10.5)).foregroundStyle(.secondary)
+                }
+            }
+            .frame(width: nameWidth, alignment: .leading)
             VStack(alignment: .leading, spacing: 2) {
                 bar(row.publicKeyBytes, tone: .request, progress: progress)
                 bar(row.signatureBytes, tone: .response, progress: progress)

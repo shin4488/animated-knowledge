@@ -46,8 +46,8 @@ enum PasskeyScenes {
 
     private static let register = RegionDiagram(
         regions: [
-            .init(title: "ログイン済みの利用者の端末", x: 0, width: 0.5, y: 0, height: 248),
-            .init(title: "ショップのサーバー", x: 0.66, width: 0.34, y: 0, height: 248),
+            .init(title: "ログイン済みの利用者の端末", x: 0, width: 0.5, y: 0, height: 262),
+            .init(title: "ショップのサーバー", x: 0.66, width: 0.34, y: 0, height: 262),
         ],
         blocks: BlockDiagram(
             blocks: [
@@ -56,13 +56,13 @@ enum PasskeyScenes {
                 .init(id: "challengeNote", text: "", x: 0.68, width: 0.3, y: 78, style: .note, lines: 3),
                 .init(id: "received", text: "", x: 0.02, width: 0.46, y: 70),
                 .init(id: "check", text: "", x: 0.02, width: 0.46, y: 104),
-                .init(id: "keysTitle", text: "", x: 0, width: 0.5, y: 134, style: .label),
-                .init(id: "private", text: "", x: 0.02, width: 0.22, y: 160),
-                .init(id: "public", text: "", x: 0.26, width: 0.22, y: 160),
-                .init(id: "privateNote", text: "", x: 0.015, width: 0.23, y: 190, style: .note, lines: 2),
-                .init(id: "publicNote", text: "", x: 0.255, width: 0.23, y: 190, style: .note, lines: 2),
-                .init(id: "stored", text: "", x: 0.68, width: 0.3, y: 160),
-                .init(id: "storedNote", text: "", x: 0.68, width: 0.3, y: 190, style: .note, lines: 3),
+                .init(id: "keysTitle", text: "", x: 0, width: 0.5, y: 132, style: .label, lines: 2),
+                .init(id: "private", text: "", x: 0.02, width: 0.22, y: 174),
+                .init(id: "public", text: "", x: 0.26, width: 0.22, y: 174),
+                .init(id: "privateNote", text: "", x: 0.015, width: 0.23, y: 204, style: .note, lines: 2),
+                .init(id: "publicNote", text: "", x: 0.255, width: 0.23, y: 204, style: .note, lines: 2),
+                .init(id: "stored", text: "", x: 0.68, width: 0.3, y: 174),
+                .init(id: "storedNote", text: "", x: 0.68, width: 0.3, y: 204, style: .note, lines: 3),
             ],
             steps: [
                 .init(caption: "サーバーが、今回だけの値を送ります。", events: [
@@ -74,7 +74,7 @@ enum PasskeyScenes {
                 .init(caption: "端末が本人を確かめ、鍵の組を作ります。", events: [
                     .text("check", "顔・指紋・PINで本人確認", .note),
                     .together([
-                        .text("keysTitle", "このサイト専用の鍵を作る"),
+                        .text("keysTitle", "パスキー＝鍵の組\nこのサイト専用に作る"),
                         .text("private", "秘密鍵", .note), .text("public", "公開鍵", .note),
                     ]),
                     .text("privateNote", "署名を\n作る鍵"),
@@ -82,7 +82,7 @@ enum PasskeyScenes {
                 ]),
                 .init(caption: "サーバーに送る鍵は、公開鍵だけです。", events: [
                     .text("received", "チャレンジ"), .text("challenge", "チャレンジ"), .text("check", "顔・指紋・PINで本人確認"),
-                    .text("keysTitle", "このサイト専用の鍵を作る"), .text("private", "秘密鍵"), .text("public", "公開鍵"),
+                    .text("keysTitle", "パスキー＝鍵の組\nこのサイト専用に作る"), .text("private", "秘密鍵"), .text("public", "公開鍵"),
                     .text("publicNote", "署名を\n確かめる鍵"), .text("challengeNote", "今回だけ使う\nランダムな値"),
                     .together([
                         .link(from: "public", to: "stored", .request, label: "送る"), .text("stored", "公開鍵", .request),
@@ -140,7 +140,7 @@ enum PasskeyScenes {
                 .init(id: "page", text: "", x: 0, width: 0.48, y: 30),
                 .init(id: "browser", text: "", x: 0.04, width: 0.4, y: 120),
                 .init(id: "browserNote", text: "", x: 0.52, width: 0.48, y: 113, style: .note, lines: 2),
-                .init(id: "listName", text: "", x: 0.6, width: 0.4, y: 70, style: .label, lines: 2),
+                .init(id: "listName", text: "", x: 0.55, width: 0.45, y: 42, style: .label, lines: 4),
                 .init(id: "list", text: "", x: 0.6, width: 0.4, y: 113, lines: 2),
                 .init(id: "listNote", text: "", x: 0.6, width: 0.4, y: 157, style: .note),
                 .init(id: "passkey", text: "", x: 0, width: 0.48, y: 200, lines: 2),
@@ -168,7 +168,7 @@ enum PasskeyScenes {
                 .init(caption: "自分の別のドメインは、一覧に載せれば使えます。", events: columns.map { .text($0, "") } + [
                     .text("title", "自分の別のドメインでも使いたい場合"),
                     .text("page", "shop.example.net"), .text("browser", "ブラウザ"), .text("passkey", "パスキー\nshop.example 用"),
-                    .text("listName", "許可するオリジンの一覧\n（shop.example に置く）"), .text("list", "https://\nshop.example.net"),
+                    .text("listName", "許可するオリジンの一覧\n（関連オリジン）\nshop.example の\n/.well-known/webauthn"), .text("list", "https://\nshop.example.net"),
                     .together([.link(from: "page", to: "browser", .request, label: "RP IDに\nshop.example を指定"), .mark(["page"], .request)]),
                     .together([.link(from: "browser", to: "list", .request, label: "確かめる"), .mark(["list"], .response)]),
                     .text("listNote", "載っている", .response),
@@ -187,25 +187,46 @@ enum PasskeyScenes {
             ("flags: 00011101", "操作と本人確認\nが済んでいる", 214),
             ("MEQCIGoPZ5gWNbLQ...", "公開鍵で検証できる", 288),
         ]
+        let search = ["title", "sentHead", "savedHead", "sentID", "savedID", "keyNote", "savedKey", "sentUser", "savedUser", "found"]
         func check(_ index: Int) -> [BlockDiagram.Event] {
             [.mark(["value\(index)"], .request), .together([.mark(["value\(index)"], .response), .text("check\(index)", rows[index].check, .response)])]
         }
         return BlockDiagram(
             blocks: [
-                .init(id: "valueHead", text: "届いた応答（だれでも送れる）", x: 0, width: 0.62, y: 0, style: .label),
-                .init(id: "checkHead", text: "サーバーが確かめる", x: 0.67, width: 0.33, y: 0, style: .label),
-                .init(id: "client", text: "clientDataJSON：ブラウザが作る", x: 0, width: 0.62, y: 26, style: .label),
-                .init(id: "device", text: "authenticatorData：端末が作る", x: 0, width: 0.62, y: 146, style: .label),
-                .init(id: "signature", text: "signature：上の2つに付けた署名", x: 0, width: 0.62, y: 264, style: .label),
+                .init(id: "title", text: "名前を入力していない人の、公開鍵を探す", x: 0, width: 1, y: 0, style: .label),
+                .init(id: "sentHead", text: "届いた応答", x: 0, width: 0.38, y: 32, style: .label),
+                .init(id: "savedHead", text: "登録のときに保存した値", x: 0.54, width: 0.46, y: 32, style: .label),
+                .init(id: "sentID", text: "id\nパスキーの番号", x: 0, width: 0.38, y: 60, lines: 2),
+                .init(id: "savedID", text: "パスキーの番号", x: 0.56, width: 0.44, y: 60, lines: 2),
+                .init(id: "keyNote", text: "", x: 0, width: 0.52, y: 111, style: .note),
+                .init(id: "savedKey", text: "公開鍵", x: 0.56, width: 0.44, y: 104, lines: 2),
+                .init(id: "sentUser", text: "userHandle\n利用者の番号", x: 0, width: 0.38, y: 148, lines: 2),
+                .init(id: "savedUser", text: "持ち主の番号\nuser.id", x: 0.56, width: 0.44, y: 148, lines: 2),
+                .init(id: "found", text: "", x: 0, width: 1, y: 204, style: .note, lines: 2),
+                .init(id: "valueHead", text: "", x: 0, width: 0.62, y: 0, style: .label),
+                .init(id: "checkHead", text: "", x: 0.67, width: 0.33, y: 0, style: .label),
+                .init(id: "client", text: "", x: 0, width: 0.62, y: 26, style: .label),
+                .init(id: "device", text: "", x: 0, width: 0.62, y: 146, style: .label),
+                .init(id: "signature", text: "", x: 0, width: 0.62, y: 264, style: .label),
                 .init(id: "result", text: "", x: 0, width: 1, y: 322, style: .note, lines: 2),
             ] + rows.indices.flatMap { index -> [BlockDiagram.Block] in
                 [
-                    .init(id: "value\(index)", text: rows[index].value, x: 0, width: 0.62, y: rows[index].y),
+                    .init(id: "value\(index)", text: "", x: 0, width: 0.62, y: rows[index].y),
                     .init(id: "check\(index)", text: "", x: 0.67, width: 0.33, y: rows[index].y, style: .note, lines: rows[index].check.lineCount),
                 ]
             },
             steps: [
-                .init(caption: "ログインを認める前に、1つずつ確かめます。", events: check(0) + check(1)),
+                .init(caption: "届いた番号で、使う公開鍵を探します。", events: [
+                    .together([.link(from: "sentID", to: "savedID", .request, label: "探す"), .mark(["savedID"], .request)]),
+                    .together([.mark(["savedKey"], .response), .text("keyNote", "この鍵で、署名を検証する", .response)]),
+                    .together([.link(from: "sentUser", to: "savedUser", .request, label: "同じか"), .mark(["savedUser"], .response)]),
+                    .text("found", "この利用者のログインとして、続きを確かめる\n（見つからないか、持ち主が違えば断る）", .response),
+                ]),
+                .init(caption: "ログインを認める前に、1つずつ確かめます。", events: search.map { .text($0, "") } + [
+                    .text("valueHead", "届いた応答（だれでも送れる）"), .text("checkHead", "サーバーが確かめる"),
+                    .text("client", "clientDataJSON：ブラウザが作る"), .text("device", "authenticatorData：端末が作る"),
+                    .text("signature", "signature：上の2つに付けた署名"),
+                ] + rows.indices.map { .text("value\($0)", rows[$0].value) } + check(0) + check(1), startsNewPage: true),
                 .init(caption: "署名を求めたページが、自分のサイトかを見ます。", events: check(2)),
                 .init(caption: "端末が作ったデータも確かめます。", events: check(3) + check(4)),
                 .init(caption: "最後に署名を検証します。", events: check(5) + [
@@ -244,24 +265,24 @@ enum PasskeyScenes {
 
     private static let autofill = RegionDiagram(
         regions: [
-            .init(title: "ログイン画面：パスキーがある人", x: 0, width: 1, y: 0, height: 166, steps: 0 ... 2),
-            .init(title: "同じログイン画面：パスキーがない人", x: 0, width: 1, y: 0, height: 166, steps: 3 ... 3),
-            .init(title: "ページのJavaScript", x: 0, width: 1, y: 206, height: 60),
+            .init(title: "ログイン画面：パスキーがある人", x: 0, width: 1, y: 0, height: 180, steps: 0 ... 2),
+            .init(title: "同じログイン画面：パスキーがない人", x: 0, width: 1, y: 0, height: 180, steps: 3 ... 3),
+            .init(title: "ページのJavaScript", x: 0, width: 1, y: 220, height: 74),
         ],
         blocks: BlockDiagram(
             blocks: [
-                .init(id: "field", text: "メールアドレスの入力欄", x: 0.03, width: 0.62, y: 26),
-                .init(id: "touch", text: "", x: 0.68, width: 0.29, y: 26, style: .note),
-                .init(id: "passkey", text: "", x: 0.03, width: 0.94, y: 66),
-                .init(id: "password", text: "", x: 0.03, width: 0.94, y: 96),
-                .init(id: "screen", text: "", x: 0.03, width: 0.94, y: 132, style: .note),
-                .init(id: "state", text: "", x: 0.03, width: 0.94, y: 232),
+                .init(id: "field", text: "メールアドレスの入力欄\nautocomplete=\"…webauthn\"", x: 0.03, width: 0.62, y: 26, lines: 2),
+                .init(id: "touch", text: "", x: 0.68, width: 0.29, y: 33, style: .note),
+                .init(id: "passkey", text: "", x: 0.03, width: 0.94, y: 80),
+                .init(id: "password", text: "", x: 0.03, width: 0.94, y: 110),
+                .init(id: "screen", text: "", x: 0.03, width: 0.94, y: 146, style: .note),
+                .init(id: "state", text: "", x: 0.03, width: 0.94, y: 246, lines: 2),
             ],
             steps: [
                 .init(caption: "ページを開いたら、先に処理を始めておきます。", events: [
                     .text("state", "get()：パスキーを使う処理を始める", .request),
                     .text("screen", "画面にはまだ何も出ない", .waiting),
-                    .text("state", "get()：選ばれるまで待つ", .waiting),
+                    .text("state", "get()：選ばれるまで待つ\n（mediation: \"conditional\"）", .waiting),
                 ]),
                 .init(caption: "入力欄に触れると、候補が並びます。", events: [
                     .text("state", "get()：選ばれるまで待つ"),
@@ -328,49 +349,70 @@ enum PasskeyScenes {
         )
     )
 
-    private static let sync = RegionDiagram(
-        regions: [
-            .init(title: "ショップのサーバー", x: 0, width: 1, y: 0, height: 60),
-            .init(title: "同じApple Account", x: 0, width: 0.56, y: 106, height: 148, isTitleAtBottom: true),
-            .init(title: "Windows PC", x: 0.71, width: 0.29, y: 106, height: 148, isTitleAtBottom: true),
-        ],
-        blocks: BlockDiagram(
-            blocks: [
-                .init(id: "key1", text: "公開鍵1", x: 0.02, width: 0.27, y: 26),
-                .init(id: "keyNote", text: "", x: 0.31, width: 0.37, y: 26, style: .note),
-                .init(id: "key2", text: "", x: 0.72, width: 0.26, y: 26),
-                .init(id: "mac", text: "Mac\nパスキーなし", x: 0.015, width: 0.26, y: 114, lines: 2),
-                .init(id: "iphone", text: "iPhone\nパスキー1", x: 0.285, width: 0.26, y: 114, lines: 2),
-                .init(id: "cloud", text: "iCloudキーチェーン", x: 0.05, width: 0.46, y: 202),
-                .init(id: "pc", text: "パスキーなし", x: 0.725, width: 0.26, y: 114, lines: 2),
-                .init(id: "pcCloud", text: "", x: 0.725, width: 0.26, y: 195, style: .note, lines: 2),
+    private static let sync: RegionDiagram = {
+        let flags = ["0", "0", "0", "1", "1", "1", "0", "1"]
+        let places = ["key1", "keyNote", "key2", "mac", "iphone", "cloud", "pc", "pcCloud"]
+        return RegionDiagram(
+            regions: [
+                .init(title: "ショップのサーバー", x: 0, width: 1, y: 0, height: 60, steps: 0 ... 2),
+                .init(title: "同じApple Account", x: 0, width: 0.56, y: 106, height: 148, steps: 0 ... 2, isTitleAtBottom: true),
+                .init(title: "Windows PC", x: 0.71, width: 0.29, y: 106, height: 148, steps: 0 ... 2, isTitleAtBottom: true),
             ],
-            steps: [
-                .init(caption: "iPhoneで作ったパスキーを、Macでも使えます。", events: [
-                    .mark(["iphone", "key1"], .response),
-                    .together([.link(from: "iphone", to: "cloud", .response, label: "暗号化"), .mark(["cloud"], .response)]),
-                    .together([.link(from: "cloud", to: "mac", .response, label: "同期"), .text("mac", "Mac\nパスキー1", .response)]),
-                    .link(from: "mac", to: "key1", .response, label: "ログイン"),
-                    .text("keyNote", "公開鍵は1つのまま", .response),
-                ]),
-                .init(caption: "PCでは、iPhoneのパスキーでログインします。", events: [
-                    .text("mac", "Mac\nパスキー1"),
-                    .together([.link(from: "cloud", to: "pcCloud", .failure, isBlocked: true), .text("pcCloud", "同期\nされない", .failure)]),
-                    .text("pc", "QRコードを\n画面に出す", .note),
-                    .link(from: "iphone", to: "pc", .note, label: "QRを\n読み取る"),
-                    .together([.link(from: "iphone", to: "pc", .response, label: "署名を\n渡す"), .text("pc", "署名を\n受け取る", .response)]),
-                    .together([.link(from: "pc", to: "keyNote", .response, label: "ログイン"), .text("keyNote", "公開鍵1で確かめる", .response), .mark(["key1"], .response)]),
-                    .text("pc", "ログイン\nできた", .response),
-                ], startsNewPage: true),
-                .init(caption: "使い続けるPCには、別のパスキーを作ります。", events: [
-                    .text("mac", "Mac\nパスキー1"),
-                    .text("pc", "パスキー2\nを作る", .request),
-                    .together([.link(from: "pc", to: "key2", .request, label: "登録"), .text("key2", "公開鍵2", .request)]),
-                    .text("keyNote", "1人に複数の鍵を保存", .response),
-                ], startsNewPage: true),
-            ]
+            blocks: BlockDiagram(
+                blocks: [
+                    .init(id: "key1", text: "公開鍵1", x: 0.02, width: 0.27, y: 26),
+                    .init(id: "keyNote", text: "", x: 0.31, width: 0.37, y: 26, style: .note),
+                    .init(id: "key2", text: "", x: 0.72, width: 0.26, y: 26),
+                    .init(id: "mac", text: "Mac\nパスキーなし", x: 0.015, width: 0.26, y: 114, lines: 2),
+                    .init(id: "iphone", text: "iPhone\nパスキー1", x: 0.285, width: 0.26, y: 114, lines: 2),
+                    .init(id: "cloud", text: "iCloudキーチェーン", x: 0.05, width: 0.46, y: 202),
+                    .init(id: "pc", text: "パスキーなし", x: 0.725, width: 0.26, y: 114, lines: 2),
+                    .init(id: "pcCloud", text: "", x: 0.725, width: 0.26, y: 195, style: .note, lines: 2),
+                    .init(id: "flagsTitle", text: "", x: 0, width: 1, y: 0, style: .label),
+                    .init(id: "flagsHead", text: "", x: 0, width: 1, y: 32, style: .label),
+                    .init(id: "synced", text: "", x: 0.1, width: 0.36, y: 124, style: .note, lines: 2),
+                    .init(id: "syncable", text: "", x: 0.54, width: 0.36, y: 124, style: .note, lines: 2),
+                    .init(id: "advice", text: "", x: 0, width: 1, y: 188, style: .note, lines: 2),
+                ] + flags.indices.map { .init(id: "bit\($0)", text: "", x: 0.02 + Double($0) * 0.12, width: 0.11, y: 60) },
+                steps: [
+                    .init(caption: "iPhoneで作ったパスキーを、Macでも使えます。", events: [
+                        .mark(["iphone", "key1"], .response),
+                        .together([.link(from: "iphone", to: "cloud", .response, label: "暗号化"), .mark(["cloud"], .response)]),
+                        .together([.link(from: "cloud", to: "mac", .response, label: "同期"), .text("mac", "Mac\nパスキー1", .response)]),
+                        .link(from: "mac", to: "key1", .response, label: "ログイン"),
+                        .text("keyNote", "公開鍵は1つのまま", .response),
+                    ]),
+                    .init(caption: "PCでは、iPhoneのパスキーでログインします。", events: [
+                        .text("mac", "Mac\nパスキー1"),
+                        .together([.link(from: "cloud", to: "pcCloud", .failure, isBlocked: true), .text("pcCloud", "同期\nされない", .failure)]),
+                        .text("pc", "QRコードを\n画面に出す", .note),
+                        .link(from: "iphone", to: "pc", .note, label: "QRを\n読み取る"),
+                        .together([.link(from: "iphone", to: "pc", .response, label: "署名を\n渡す"), .text("pc", "署名を\n受け取る", .response)]),
+                        .together([.link(from: "pc", to: "keyNote", .response, label: "ログイン"), .text("keyNote", "公開鍵1で確かめる", .response), .mark(["key1"], .response)]),
+                        .text("pc", "ログイン\nできた", .response),
+                    ], startsNewPage: true),
+                    .init(caption: "使い続けるPCには、別のパスキーを作ります。", events: [
+                        .text("mac", "Mac\nパスキー1"),
+                        .text("pc", "パスキー2\nを作る", .request),
+                        .together([.link(from: "pc", to: "key2", .request, label: "登録"), .text("key2", "公開鍵2", .request)]),
+                        .text("keyNote", "1人に複数の鍵を保存", .response),
+                    ], startsNewPage: true),
+                    .init(caption: "同期できるかは、サーバーでも分かります。", events: places.map { .text($0, "") } + [
+                        .text("flagsTitle", "同期できるパスキーかを、サーバーで見分ける"),
+                        .text("flagsHead", "端末が返す flags（authenticatorData の中の8桁）"),
+                    ] + flags.indices.map { .text("bit\($0)", flags[$0]) } + [
+                        .together([.link(from: "bit4", to: "syncable", .response), .mark(["bit4"], .response), .text("syncable", "右から4番目が1\n同期できる", .response)]),
+                        .together([.link(from: "bit3", to: "synced", .response), .mark(["bit3"], .response), .text("synced", "右から5番目が1\n同期済み", .response)]),
+                        .together([
+                            .link(from: "bit4", to: "syncable", .failure), .text("bit4", "0", .failure), .text("syncable", "右から4番目が0\n同期できない", .failure),
+                            .link(from: "bit3", to: "synced", .waiting), .text("bit3", "0", .waiting), .text("synced", "右から5番目も0\n同期していない", .waiting),
+                        ]),
+                        .text("advice", "同期できないパスキーだけの人には\n別の保存先に、もう1つ作るよう勧める", .note),
+                    ], startsNewPage: true),
+                ]
+            )
         )
-    )
+    }()
 
     private static let recovery: BlockDiagram = {
         let devices = ["syncHead", "aloneHead", "syncSource", "aloneSource", "syncDevice", "aloneDevice", "spare", "shop"]
@@ -397,7 +439,7 @@ enum PasskeyScenes {
                 .init(caption: "同期していれば、パスキーが戻ります。", events: [
                     .mark(["syncSource"], .response),
                     .together([
-                        .link(from: "syncSource", to: "syncDevice", .response, label: "同期先のアカウントに\nログインすると戻る"),
+                        .link(from: "syncSource", to: "syncDevice", .response, label: "同期先で本人の確認が\n済むと、端末に戻る"),
                         .text("syncDevice", "新しい端末\nパスキーあり", .response),
                     ]),
                     .together([.link(from: "syncDevice", to: "shop", .response), .mark(["shop"], .response)]),

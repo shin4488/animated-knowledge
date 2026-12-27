@@ -94,10 +94,10 @@ enum AuthScenes {
                 .init(id: "valueHead", text: "データベースに\n保存する値", x: 0.62, width: 0.38, y: 26, style: .label, lines: 2),
                 .init(id: "nameA", text: "A", x: 0.02, width: 0.1, y: 79),
                 .init(id: "passwordA", text: "sakura123", x: 0.15, width: 0.3, y: 72, lines: 2),
-                .init(id: "valueA", text: "", x: 0.64, width: 0.36, y: 79),
+                .init(id: "valueA", text: "", x: 0.64, width: 0.36, y: 72, lines: 2),
                 .init(id: "nameB", text: "B", x: 0.02, width: 0.1, y: 125),
                 .init(id: "passwordB", text: "sakura123", x: 0.15, width: 0.3, y: 118, lines: 2),
-                .init(id: "valueB", text: "", x: 0.64, width: 0.36, y: 125),
+                .init(id: "valueB", text: "", x: 0.64, width: 0.36, y: 118, lines: 2),
                 .init(id: "valueNote", text: "", x: 0, width: 1, y: 166, style: .note),
                 .init(id: "leakHead", text: "", x: 0, width: 1, y: 200, style: .label),
                 .init(id: "leak", text: "", x: 0, width: 1, y: 226, lines: 2),
@@ -113,7 +113,7 @@ enum AuthScenes {
                 ]),
                 .init(caption: "速く計算できると、候補を次々に試せます。", events: [
                     .text("title", "SHA-256（速く計算できるハッシュ）で保存する場合"),
-                    .text("valueHead", "保存する値\n元に戻せない"),
+                    .text("valueHead", "保存するハッシュ\n元に戻せない値"),
                     .together([save("A", "SHA-256", "0ae74d2c72af…", .failure), save("B", "SHA-256", "0ae74d2c72af…", .failure)]),
                     .text("valueNote", "同じ値なので、同じパスワードだと分かる", .failure),
                     .text("leakHead", "データベースが漏れると"),
@@ -121,16 +121,16 @@ enum AuthScenes {
                 ], startsNewPage: true),
                 .init(caption: "時間のかかる計算と、乱数で守ります。", events: [
                     .text("title", "Argon2id（時間とメモリを使うハッシュ）で保存する場合"),
-                    .text("passwordHead", "パスワードと\n利用者別の乱数"),
-                    .text("valueHead", "保存する値\n元に戻せない"),
+                    .text("passwordHead", "パスワードと\nソルト（乱数）"),
+                    .text("valueHead", "ハッシュとソルト\nを保存する"),
                     .together([
                         .text("passwordA", "sakura123\n＋ソルトA", .request), .text("passwordB", "sakura123\n＋ソルトB", .request),
                         .text("valueNote", "ソルト：利用者ごとに変える乱数", .request),
                     ]),
-                    .together([save("A", "Argon2id", "b371588d…", .response), save("B", "Argon2id", "2db72564…", .response)]),
+                    .together([save("A", "Argon2id", "b371588d…\n＋ソルトA", .response), save("B", "Argon2id", "2db72564…\n＋ソルトB", .response)]),
                     .text("valueNote", "同じパスワードでも、違う値", .response),
                     .text("leakHead", "データベースが漏れても"),
-                    .text("leak", "候補を1秒に約30個しか計算できず\n探し当てにくい", .response),
+                    .text("leak", "候補を1秒に約65個しか計算できず\n探し当てにくい", .response),
                 ], startsNewPage: true),
                 .init(caption: "ログインでは、計算し直して比べます。", events: [
                     .text("title", "ログインのとき"),
@@ -151,7 +151,7 @@ enum AuthScenes {
         steps: [
             .init(caption: "セッションでは、IDを毎回検索します。", events: [
                 .marker("セッション：IDだけを送る"),
-                .message(from: 0, to: 1, "ID k3v9", tone: .request),
+                .message(from: 0, to: 1, "ID k3v9", detail: "ログイン済み\nを示す値", tone: .request),
                 .message(from: 1, to: 3, "k3v9はだれ？", tone: .request),
                 .message(from: 3, to: 1, "利用者42", tone: .response),
                 .note(at: 1, "利用者42だと分かる", tone: .response),
@@ -239,7 +239,7 @@ enum AuthScenes {
                 .init(title: "セッション", lanes: [
                     .init(name: "状態", segments: [
                         .init(start: 0, end: 15, label: "使える", color: valid),
-                        .init(start: 15, end: 60, label: "共有ストアから消すと、すぐに使えない", color: valid, style: .text),
+                        .init(start: 15, end: 60, label: "共有ストアから消すと、もう使えない", color: valid, style: .text),
                     ]),
                 ], result: "ログアウト後 0分"),
                 .init(title: "期限が60分のトークン", lanes: [
@@ -413,7 +413,7 @@ enum AuthScenes {
                     .text("title", "401が返る：値は付いていた"),
                     pass(["sent", "verified"]),
                     .together([.mark(["verified"], .failure), .link(from: "verified", to: "allowed", .failure, isBlocked: true)]),
-                    .text("verifiedNote", "検証に失敗\n→ 期限、署名の鍵\n宛先、セッションの\n有無を見る", .failure),
+                    .text("verifiedNote", "検証に失敗\n→ 期限、署名の鍵、\n宛先、セッションの\n有無を見る", .failure),
                 ], startsNewPage: true),
                 .init(caption: "403なら、本人の確認は済み、許可で止まっています。", events: [
                     .text("title", "403か404が返る"),

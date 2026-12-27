@@ -20,19 +20,19 @@ enum SymmetricEncryptionScenes {
     private static let why = BlockDiagram(
         blocks: [
             .init(id: "title", text: "そのまま保存した場合", x: 0, width: 1, y: 0, style: .label),
-            .init(id: "storedHead", text: "データベース", x: 0, width: 0.4, y: 28, style: .label),
-            .init(id: "stored", text: "090-0000-0000", x: 0, width: 0.4, y: 52),
-            .init(id: "leakedHead", text: "漏れたバックアップ", x: 0.6, width: 0.4, y: 28, style: .label),
-            .init(id: "leaked", text: "", x: 0.6, width: 0.4, y: 52),
-            .init(id: "leakedNote", text: "", x: 0.6, width: 0.4, y: 82, style: .note),
-            .init(id: "keyHead", text: "", x: 0, width: 0.4, y: 130, style: .label),
-            .init(id: "key", text: "", x: 0, width: 0.4, y: 154),
-            .init(id: "appHead", text: "", x: 0.6, width: 0.4, y: 130, style: .label),
-            .init(id: "app", text: "", x: 0.6, width: 0.4, y: 154),
-            .init(id: "appNote", text: "", x: 0.6, width: 0.4, y: 184, style: .note, lines: 2),
+            .init(id: "storedHead", text: "データベース\n本番の環境", x: 0, width: 0.4, y: 26, style: .label, lines: 2),
+            .init(id: "stored", text: "090-0000-0000", x: 0, width: 0.4, y: 68),
+            .init(id: "leakedHead", text: "漏れたバックアップ\n本番より守りが弱い", x: 0.6, width: 0.4, y: 26, style: .label, lines: 2),
+            .init(id: "leaked", text: "", x: 0.6, width: 0.4, y: 68),
+            .init(id: "leakedNote", text: "", x: 0.6, width: 0.4, y: 98, style: .note),
+            .init(id: "keyHead", text: "", x: 0, width: 0.4, y: 146, style: .label),
+            .init(id: "key", text: "", x: 0, width: 0.4, y: 170),
+            .init(id: "appHead", text: "", x: 0.6, width: 0.4, y: 146, style: .label),
+            .init(id: "app", text: "", x: 0.6, width: 0.4, y: 170),
+            .init(id: "appNote", text: "", x: 0.6, width: 0.4, y: 200, style: .note, lines: 2),
         ],
         steps: [
-            .init(caption: "コピーが漏れるだけで、電話番号を読まれます。", events: [
+            .init(caption: "バックアップやログが漏れると、読まれます。", events: [
                 .together([.link(from: "stored", to: "leaked", .failure, label: "複製"), .text("leaked", "090-0000-0000", .failure)]),
                 .text("leakedNote", "だれでも読める", .failure),
             ]),
@@ -64,9 +64,9 @@ enum SymmetricEncryptionScenes {
             .init(id: "source", text: "090-0000-0000", x: 0, width: 0.46, y: 52),
             .init(id: "keyHead", text: "鍵（32バイトの乱数）", x: 0.54, width: 0.46, y: 28, style: .label),
             .init(id: "key", text: "3f9a…（例）", x: 0.54, width: 0.46, y: 52),
-            .init(id: "operation", text: "AES-256で暗号化", x: 0.2, width: 0.6, y: 112),
-            .init(id: "output", text: "", x: 0.1, width: 0.8, y: 172),
-            .init(id: "note", text: "", x: 0, width: 1, y: 206, style: .note, lines: 2),
+            .init(id: "operation", text: "AES-256で暗号化\n32バイトの鍵を使うAES", x: 0.2, width: 0.6, y: 112, lines: 2),
+            .init(id: "output", text: "", x: 0.1, width: 0.8, y: 186),
+            .init(id: "note", text: "", x: 0, width: 1, y: 220, style: .note, lines: 2),
         ],
         steps: [
             .init(caption: "平文と鍵を合わせて、暗号文を作ります。", events: [
@@ -115,7 +115,7 @@ enum SymmetricEncryptionScenes {
                 "e6e6e628e6e6e628e62828282828e628282828e6e6e6e6",
                 "e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6",
                 "e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6",
-            ], note: "1マス ＝ 16バイト（1ブロック）\n同じ色のマスは、中身も同じ", result: "中身は2種類だけ", tone: .waiting,
+            ], note: "1マス ＝ 16バイト（1ブロック）\nAESは、1マスずつ暗号化する\n同じ色のマスは、中身も同じ", result: "中身は2種類だけ", tone: .waiting,
                 caption: "明るいマスと暗いマスで描いた、文字のデータです。"),
             .init(title: "ECBで暗号化：どのマスも、同じ鍵で別々に変える", rows: [
                 "4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a",
@@ -157,7 +157,7 @@ enum SymmetricEncryptionScenes {
             .init(id: "stream1", text: "", x: 0, width: 0.47, y: 104, lines: 2),
             .init(id: "plain1", text: "", x: 0, width: 0.47, y: 150, lines: 2),
             .init(id: "cipher1", text: "", x: 0, width: 0.47, y: 220, lines: 2),
-            .init(id: "nonceNote", text: "", x: 0.53, width: 0.47, y: 50, style: .note),
+            .init(id: "nonceNote", text: "", x: 0.53, width: 0.47, y: 50, style: .note, lines: 2),
             .init(id: "streamNote", text: "", x: 0.53, width: 0.47, y: 104, style: .note, lines: 2),
             .init(id: "cipherNote", text: "", x: 0.53, width: 0.47, y: 220, style: .note, lines: 2),
             .init(id: "secondHead", text: "", x: 0.53, width: 0.47, y: 26, style: .label),
@@ -174,12 +174,12 @@ enum SymmetricEncryptionScenes {
         ],
         steps: [
             .init(caption: "鍵とノンスから作った値を、平文に混ぜます。", events: [
-                .together([.text("nonce1", "鍵 ＋ ノンスA", .note), .text("nonceNote", "ノンス：1回だけ使う値")]),
+                .together([.text("nonce1", "鍵 ＋ ノンスA", .note), .text("nonceNote", "ノンス：1回だけ使う値\nIV、初期化ベクトルとも呼ぶ")]),
                 .together([.link(from: "nonce1", to: "stream1", .note), .text("stream1", "混ぜるための値\nb2 96 11 f1", .note)]),
                 .text("streamNote", "ノンスが違えば、\nこの値も変わる"),
                 .text("plain1", "平文（元のデータ）\nA  A  A  A", .waiting),
                 .together([.link(from: "plain1", to: "cipher1", .request, label: "2つを混ぜる"), .text("cipher1", "暗号文\nf3 d7 50 b0", .request)]),
-                .text("cipherNote", "1バイトずつ混ぜて、\n暗号文にする"),
+                .text("cipherNote", "XORという計算で、\n1バイトずつ混ぜる"),
             ]),
             .init(caption: "ノンスを使い回すと、混ぜる値も同じになります。", events: [
                 .text("title", "間違い：2件目にも、同じノンスを使う"),
@@ -252,7 +252,7 @@ enum SymmetricEncryptionScenes {
                     .text("note", "100が900に変わったのに、\nエラーにならず、気付けない", .failure),
                 ]),
                 .init(caption: "AES-GCMは、確認用の値（タグ）も作ります。", events: [
-                    .text("title", "書き換えも見つける方式（AES-GCM）"),
+                    .text("title", "書き換えも見つける、認証付き暗号（AES-GCM）"),
                     .text("plainHead", ""), .text("plainA", ""), .text("plainB", ""), .text("plainC", ""),
                     .text("cipherA", "d3fb7e84702308"), .text("cipherB", "8b"), .text("cipherC", "927b"),
                     .together([
@@ -299,11 +299,11 @@ enum SymmetricEncryptionScenes {
                 .text("note", "42への振り込みが、\n77の口座に入ってしまう", .failure),
             ]),
             .init(caption: "行と列の名前を、一緒に渡して暗号化します。", events: [
-                .text("title", "暗号化に、行と列の名前（追加データ）も渡した場合"),
+                .text("title", "行と列の名前（追加データ、AAD）も渡した場合"),
                 .text("cipherHead", "暗号文と、渡した名前"),
                 .text("cipher42", "1318408d…\nusers:42:account"),
                 .text("cipher77", "98b780d1…\nusers:77:account"),
-                .text("note", "名前は暗号化のときに渡すだけで、保存しない\n→ 暗号文は、渡した名前と結び付く"),
+                .text("note", "名前は渡すだけで、暗号化も保存もしない\n→ 暗号文は、渡した名前と結び付く"),
                 .together([.link(from: "cipher77", to: "cipher42", .failure, label: "上書きコピー"), .text("cipher42", "98b780d1…\nusers:77:account", .failure)]),
                 .text("note", "42の行は、users:42:account を渡して復号する\n→ 暗号化のときの名前と違うので、失敗する", .response),
                 .together([.link(from: "cipher42", to: "plain42", .response, label: "復号", isBlocked: true), .text("plain42", "エラー", .response)]),
@@ -340,7 +340,7 @@ enum SymmetricEncryptionScenes {
                 .init(caption: "先頭に、鍵の番号を付けます。", events: [
                     .together(show("version", "01", "鍵の番号\n1バイト", .note) + [.text("note", "")]),
                     .text("note", "鍵の番号：どの鍵で暗号化したかを示す\n→ 鍵を替えた後も、古いデータを読める"),
-                    .text("total", "合計42バイトを、1つの値として保存する", .response),
+                    .text("total", "合計42バイトを、1つのバイト列として保存する", .response),
                 ]),
             ]
         )
@@ -355,7 +355,7 @@ enum SymmetricEncryptionScenes {
             ]
         }
         let indexed: [BlockDiagram.Event] = [
-            .text("indexHead", "検索用の値"), .text("index1", "7c13c169…"), .text("index2", "e05e37c9…"),
+            .text("indexHead", "検索用の値"), .text("index1", "7c13c169…"), .text("index2", "e05e37c9…"), .text("index3", "7c13c169…"),
         ]
         return BlockDiagram(
             blocks: [
@@ -367,14 +367,15 @@ enum SymmetricEncryptionScenes {
                 .init(id: "idHead", text: "id", x: 0, width: 0.12, y: 136, style: .label),
                 .init(id: "cipherHead", text: "電話番号の暗号文", x: 0.15, width: 0.4, y: 136, style: .label),
                 .init(id: "indexHead", text: "", x: 0.58, width: 0.42, y: 136, style: .label),
-            ] + row(1, "82af21dc…", y: 160) + row(2, "b42ed2b2…", y: 192) + [
-                .init(id: "sameNote", text: "", x: 0.58, width: 0.42, y: 160, style: .note),
-                .init(id: "result", text: "", x: 0, width: 1, y: 226, style: .note, lines: 2),
+            ] + row(1, "82af21dc…", y: 160) + row(2, "b42ed2b2…", y: 192) + row(3, "93c950d1…", y: 224) + [
+                .init(id: "sameNote1", text: "", x: 0.58, width: 0.42, y: 160, style: .note),
+                .init(id: "sameNote3", text: "", x: 0.58, width: 0.42, y: 224, style: .note),
+                .init(id: "result", text: "", x: 0, width: 1, y: 258, style: .note, lines: 2),
             ],
             steps: [
                 .init(caption: "暗号文どうしを比べても、見つかりません。", events: [
                     .together([.link(from: "query", to: "queryCipher", .request, label: "暗号化"), .text("queryCipher", "70819c03…", .request)]),
-                    .together([.text("sameNote", "元は同じ電話番号"), .mark(["cipher1"], .waiting)]),
+                    .together([.text("sameNote1", "元は同じ電話番号"), .text("sameNote3", "元は同じ電話番号"), .mark(["cipher1", "cipher3"], .waiting)]),
                     .text("result", "ノンスが毎回違うので、暗号文も変わる\n→ 一致する行は0件", .failure),
                 ]),
                 .init(caption: "同じ番号から同じ値になる列を、足しておきます。", events: [
@@ -382,8 +383,9 @@ enum SymmetricEncryptionScenes {
                 ] + indexed + [
                     .text("queryNote", "HMAC：暗号化とは別の鍵で\n計算した、決まった長さの値"),
                     .together([.link(from: "query", to: "queryIndex", .request, label: "HMACを計算"), .text("queryIndex", "7c13c169…", .request)]),
-                    .mark(["index1", "id1"], .response),
-                    .text("result", "同じ番号からは、いつも同じ値ができる\n→ id=1 が見つかる", .response),
+                    .mark(["index1", "id1", "index3", "id3"], .response),
+                    .text("result", "同じ番号からは、いつも同じ値ができる\n→ 1と3が見つかる", .response),
+                    .text("result", "1と3の番号が同じことは、\n鍵がなくても、データを見た人に分かる", .note),
                 ], startsNewPage: true),
                 .init(caption: "番号の一部だけでは、探せません。", events: [
                     .text("title", "番号の先頭だけで探す場合"),
@@ -397,21 +399,24 @@ enum SymmetricEncryptionScenes {
     }()
 
     private static let envelope = SequenceDiagram(
-        participants: ["KMS\n鍵を守るサービス", "アプリ\n暗号化する", "データベース\n保存する"],
+        participants: ["KMS\nクラウドの鍵管理", "アプリ\n暗号化する", "データベース\n保存する"],
         steps: [
             .init(caption: "データ用の鍵を、KMSに作ってもらいます。", events: [
-                .marker("保存するとき"),
+                .marker("エンベロープ暗号化：1. 鍵を作る"),
+                .note(at: 0, "KMSの鍵は、外に出さない"),
+                .note(at: 1, "KMSが直接暗号化できるのは\n4,096バイトまで（AWSの場合）\n→ データ用の鍵を別に作る"),
                 .message(from: 1, to: 0, "鍵が欲しい", detail: "データ用", tone: .request),
                 .note(at: 0, "データキー（データ用の鍵）\nを作り、KMSの鍵で\n暗号化したコピーも付ける"),
                 .message(from: 0, to: 1, "データキー", detail: "＋暗号化した鍵", tone: .response),
             ]),
             .init(caption: "暗号文と、暗号化した鍵だけを保存します。", events: [
+                .marker("2. 保存する"),
                 .note(at: 1, "データキーで\nデータを暗号化"),
                 .message(from: 1, to: 2, "暗号文", detail: "＋暗号化した鍵", tone: .request),
                 .note(at: 1, "元のデータキーは捨てる\n→ 読むときはKMSが要る"),
-            ]),
+            ], startsNewPage: true),
             .init(caption: "読むときは、KMSに鍵を戻してもらいます。", events: [
-                .marker("読むとき"),
+                .marker("3. 読む"),
                 .message(from: 2, to: 1, "暗号文", detail: "＋暗号化した鍵", tone: .response),
                 .message(from: 1, to: 0, "暗号化した鍵", detail: "元に戻して", tone: .request),
                 .note(at: 0, "使う権限があるかを確かめ、\nだれがいつ使ったかを記録"),

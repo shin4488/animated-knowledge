@@ -96,9 +96,9 @@ enum SSRFScenes {
                     .together([.link(from: "app", to: "inside", .failure), .mark(["inside"], .failure)]),
                     .text("insideNote", "社内からなら安全と考え\nログインを省いている", .failure),
                 ]),
-                .init(caption: "権限を割り当てたEC2では、認証情報も返ります。", events: [
+                .init(caption: "権限を割り当てたサーバーでは、認証情報も返ります。", events: [
                     .together([.link(from: "app", to: "metaIn", .failure), .mark(["meta"], .failure)]),
-                    .text("metaNote", "サーバーの設定を返す\n専用の接続先", .failure),
+                    .text("metaNote", "アプリが設定や認証情報を\n受け取るための接続先", .failure),
                     .together([.link(from: "meta", to: "key", .failure, label: "返す"), .text("key", "一時的な\n認証情報", .failure)]),
                 ]),
                 .init(caption: "認証情報が漏れると、外から操作されます。", events: [
@@ -116,14 +116,15 @@ enum SSRFScenes {
             ("URLを受け取るが、サイトは決まっている機能", "URL", "ホスト名を\n一覧と比べる", "許可した\nサイト", "一覧になければ、接続しない", .response),
             ("どのサイトのURLも受け取る機能（通知の送り先など）", "URL", "接続先のIPを\n確かめる", "外部の\nサイト", "一覧を作れない → ネットワークでも制限する", .note),
         ]
-        func y(_ index: Int) -> CGFloat { 26 + CGFloat(index) * 108 }
+        func y(_ index: Int) -> CGFloat { 50 + CGFloat(index) * 108 }
         return RegionDiagram(
             regions: rows.indices.map { .init(title: rows[$0].title, x: 0, width: 1, y: y($0), height: 100, tones: [$0: .request]) },
             blocks: BlockDiagram(
                 blocks: [
-                    .init(id: "inputHead", text: "利用者が送る値", x: 0, width: 0.3, y: 0, style: .label),
-                    .init(id: "checkHead", text: "アプリがすること", x: 0.32, width: 0.38, y: 0, style: .label),
-                    .init(id: "targetHead", text: "接続先", x: 0.76, width: 0.22, y: 0, style: .label),
+                    .init(id: "title", text: "上から順に、機能に合うものを選ぶ", x: 0, width: 1, y: 0, style: .label),
+                    .init(id: "inputHead", text: "利用者が送る値", x: 0, width: 0.3, y: 24, style: .label),
+                    .init(id: "checkHead", text: "アプリがすること", x: 0.32, width: 0.38, y: 24, style: .label),
+                    .init(id: "targetHead", text: "接続先", x: 0.76, width: 0.22, y: 24, style: .label),
                 ] + rows.indices.flatMap { index -> [BlockDiagram.Block] in
                     [
                         .init(id: "input\(index)", text: "", x: 0.02, width: 0.24, y: y(index) + 24, lines: 2),
@@ -216,7 +217,8 @@ enum SSRFScenes {
 
     private static let notation: BlockDiagram = {
         let names = ["10.0.3.8", "167772936", "inside.example.net"]
-        func y(_ index: Int) -> CGFloat { 54 + CGFloat(index) * 64 }
+        let addresses = [("自分のサーバー", "127.0.0.1", false), ("社内", "10.0.3.8", false), ("メタデータ", "169.254.169.254", false), ("外部", "20.0.0.10", true)]
+        func y(_ index: Int) -> CGFloat { 68 + CGFloat(index) * 64 }
         /// 文字の確認を通り、変換された後に内部へ接続する
         func pass(_ index: Int, name: String, _ note: String) -> [BlockDiagram.Event] {
             [
@@ -228,13 +230,15 @@ enum SSRFScenes {
         }
         return BlockDiagram(
             blocks: [
-                .init(id: "title", text: "確認：文字が「10.」で始まれば断る", x: 0, width: 1, y: 0, style: .label),
-                .init(id: "inputHead", text: "URLのホスト名", x: 0, width: 0.4, y: 28, style: .label),
-                .init(id: "checkHead", text: "確認", x: 0.47, width: 0.16, y: 28, style: .label),
-                .init(id: "targetHead", text: "接続先", x: 0.77, width: 0.23, y: 28, style: .label),
-                .init(id: "ipHead", text: "", x: 0.5, width: 0.26, y: 28, style: .label),
-                .init(id: "judgeHead", text: "", x: 0.84, width: 0.16, y: 28, style: .label),
+                .init(id: "title", text: "どのサイトも受け取る機能で、社内だけを断る\n確認：文字が「10.」で始まれば断る", x: 0, width: 1, y: 0, style: .label, lines: 2),
+                .init(id: "inputHead", text: "URLのホスト名", x: 0, width: 0.4, y: 42, style: .label),
+                .init(id: "checkHead", text: "確認", x: 0.47, width: 0.16, y: 42, style: .label),
+                .init(id: "targetHead", text: "接続先", x: 0.77, width: 0.23, y: 42, style: .label),
+                .init(id: "ipHead", text: "", x: 0.5, width: 0.26, y: 42, style: .label),
+                .init(id: "judgeHead", text: "", x: 0.84, width: 0.16, y: 42, style: .label),
+                .init(id: "globalHead", text: "", x: 0.7, width: 0.3, y: 28, style: .label, lines: 2),
                 .init(id: "result", text: "", x: 0, width: 1, y: y(2) + 62, style: .note),
+                .init(id: "rangeResult", text: "", x: 0, width: 1, y: 230, style: .note, lines: 2),
             ] + names.indices.flatMap { index -> [BlockDiagram.Block] in
                 [
                     .init(id: "input\(index)", text: names[index], x: 0, width: 0.4, y: y(index)),
@@ -244,6 +248,13 @@ enum SSRFScenes {
                     .init(id: "note\(index)", text: "", x: 0.43, width: 0.57, y: y(index) + 28, style: .note),
                     .init(id: "ip\(index)", text: "", x: 0.52, width: 0.22, y: y(index)),
                     .init(id: "judge\(index)", text: "", x: 0.84, width: 0.16, y: y(index)),
+                ]
+            } + addresses.indices.flatMap { index -> [BlockDiagram.Block] in
+                let y = 74 + CGFloat(index) * 38
+                return [
+                    .init(id: "kind\(index)", text: "", x: 0, width: 0.27, y: y, style: .label),
+                    .init(id: "address\(index)", text: "", x: 0.28, width: 0.36, y: y),
+                    .init(id: "global\(index)", text: "", x: 0.71, width: 0.29, y: y),
                 ]
             },
             steps: [
@@ -266,6 +277,15 @@ enum SSRFScenes {
                         .together([.link(from: "ip\(index)", to: "judge\(index)", .response), .text("judge\(index)", "断る", .response)]),
                     ]
                 } + [.text("result", "どの書き方でも、同じIPになるので断れる", .response)], startsNewPage: true),
+                .init(caption: "外部と分かるIPアドレスだけを、許可します。", events: [
+                    .text("title", "断るIPを並べず、許可するIPを決める"), .text("inputHead", ""), .text("checkHead", ""), .text("targetHead", ""),
+                    .text("globalHead", "外部のIPか\n（is_global）"),
+                ] + names.indices.map { .text("input\($0)", "") } + addresses.indices.flatMap { index -> [BlockDiagram.Event] in
+                    [.text("kind\(index)", addresses[index].0), .text("address\(index)", addresses[index].1)]
+                } + addresses.indices.map { index in
+                    let isGlobal = addresses[index].2, tone: DiagramTone = isGlobal ? .response : .waiting
+                    return .together([.link(from: "address\(index)", to: "global\(index)", tone), .text("global\(index)", isGlobal ? "True → 許可" : "False → 断る", tone)])
+                } + [.text("rangeResult", "断る範囲は、ほかにも多い\n→ 並べる方法だと、漏れが出る", .note)], startsNewPage: true),
             ]
         )
     }()
@@ -278,13 +298,14 @@ enum SSRFScenes {
                 .note(at: 0, "URLのホスト名を\nIPに変える", tone: .request),
                 .message(from: 0, to: 1, "IPを聞く", tone: .request),
                 .message(from: 1, to: 0, "外部のIP", detail: "20.0.0.10", tone: .response),
+                .note(at: 1, "TTL（答えを保存する時間）を\n短くしておく", tone: .failure),
                 .note(at: 0, "外部なので許可", tone: .response),
             ]),
             .init(caption: "接続のときに、もう一度DNSに聞いています。", events: [
                 .marker("2回目：通信ライブラリが接続する"),
                 .note(at: 0, "元のURLを渡されたので、\nもう一度IPを調べる", tone: .request),
                 .message(from: 0, to: 1, "IPを聞く", tone: .request),
-                .note(at: 1, "答えを変える", tone: .failure),
+                .note(at: 1, "保存の時間が過ぎたので、\n違う答えを返せる", tone: .failure),
                 .message(from: 1, to: 0, "内部のIP", detail: "10.0.3.8", tone: .failure),
                 .note(at: 0, "許可したIPと違うのに\n確かめ直さない", tone: .failure),
                 .message(from: 0, to: 3, "そのまま接続", tone: .failure),
@@ -307,10 +328,11 @@ enum SSRFScenes {
             .init(caption: "外部のサーバーが、内部へ移動させます。", events: [
                 .note(at: 0, "接続先を確かめる\n→ 外部なので許可", tone: .response),
                 .message(from: 0, to: 1, "GET /go", detail: "画像を取りに行く", tone: .request),
+                .note(at: 1, "302：別のURLへ移動させる\n応答（リダイレクト）", tone: .failure),
                 .message(from: 1, to: 0, "302", detail: "ここへ移動して\n10.0.3.8/users", tone: .failure),
             ]),
             .init(caption: "自動で移動すると、内部につながります。", events: [
-                .note(at: 0, "通信ライブラリが\n確かめずに移動する", tone: .failure),
+                .note(at: 0, "通信ライブラリが自動で、\n確かめずに移動する", tone: .failure),
                 .message(from: 0, to: 2, "GET /users", detail: "移動先を開く", tone: .failure),
                 .message(from: 2, to: 0, "社内の情報", tone: .failure),
             ]),
@@ -324,7 +346,7 @@ enum SSRFScenes {
     )
 
     private static let checks: BlockDiagram = {
-        let names = ["1 スキームとポートを見る", "2 ホスト名をIPに変える", "3 外部のIPかを見る", "4 そのIPに接続する", "5 応答が200かを見る"]
+        let names = ["1 httpsの443番かを見る", "2 ホスト名をIPに変える", "3 外部のIPかを見る", "4 そのIPに接続する", "5 応答が200かを見る"]
         let ids = names.indices.map { "check\($0)" }
         /// 1から順に通り、`values` の最後の段階で終わる例。`isStopped` は、そこで断ることを示す
         func run(_ title: String, url: String, _ values: [String], isStopped: Bool, result: String) -> [BlockDiagram.Event] {
@@ -354,7 +376,7 @@ enum SSRFScenes {
                     ["https 443番", "20.0.0.10", "外部", "調べ直さない", "200"], isStopped: false,
                     result: "すべて通ったので、画像を使う"
                 ), startsNewPage: true),
-                .init(caption: "1で、使わないスキームを断ります。", events: run(
+                .init(caption: "1で、https以外のURLを断ります。", events: run(
                     "サーバーの中のファイルを指すURL", url: "file:///etc/passwd",
                     ["file"], isStopped: true, result: "httpsではないので、断る"
                 ), startsNewPage: true),

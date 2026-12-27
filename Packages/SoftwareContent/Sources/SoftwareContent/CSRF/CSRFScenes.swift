@@ -22,16 +22,18 @@ enum CSRFScenes {
             .init(caption: "ログインすると、Cookieが保存されます。", events: [
                 .message(from: 1, to: 2, "ログイン", tone: .request),
                 .message(from: 2, to: 1, "Cookie", detail: "ログインを示す", tone: .response),
-                .note(at: 1, "Cookieを保存"),
+                .note(at: 1, "Cookieを保存\nSameSite=None：別サイトからの送信にも付く"),
             ]),
-            .init(caption: "ログインしたまま、別のサイトを開きます。", events: [
+            .init(caption: "別サイトは、開くだけで動くフォームを返します。", events: [
+                .marker("ログインしたまま、別サイトを開く"),
                 .message(from: 1, to: 0, "ページを開く", tone: .request),
                 .message(from: 0, to: 1, "フォーム", detail: "開くと自動で、\nアプリへ送る", tone: .failure),
-            ]),
+            ], startsNewPage: true),
             .init(caption: "本人が知らないうちに、設定が変わります。", events: [
                 .message(from: 1, to: 2, "POST /email", detail: "アドレスの変更\nCookie付き", tone: .failure),
                 .note(at: 2, "Cookieを見て、本人とみなす\nメールアドレスが変わる", tone: .failure),
                 .note(at: 1, "本人は、変更の操作をしていない", tone: .waiting),
+                .note(at: 0, "Cookieの値も、応答も見ていない\n→ それでも、退会や購入までさせられる", tone: .failure),
             ]),
         ]
     )
@@ -114,15 +116,15 @@ enum CSRFScenes {
                 .init(id: "headFormat", text: "送る型\nContent-Type", x: 0, width: 0.27, y: 24, style: .label, lines: 2),
                 .init(id: "headBrowser", text: "ブラウザが\n許可を確認", x: 0.33, width: 0.19, y: 24, style: .label, lines: 2),
                 .init(id: "headAPI", text: "APIの動き", x: 0.62, width: 0.38, y: 24, style: .label, lines: 2),
-                .init(id: "conclusion", text: "", x: 0, width: 1, y: 353, style: .note),
+                .init(id: "conclusion", text: "", x: 0, width: 1, y: 374, style: .note),
             ] + rows.indices.flatMap { row -> [BlockDiagram.Block] in
-                let y = 68 + CGFloat(row) * 96
+                let y = 66 + CGFloat(row) * 106
                 return [
                     .init(id: "format\(row)", text: rows[row], x: 0, width: 0.27, y: y + 7, lines: 2),
                     .init(id: "browser\(row)", text: "", x: 0.33, width: 0.19, y: y + 7, lines: 2),
                     .init(id: "ignore\(row)", text: "", x: 0.62, width: 0.38, y: y),
                     .init(id: "check\(row)", text: "", x: 0.62, width: 0.38, y: y + 29),
-                    .init(id: "note\(row)", text: "", x: 0, width: 1, y: y + 59, style: .note),
+                    .init(id: "note\(row)", text: "", x: 0, width: 1, y: y + 59, style: .note, lines: row == 2 ? 1 : 2),
                 ]
             },
             steps: [
@@ -130,12 +132,12 @@ enum CSRFScenes {
                     .together([.link(from: "format0", to: "browser0", .request), .text("browser0", "しない", .note)]),
                     .together([.link(from: "browser0", to: "ignore0", .request), .text("ignore0", "型を見ない：エラー", .response)]),
                     .together([.link(from: "browser0", to: "check0", .request), .text("check0", "型を見る：415で断る", .response)]),
-                    .text("note0", "a=b の形の本文は、JSONとして読めない", .response),
+                    .text("note0", "a=b の形の本文は、JSONとして読めない\n415は、対応しない型を断るステータス", .response),
                 ]),
                 .init(caption: "型を見ないAPIだけが、攻撃されます。", events: [
                     .together([.link(from: "format1", to: "browser1", .request), .text("browser1", "しない", .note)]),
                     .together([.link(from: "browser1", to: "ignore1", .failure), .text("ignore1", "型を見ない：処理する", .failure)]),
-                    .text("note1", "本文がJSONの形なら、そのまま読んでしまう", .failure),
+                    .text("note1", "fetchなら本文をJSONの形にして送れる → 読めてしまう\nフォームの型を付けても、同じように送れる", .failure),
                     .together([.link(from: "browser1", to: "check1", .request), .text("check1", "型を見る：415で断る", .response)]),
                 ]),
                 .init(caption: "JSON形式は、ブラウザが先に止めます。", events: [
@@ -196,10 +198,11 @@ enum CSRFScenes {
         steps: [
             .init(caption: "アプリは、画面にCSRFトークンを入れます。", events: [
                 .message(from: 1, to: 2, "GET /settings", detail: "設定画面を開く", tone: .request),
-                .note(at: 2, "CSRFトークンを作る\n推測できない値 9f2c\n利用者ごとに保存"),
-                .message(from: 2, to: 1, "フォーム", detail: "9f2c入り", tone: .response),
+                .note(at: 2, "推測できない値 9f2c を作る\nセッション（利用者ごとの記録）に保存"),
+                .message(from: 2, to: 1, "フォーム", detail: "CSRFトークン\n9f2c入り", tone: .response),
             ]),
             .init(caption: "アプリの画面からなら、値が一致します。", events: [
+                .note(at: 1, "画面の9f2cを、一緒に送る\nJavaScriptなら、ヘッダーに入れる", tone: .request),
                 .message(from: 1, to: 2, "POST /email", detail: "9f2c付き", tone: .request),
                 .note(at: 2, "保存した値と同じ\n→ 変更を受け付ける", tone: .response),
             ]),

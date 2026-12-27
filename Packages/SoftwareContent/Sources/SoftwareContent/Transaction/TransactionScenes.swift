@@ -7,6 +7,7 @@ enum TransactionScenes {
         atomicity.scene(id: "tx-atomicity"),
         isolation.scene(id: "tx-isolation"),
         lostUpdate.scene(id: "tx-lost-update"),
+        singleUpdate.scene(id: "tx-single-update"),
         rowLock.scene(id: "tx-row-lock"),
         optimistic.scene(id: "tx-optimistic"),
         uniqueness.scene(id: "tx-uniqueness"),
@@ -27,7 +28,7 @@ enum TransactionScenes {
             .init(id: "account1", text: "口座1：1,000円", x: 0.64, width: 0.36, y: 56),
             .init(id: "accountNote", text: "", x: 0.64, width: 0.36, y: 91, style: .note),
             .init(id: "account2", text: "口座2：0円", x: 0.64, width: 0.36, y: 126),
-            .init(id: "result", text: "", x: 0, width: 1, y: 164, style: .note),
+            .init(id: "result", text: "", x: 0, width: 1, y: 164, style: .note, lines: 2),
         ],
         steps: [
             .init(caption: "途中で止まると、片方だけが更新されます。", events: [
@@ -43,7 +44,7 @@ enum TransactionScenes {
                 .text("accountNote", "まだ確定していない", .note),
                 .text("app", "途中で\n停止", .failure),
                 .together([.text("account1", "口座1：1,000円", .response), .text("accountNote", "取り消して戻す", .response)]),
-                .text("result", "どちらの口座も、始める前のまま", .response),
+                .text("result", "どちらの口座も、始める前のまま\n（切断や、エラー後に取り消すROLLBACKでも同じ）", .response),
             ], startsNewPage: true),
             .init(caption: "最後まで進むと、2つが同時に確定します。", events: [
                 .text("title", "トランザクションにまとめ、最後まで進んだ場合"),
@@ -53,7 +54,7 @@ enum TransactionScenes {
                 .text("accountNote", "まだ確定していない", .note),
                 .text("app", "COMMIT\n確定する", .response),
                 .together([.mark(["account1", "account2"], .response), .text("accountNote", "2つとも確定", .response)]),
-                .text("result", "直後にサーバーが落ちても、失われない", .response),
+                .text("result", "全部行うか、1つも行わないかのどちらか（原子性）\n直後にサーバーが落ちても、失われない", .response),
             ], startsNewPage: true),
         ]
     )
@@ -88,7 +89,7 @@ enum TransactionScenes {
         ]
     )
 
-    /// 2つの処理が、1つの在庫を読み書きする図の四角。`Top` は読む矢印、`Bottom` は書く矢印の両端
+    /// 2つの処理が、1つの在庫を読み書きする図の四角。`Top` は上の矢印（読む、実行）、`Bottom` は下の矢印（書く、結果）の両端
     private static func stockBlocks(title: String) -> [BlockDiagram.Block] {
         let columns: [(id: String, name: String, x: Double, width: Double)] = [
             ("a", "処理A\n1個売る", 0, 0.28), ("stock", "データベース", 0.38, 0.24), ("b", "処理B\n1個売る", 0.72, 0.28),
@@ -107,9 +108,9 @@ enum TransactionScenes {
     }
 
     private static let lostUpdate = BlockDiagram(
-        blocks: stockBlocks(title: "2つの処理が、同時に1個ずつ売る場合"),
+        blocks: stockBlocks(title: "トランザクションを使い、同時に1個ずつ売る場合"),
         steps: [
-            .init(caption: "どちらの処理も、同じ在庫を読みます。", events: [
+            .init(caption: "書く前に、もう1つの処理が割り込みます。", events: [
                 .together([.link(from: "stockTop", to: "aTop", .response, label: "読む"), .text("a", "10個", .response)]),
                 .together([.link(from: "stockTop", to: "bTop", .response, label: "読む"), .text("b", "10個", .response)]),
             ]),
@@ -122,13 +123,41 @@ enum TransactionScenes {
             ]),
             .init(caption: "2個売れたのに、1個しか減っていません。", events: [
                 .text("stock", "在庫\n9個\n正しくは8個", .failure),
-                .text("result", "どちらの処理にも、エラーは出ない", .failure),
+                .text("result", "これが、更新の消失（ロストアップデート）\n初期設定の分離レベルでは、エラーも出ない", .failure),
             ]),
         ]
     )
 
+    private static let singleUpdate = BlockDiagram(
+        blocks: stockBlocks(title: "計算と更新を、1つのUPDATEで行う場合"),
+        steps: [
+            .init(caption: "計算は、データベースの中で行います。", events: [
+                .text("a", "1個減らす\nUPDATE", .request),
+                .together([.link(from: "aTop", to: "stockTop", .request, label: "実行"), .text("stock", "在庫\n10 − 1 = 9\nAがロック中", .request)]),
+            ]),
+            .init(caption: "後のSQLは、先のSQLの確定を待ちます。", events: [
+                .text("b", "1個減らす\nUPDATE", .request),
+                .link(from: "bTop", to: "stockTop", .failure, label: "実行", isBlocked: true),
+                .text("b", "1個減らす\nUPDATE\nAを待つ", .waiting),
+            ]),
+            .init(caption: "待った後に、更新後の値から計算します。", events: [
+                .text("a", "1個減らす\nUPDATE"), .text("stock", "在庫\n10 − 1 = 9\nAがロック中"), .text("b", "1個減らす\nUPDATE\nAを待つ"),
+                .together([.text("a", "COMMIT\n確定", .response), .text("stock", "在庫\n9個\nロックが外れた", .response)]),
+                .together([.link(from: "bTop", to: "stockTop", .request, label: "実行"), .text("stock", "在庫\n9 − 1 = 8", .response), .text("b", "1個減らす\nUPDATE", .request)]),
+                .text("result", "2個売れて、2個減った", .response),
+            ], startsNewPage: true),
+            .init(caption: "更新した件数で、在庫切れが分かります。", events: [
+                .text("title", "在庫がないときに、同じUPDATEを行う場合"), .text("stock", "在庫\n0個"), .text("bName", ""), .text("b", ""),
+                .text("a", "1個減らす\nUPDATE", .request),
+                .together([.link(from: "aTop", to: "stockTop", .request, label: "実行"), .text("stock", "在庫\n0個\n変えない", .failure)]),
+                .together([.link(from: "stockBottom", to: "aBottom", .failure, label: "0件"), .text("a", "在庫切れと\n判断する", .failure)]),
+                .text("result", "条件の stock > 0 を満たす行がない\n→ 更新した件数が、0件になる", .note),
+            ], startsNewPage: true),
+        ]
+    )
+
     private static let rowLock = BlockDiagram(
-        blocks: stockBlocks(title: "読むときに、行をロックする場合（FOR UPDATE）"),
+        blocks: stockBlocks(title: "悲観的ロック：FOR UPDATEで、行をロックして読む"),
         steps: [
             .init(caption: "先に来た処理が、行をロックして読みます。", events: [
                 .text("a", "ロックして\n読みたい", .request),
@@ -160,19 +189,22 @@ enum TransactionScenes {
         participants: ["担当者A\n商品を編集する", "データベース\n商品の行", "担当者B\n商品を編集する"],
         steps: [
             .init(caption: "内容と一緒に、番号も画面に持たせます。", events: [
+                .marker("楽観的ロック：保存するときに、競合を調べる"),
                 .message(from: 1, to: 0, "商品の内容", detail: "バージョン番号 1", tone: .response),
                 .message(from: 1, to: 2, "商品の内容", detail: "バージョン番号 1", tone: .response),
+                .note(at: 1, "人が編集する間は長いので\n行をロックしない", tone: .waiting),
             ]),
             .init(caption: "読んだときのままなら、保存できます。", events: [
                 .message(from: 0, to: 1, "保存", detail: "番号が1なら", tone: .request),
                 .note(at: 1, "番号が1なので保存し、2に進める", tone: .response),
             ]),
             .init(caption: "変わっていたら、保存せずに知らせます。", events: [
+                .marker("Bも、番号1の画面から保存する"),
                 .message(from: 2, to: 1, "保存", detail: "番号が1なら", tone: .request),
                 .note(at: 1, "もう2なので、保存しない\nAの変更は、消されずに残る"),
                 .message(from: 1, to: 2, "更新 0件", tone: .failure),
                 .note(at: 2, "アプリが競合と判断し\n先に変更されたと知らせる", tone: .failure),
-            ]),
+            ], startsNewPage: true),
         ]
     )
 

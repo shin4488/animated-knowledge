@@ -39,9 +39,10 @@ extension View {
 }
 
 extension Path {
-    /// 矢じり。伸び始めは、出発するものに重ならないよう、進んだ距離 `travel` までの長さにする
+    /// 矢じり。伸び始めは、出発するものに重ならないよう、進んだ距離 `travel` までの長さに、形を保って縮める
     static func arrowHead(at tip: CGPoint, direction: CGVector, length: CGFloat, halfWidth: CGFloat, travel: CGFloat) -> Path {
-        let length = min(length, travel)
+        let scale = min(1, max(0, travel) / length)
+        let length = length * scale, halfWidth = halfWidth * scale
         return Path { path in
             path.move(to: tip)
             for side in [halfWidth, -halfWidth] {
