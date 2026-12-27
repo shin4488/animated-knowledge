@@ -5,33 +5,38 @@ import SwiftUI
 public struct KnowledgeRootView<Banner: View, Settings: View>: View {
     private let title: String
     private let topics: [KnowledgeTopic]
+    private let tags: [String]
     private let onEvent: @MainActor (KnowledgeEvent) -> Void
     private let beforeOpeningTopic: @MainActor () async -> Void
     private let banner: () -> Banner
     private let settings: () -> Settings
-    @Environment(\.dynamicTypeSize) private var textSize
     @State private var path: [TopicRoute] = []
     @State private var positions = ReadingPositionStore()
     @State private var order = TopicOrderStore()
     @State private var showsSettings = false
     @State private var showsOrder = false
+    @State private var selectedTag: String?
+    @State private var listPosition = ScrollPosition(edge: .top)
 
+    /// `tags` は、一覧を絞り込むタグ。並べた順に、一覧の上へ出す。
     /// `onEvent` は、利用者の閲覧操作を受け取る処理。
     /// `beforeOpeningTopic` は、一覧からテーマを選んだ後、ページを開く前に実行して完了を待つ処理
     public init(
         title: String,
         topics: [KnowledgeTopic],
+        tags: [String] = [],
         onEvent: @escaping @MainActor (KnowledgeEvent) -> Void = { _ in },
         beforeOpeningTopic: @escaping @MainActor () async -> Void = {},
         @ViewBuilder banner: @escaping () -> Banner,
         @ViewBuilder settings: @escaping () -> Settings
     ) {
         self.title = title
+        self.tags = tags
         let ids = Set(topics.map(\.id))
         self.topics = topics.map { topic in
             KnowledgeTopic(
                 article: topic.article.removingTopicLinks(except: ids.subtracting([topic.id])),
-                symbolName: topic.symbolName, scenes: topic.scenes
+                symbolName: topic.symbolName, scenes: topic.scenes, tags: topic.tags
             )
         }
         self.onEvent = onEvent
@@ -50,6 +55,12 @@ public struct KnowledgeRootView<Banner: View, Settings: View>: View {
         .sheet(isPresented: $showsOrder) { TopicOrderView(topics: topics, order: order, onEvent: onEvent) }
     }
 
+    private var visibleTopics: [KnowledgeTopic] {
+        let sorted = topics.sorted(by: order)
+        guard let selectedTag else { return sorted }
+        return sorted.filter { $0.tags.contains(selectedTag) }
+    }
+
     private func open(_ topic: KnowledgeTopic) {
         Task {
             await beforeOpeningTopic()
@@ -60,11 +71,18 @@ public struct KnowledgeRootView<Banner: View, Settings: View>: View {
         }
     }
 
+    private var barTitle: some View {
+        Text(title)
+            .font(.headline)
+            .fixedSize()
+            .accessibilityAddTraits(.isHeader)
+    }
+
     private var pages: some View {
         NavigationStack(path: $path) {
             ScrollView {
                 VStack(spacing: 12) {
-                    ForEach(topics.sorted(by: order)) { topic in
+                    ForEach(visibleTopics) { topic in
                         Button {
                             open(topic)
                         } label: {
@@ -77,11 +95,17 @@ public struct KnowledgeRootView<Banner: View, Settings: View>: View {
                 .frame(maxWidth: ReadingLayout.maxWidth)
                 .frame(maxWidth: .infinity)
             }
+            .scrollPosition($listPosition)
+            // タグを変えたら、一覧の先頭から見せる
+            .onChange(of: selectedTag) { listPosition.scrollTo(edge: .top) }
+            .safeAreaInset(edge: .top, spacing: 0) {
+                if !tags.isEmpty { TopicTagBar(tags: tags, selection: $selectedTag) }
+            }
             .onAppear { onEvent(.listShown) }
             .navigationTitle(title)
             #if os(iOS)
-            // 大きい見出しは折り返されず、文字を大きくすると途中までしか表示されない
-            .navigationBarTitleDisplayMode(textSize <= .xLarge ? .large : .inline)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar(removing: .title)
             #endif
             .navigationDestination(for: TopicRoute.self) { route in
                 if let topic = topics.first(where: { $0.id == route.topicID }) {
@@ -95,9 +119,19 @@ public struct KnowledgeRootView<Banner: View, Settings: View>: View {
                 }
             }
             .toolbar {
+                #if os(iOS)
+                // 標準の見出しは、画面の幅によって中央に動くため、左端のボタンの位置に置く
+                if #available(iOS 26, *) {
+                    ToolbarItem(placement: .topBarLeading) { barTitle }.sharedBackgroundVisibility(.hidden)
+                } else {
+                    ToolbarItem(placement: .topBarLeading) { barTitle }
+                }
+                #endif
                 ToolbarItemGroup(placement: .primaryAction) {
                     if topics.count > 1 {
                         Button("並び替え", systemImage: "arrow.up.arrow.down") { showsOrder = true }
+                            // 絞り込んだ一覧では、動かした先が全体のどこになるか分からない
+                            .disabled(selectedTag != nil)
                     }
                     Button("設定", systemImage: "gearshape") { showsSettings = true }
                 }
