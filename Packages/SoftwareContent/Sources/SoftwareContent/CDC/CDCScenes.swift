@@ -104,7 +104,7 @@ enum CDCScenes {
                     .text("note", "消した行は、テーブルには残らないが\n削除したことは、WALに残る"),
                 ]),
                 .init(caption: "CDCがWALを順に読み、同じ変更を行います。", events: [
-                    .text("reader", "CDC\nの処理\n\n読んで\n写す", .response),
+                    .text("reader", "CDCの\n処理\n\n読んで\n写す", .response),
                     read(0), apply("copy1", "1001 paid", .response),
                     read(1), apply("copy1", "1001 returned", .response),
                     read(2), apply("copy2", "（行なし）", .waiting),
