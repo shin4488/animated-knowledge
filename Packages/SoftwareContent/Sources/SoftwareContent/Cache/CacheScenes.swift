@@ -372,7 +372,7 @@ enum CacheScenes {
 
     private static let hitRate: BlockDiagram = {
         let left = 0.2, width = 0.52
-        let rows = [("ヒット率\n99%", 10), ("ヒット率\n90%", 100), ("キャッシュ\nが停止", 1_000)]
+        let rows = [("ヒット率\n99%", 10), ("ヒット率\n90%", 100), ("キャッシュ\n停止中", 1_000)]
         func y(_ index: Int) -> CGFloat { 68 + CGFloat(index) * 46 }
         func show(_ index: Int, _ note: String, _ tone: DiagramTone) -> [BlockDiagram.Event] {
             let saved: [BlockDiagram.Event] = index < 2 ? [.text("saved\(index)", "キャッシュが返す", .response)] : []

@@ -401,7 +401,7 @@ enum SSRFScenes {
         ],
         blocks: BlockDiagram(
             blocks: [
-                .init(id: "title", text: "アプリが、URLも取りに行く場合", x: 0, width: 1, y: 0, style: .label),
+                .init(id: "title", text: "アプリが、取得の処理も行う場合", x: 0, width: 1, y: 0, style: .label),
                 .init(id: "app", text: "アプリ", x: 0.02, width: 0.32, y: 54, lines: 2),
                 .init(id: "fetcher", text: "", x: 0.02, width: 0.32, y: 156, lines: 2),
                 .init(id: "internet", text: "外部のサイト", x: 0.66, width: 0.32, y: 40),

@@ -204,7 +204,7 @@ private struct EventLoopDiagramView: View {
                 // 入れ替わる処理と重ならないよう、先に消す
                 return Chip(id: name, origin: start.origin, isRunning: start.lane == 0, opacity: 1 - travel.part(0, 0.4))
             case (nil, let end?) where end.lane != 0 && isRunning:
-                // 待ち行列には、実行中の処理が入れる
+                // 待ち行列へは、実行中の処理から追加する
                 return Chip(id: name, origin: point(from: origin(lane: 0, row: 0), to: end.origin, travel), isRunning: false, opacity: travel.part(0, 0.2))
             case (nil, let end?):
                 return Chip(id: name, origin: end.origin, isRunning: end.lane == 0, opacity: travel.part(0.4, 1))

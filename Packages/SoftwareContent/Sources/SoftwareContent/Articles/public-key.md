@@ -134,7 +134,7 @@ const ok = verify("sha384", body, publicKey, signature); // true
 
 図の「この接続だけの値」は、[SSHの仕様](https://www.rfc-editor.org/rfc/rfc4252.html#section-7)で決められています。[Git](topic:git)のコミットも、SSHの鍵で署名できます。
 
-![作者の名前だけでは別の人が花子に見せかけたコミットを見分けられず、前もって登録した花子の公開鍵で署名を確かめると、花子が作ったかが分かることを順に示した図](scene:pk-commit)
+![作者の名前だけでは別の人が花子に見せかけたコミットを見分けられず、前もって登録した花子の公開鍵で署名を確かめると、花子が作ったかどうか分かることを順に示した図](scene:pk-commit)
 
 ```bash
 git config gpg.format ssh

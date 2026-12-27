@@ -289,7 +289,7 @@ enum SymmetricEncryptionScenes {
             .init(id: "note", text: "", x: 0, width: 1, y: 190, style: .note, lines: 2),
         ],
         steps: [
-            .init(caption: "暗号文を、別の利用者の行にコピーされました。", events: [
+            .init(caption: "暗号文が、別の利用者の行にコピーされました。", events: [
                 .mark(["cipher77"], .request),
                 .together([.link(from: "cipher77", to: "cipher42", .failure, label: "上書きコピー"), .text("cipher42", "76c582b3…", .failure)]),
                 .text("note", "データベースに書き込める人なら、\n鍵がなくてもできる", .failure),

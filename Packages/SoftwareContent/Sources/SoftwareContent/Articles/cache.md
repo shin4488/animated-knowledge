@@ -75,7 +75,7 @@ OK
 
 ![消す方法でも、読む処理が古い価格を読んだ後に更新と削除が行われ、その後で古い価格がキャッシュに保存され、期限まで残ることを順に示した図](scene:cache-stale-set)
 
-Facebookの[論文](https://www.usenix.org/system/files/conference/nsdi13/nsdi13-final170_update.pdf)には、後から届いた古い値を、キャッシュの側で拒否する方法があります。
+Facebookの[論文](https://www.usenix.org/system/files/conference/nsdi13/nsdi13-final170_update.pdf)には、後から届いた古い値を、キャッシュの側で拒否する方法が載っています。
 
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |

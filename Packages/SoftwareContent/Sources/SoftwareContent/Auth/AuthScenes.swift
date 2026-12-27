@@ -426,7 +426,7 @@ enum AuthScenes {
                     .text("title", "200なのに、他人のデータが返る"),
                     pass(["sent", "verified", "allowed", "response"]),
                     .together([.mark(["allowed"], .failure), .text("allowedNote", "原因A\n持ち主を確かめる\n条件がない", .failure)]),
-                    .together([.mark(["response"], .failure), .text("responseNote", "原因B\n途中のキャッシュが\n別の人への答えを返した", .failure)]),
+                    .together([.mark(["response"], .failure), .text("responseNote", "原因B\n途中のキャッシュが\n別の人への応答を返した", .failure)]),
                     .text("log", "アプリのログに、そのリクエストがある → 原因A\nない → 原因B", .note),
                 ], startsNewPage: true),
             ]

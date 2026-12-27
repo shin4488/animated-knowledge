@@ -128,7 +128,7 @@ location /api/ {
 }
 ```
 
-末尾に `/` を付けると、APIには `/api` を除いたパスが[届きます](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_pass)。
+`8080` の後ろに `/` を付けると、APIには `/api` を除いたパスが[届きます](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_pass)。
 
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
