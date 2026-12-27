@@ -8,6 +8,7 @@ public enum SoftwareCatalog {
         [
             try topic("http", symbolName: "arrow.left.arrow.right", scenes: HTTPScenes.all),
             try topic("dns", symbolName: "magnifyingglass", scenes: DNSScenes.all),
+            try topic("dns-poisoning", symbolName: "exclamationmark.magnifyingglass", scenes: DNSPoisoningScenes.all),
             try topic("tcp", symbolName: "point.3.connected.trianglepath.dotted", scenes: TCPScenes.all),
             try topic("tls", symbolName: "lock", scenes: TLSScenes.all),
             try topic("proxy", symbolName: "arrow.triangle.branch", scenes: ProxyScenes.all),
@@ -25,7 +26,6 @@ public enum SoftwareCatalog {
             try topic("xss", symbolName: "chevron.left.forwardslash.chevron.right", scenes: XSSScenes.all),
             try topic("csrf", symbolName: "person.fill.questionmark", scenes: CSRFScenes.all),
             try topic("ssrf", symbolName: "server.rack", scenes: SSRFScenes.all),
-            try topic("dns-poisoning", symbolName: "exclamationmark.magnifyingglass", scenes: DNSPoisoningScenes.all),
             try topic("async-js", symbolName: "timer", scenes: AsyncJSScenes.all),
             try topic("react-rendering", symbolName: "square.stack.3d.up", scenes: ReactRenderingScenes.all),
             try topic("database-index", symbolName: "list.number", scenes: DatabaseIndexScenes.all),
