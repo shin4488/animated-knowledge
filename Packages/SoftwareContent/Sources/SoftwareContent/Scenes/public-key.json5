@@ -1,0 +1,479 @@
+// 署名の値と、鍵や署名の大きさは、実験用の鍵を使って Node.js 24 で計算したもの
+[
+  {
+    id: "pk-why", kind: "sequence",
+    participants: ["自分\n受け取る側", "第三者\n通信をのぞく人", "相手\n送る側"],
+    steps: [
+      {caption: "共通鍵暗号では、相手にも同じ鍵が要ります。", events: [
+        {marker: "鍵が1つの場合（共通鍵暗号）"},
+        {note: 0, text: "初めて通信する相手にも、\n先に鍵を渡す"},
+        {message: [0, 2], text: "共通鍵", detail: "データを隠すときも戻すときも使う", tone: "request"},
+        {note: 1, text: "同じ鍵をコピーできる", tone: "failure"},
+        {message: [2, 0], text: "暗号文", detail: "共通鍵で隠したデータ", tone: "response"},
+        {note: 1, text: "コピーした鍵で戻す\n→ 読める", tone: "failure"},
+      ]},
+      {caption: "公開鍵暗号では、片方の鍵だけを送ります。", startsNewPage: true, events: [
+        {marker: "鍵が2つの場合（公開鍵暗号）"},
+        {note: 0, text: "組になる2つの鍵を作る\n公開鍵：隠すための鍵\n秘密鍵：元に戻すための鍵"},
+        {message: [0, 2], text: "公開鍵", detail: "秘密鍵は送らず、手元に残す", tone: "request"},
+        {note: 1, text: "公開鍵はコピーできる", tone: "waiting"},
+      ]},
+      {caption: "元に戻せるのは、秘密鍵を持つ人だけです。", events: [
+        {note: 2, text: "公開鍵で隠す（暗号化）"},
+        {message: [2, 0], text: "暗号文", tone: "response"},
+        {note: 1, text: "公開鍵では戻せない\n→ 読めない", tone: "waiting"},
+        {note: 0, text: "秘密鍵で戻す（復号）\n→ 読める", tone: "response"},
+      ]},
+    ],
+  },
+
+  {
+    id: "pk-two-uses", kind: "block",
+    blocks: [
+      {id: "title", text: "1. 暗号化：内容を隠して送る", x: 0, width: 1, y: 0, style: "label"},
+      {id: "publicHead", text: "だれでも\n公開鍵を持てる", x: 0, width: 0.4, y: 28, style: "label", lines: 2},
+      {id: "privateHead", text: "鍵の持ち主\n秘密鍵も持つ", x: 0.6, width: 0.4, y: 28, style: "label", lines: 2},
+      {id: "publicTop", text: "内容", x: 0, width: 0.4, y: 74},
+      {id: "privateTop", text: "", x: 0.6, width: 0.4, y: 74},
+      {id: "publicBottom", text: "", x: 0, width: 0.4, y: 158},
+      {id: "privateBottom", text: "", x: 0.6, width: 0.4, y: 158},
+      {id: "result", text: "", x: 0, width: 1, y: 196, style: "note", lines: 2},
+    ],
+    steps: [
+      {caption: "暗号化では、先に公開鍵を使います。", events: [
+        {together: [
+          {link: ["publicTop", "publicBottom"], tone: "request", label: "公開鍵で隠す"},
+          {set: "publicBottom", text: "暗号文", tone: "request"},
+        ]},
+        {together: [
+          {link: ["publicBottom", "privateBottom"], tone: "request", label: "送る"},
+          {set: "privateBottom", text: "暗号文", tone: "request"},
+        ]},
+        {together: [
+          {link: ["privateBottom", "privateTop"], tone: "response", label: "秘密鍵で\n元に戻す（復号）"},
+          {set: "privateTop", text: "内容", tone: "response"},
+        ]},
+        {set: "result", text: "だれでも隠せるが、\n読めるのは秘密鍵の持ち主だけ", tone: "response"},
+      ]},
+      {caption: "署名では、先に秘密鍵を使います。", startsNewPage: true, events: [
+        {set: "title", text: "2. 電子署名：作った人を確かめる"},
+        {set: "publicTop", text: ""},
+        {set: "privateTop", text: "内容"},
+        {together: [
+          {link: ["privateTop", "privateBottom"], tone: "request", label: "秘密鍵で\n署名を作る"},
+          {set: "privateBottom", text: "内容 ＋ 署名", tone: "request"},
+        ]},
+        {together: [
+          {link: ["privateBottom", "publicBottom"], tone: "request", label: "送る"},
+          {set: "publicBottom", text: "内容 ＋ 署名", tone: "request"},
+        ]},
+        {together: [
+          {link: ["publicBottom", "publicTop"], tone: "response", label: "公開鍵で\n確かめる（検証）"},
+          {set: "publicTop", text: "本物", tone: "response"},
+        ]},
+        {set: "result", text: "だれでも、持ち主が作ったと確かめられる\n（内容は隠れない）", tone: "response"},
+      ]},
+      {caption: "隠すつもりで秘密鍵を使うのは、間違いです。", startsNewPage: true, events: [
+        {set: "title", text: "間違い：秘密鍵で隠そうとする"},
+        {set: "publicTop", text: ""},
+        {set: "privateTop", text: "内容"},
+        {together: [
+          {link: ["privateTop", "privateBottom"], tone: "failure", label: "秘密鍵で変換"},
+          {set: "privateBottom", text: "変換した値", tone: "failure"},
+        ]},
+        {together: [
+          {link: ["privateBottom", "publicBottom"], tone: "failure", label: "送る"},
+          {set: "publicBottom", text: "変換した値", tone: "failure"},
+        ]},
+        {together: [
+          {link: ["publicBottom", "publicTop"], tone: "failure", label: "公開鍵で\n元に戻せる"},
+          {set: "publicTop", text: "内容", tone: "failure"},
+        ]},
+        {set: "result", text: "公開鍵はだれでも持てるので、\n全員に読まれる", tone: "failure"},
+      ]},
+    ],
+  },
+
+  {
+    id: "pk-hybrid", kind: "block",
+    blocks: [
+      {id: "title", text: "公開鍵暗号（RSA）だけで暗号化する", x: 0, width: 1, y: 0, style: "label"},
+      {id: "sourceHead", text: "手元", x: 0, width: 0.36, y: 28, style: "label"},
+      {id: "targetHead", text: "送るもの", x: 0.64, width: 0.36, y: 28, style: "label"},
+      {id: "file", text: "ファイル\n5MB", x: 0, width: 0.36, y: 54, lines: 2},
+      {id: "sealedFile", text: "", x: 0.64, width: 0.36, y: 54, lines: 2},
+      {id: "key", text: "", x: 0, width: 0.36, y: 124, lines: 2},
+      {id: "sealedKey", text: "", x: 0.64, width: 0.36, y: 124, lines: 2},
+      {id: "result", text: "", x: 0, width: 1, y: 178, style: "note", lines: 2},
+    ],
+    steps: [
+      {caption: "RSAは、鍵より長いデータを暗号化できません。", events: [
+        {link: ["file", "sealedFile"], tone: "failure", label: "公開鍵で", isBlocked: true},
+        {set: "sealedFile", text: "暗号化\nできない", tone: "failure"},
+        {set: "result", text: "一度に暗号化できるのは190バイトまで\n（鍵が2048ビットのRSA-2048の場合）", tone: "failure"},
+      ]},
+      {caption: "ファイルは共通鍵で、共通鍵は公開鍵で隠します。", startsNewPage: true, events: [
+        {set: "title", text: "共通鍵と組み合わせる：送る側"},
+        {set: "key", text: "共通鍵\n32バイト", tone: "note"},
+        {together: [{link: ["file", "sealedFile"], tone: "request", label: "共通鍵で"}, {set: "sealedFile", text: "暗号文\n5MB", tone: "request"}]},
+        {together: [
+          {link: ["key", "sealedKey"], tone: "request", label: "公開鍵で"},
+          {set: "sealedKey", text: "鍵の暗号文\n256バイト", tone: "request"},
+        ]},
+        {set: "result", text: "その場で作った共通鍵は短いので、\n相手の公開鍵で暗号化できる", tone: "response"},
+      ]},
+      {caption: "受け取った人は、先に共通鍵を取り出します。", startsNewPage: true, events: [
+        {set: "title", text: "共通鍵と組み合わせる：受け取る側"},
+        {set: "sourceHead", text: "届いたもの"},
+        {set: "targetHead", text: "元に戻したもの"},
+        {set: "file", text: "暗号文\n5MB"},
+        {set: "key", text: "鍵の暗号文\n256バイト"},
+        {together: [{link: ["key", "sealedKey"], tone: "response", label: "1. 秘密鍵で"}, {set: "sealedKey", text: "共通鍵\n32バイト", tone: "note"}]},
+        {together: [
+          {link: ["file", "sealedFile"], tone: "response", label: "2. 共通鍵で"},
+          {set: "sealedFile", text: "ファイル\n5MB", tone: "response"},
+        ]},
+        {set: "result", text: "共通鍵を取り出せるのは、\n秘密鍵を持つ人だけ", tone: "response"},
+      ]},
+    ],
+  },
+
+  // p = 23、g = 5 の例。5^6 mod 23 = 8、5^15 mod 23 = 19、19^6 mod 23 = 8^15 mod 23 = 2
+  {
+    id: "pk-key-exchange", kind: "block",
+    blocks: [
+      {id: "title", text: "鍵交換：共通の鍵を、送らずに作る（小さい数の例）", x: 0, width: 1, y: 0, style: "label"},
+      {id: "public", text: "だれに見られてもよい数：5 と 23", x: 0, width: 1, y: 28},
+      {id: "leftHead", text: "自分", x: 0, width: 0.4, y: 60, style: "label"},
+      {id: "rightHead", text: "相手", x: 0.6, width: 0.4, y: 60, style: "label"},
+      {id: "leftSecret", text: "", x: 0, width: 0.4, y: 86},
+      {id: "rightSecret", text: "", x: 0.6, width: 0.4, y: 86},
+      {id: "leftWork", text: "", x: 0, width: 0.4, y: 116, style: "note", lines: 2},
+      {id: "rightWork", text: "", x: 0.6, width: 0.4, y: 116, style: "note", lines: 2},
+      {id: "leftSent", text: "", x: 0, width: 0.4, y: 162},
+      {id: "rightReceived", text: "", x: 0.6, width: 0.4, y: 162},
+      {id: "leftReceived", text: "", x: 0, width: 0.4, y: 200},
+      {id: "rightSent", text: "", x: 0.6, width: 0.4, y: 200},
+      {id: "leftWork2", text: "", x: 0, width: 0.4, y: 234, style: "note", lines: 2},
+      {id: "rightWork2", text: "", x: 0.6, width: 0.4, y: 234, style: "note", lines: 2},
+      {id: "leftShared", text: "", x: 0, width: 0.4, y: 280},
+      {id: "rightShared", text: "", x: 0.6, width: 0.4, y: 280},
+      {id: "result", text: "", x: 0, width: 1, y: 314, style: "note", lines: 2},
+    ],
+    steps: [
+      {caption: "秘密の数は送らず、計算した結果だけを送ります。", events: [
+        {together: [{set: "leftSecret", text: "秘密の数 6", tone: "note"}, {set: "rightSecret", text: "秘密の数 15", tone: "note"}]},
+        {together: [{set: "leftWork", text: "5を6回掛け合わせ\n23で割った余り"}, {set: "rightWork", text: "5を15回掛け合わせ\n23で割った余り"}]},
+        {together: [{set: "leftSent", text: "8", tone: "request"}, {set: "rightSent", text: "19", tone: "request"}]},
+        {together: [{link: ["leftSent", "rightReceived"], tone: "request", label: "送る"}, {set: "rightReceived", text: "8", tone: "request"}]},
+        {together: [{link: ["rightSent", "leftReceived"], tone: "request", label: "送る"}, {set: "leftReceived", text: "19", tone: "request"}]},
+      ]},
+      {caption: "届いた数で、同じ計算をもう一度します。", events: [
+        {together: [{set: "leftWork2", text: "19を6回掛け合わせ\n23で割った余り"}, {set: "rightWork2", text: "8を15回掛け合わせ\n23で割った余り"}]},
+        {together: [{set: "leftShared", text: "2", tone: "response"}, {set: "rightShared", text: "2", tone: "response"}]},
+        {set: "result", text: "2を送っていないのに、同じ値になった\n→ 鍵を作る関数（HKDFなど）で、共通の鍵にする", tone: "response"},
+      ]},
+      {caption: "今のコンピューターでは、秘密の数を求められません。", events: [
+        {together: [
+          {mark: ["public", "leftSent", "rightSent", "leftReceived", "rightReceived"], tone: "failure"},
+          {set: "result", text: "第三者に見えるのは、5、23、8、19だけ", tone: "failure"},
+        ]},
+        {set: "result", text: "第三者に見えるのは、5、23、8、19だけ\n→ 実際の大きな数では、秘密の数を計算できない", tone: "response"},
+      ]},
+    ],
+  },
+
+  // 攻撃者の秘密の数は 13。5^13 mod 23 = 21、自分とは 21^6 mod 23 = 18、相手とは 21^15 mod 23 = 7 を共有する。pk-key-exchange に出る数と重ならない値を選んでいる
+  {
+    id: "pk-mitm", kind: "sequence",
+    participants: ["自分\n鍵を共有したい", "攻撃者\n通信の途中にいる", "相手\n鍵を共有したい"],
+    steps: [
+      {caption: "攻撃者が、2人の間に入り込みます。", events: [
+        {marker: "鍵交換で送る数を、すり替える"},
+        {message: [0, 1], text: "8", detail: "自分が送った数", tone: "request"},
+        {message: [1, 2], text: "21", detail: "8を止め、\n攻撃者の数を渡す", tone: "failure"},
+        {message: [2, 1], text: "19", detail: "相手が送った数", tone: "request"},
+        {message: [1, 0], text: "21", detail: "19を止め、\n攻撃者の数を渡す", tone: "failure"},
+      ]},
+      {caption: "2人は、攻撃者と鍵を共有してしまいます。", startsNewPage: true, events: [
+        {marker: "届いた数から、鍵を作る"},
+        {note: 0, text: "共通の値は18\n→ 鍵Aを作る"},
+        {note: 2, text: "共通の値は7\n→ 鍵Bを作る"},
+        {note: 1, text: "21を計算した秘密の数を持つ\n→ 鍵Aも鍵Bも作れる", tone: "failure"},
+        {message: [0, 1], text: "データ", detail: "鍵Aで暗号化", tone: "request"},
+        {note: 1, text: "開いて読み、\n鍵Bで暗号化し直す", tone: "failure"},
+        {message: [1, 2], text: "データ", detail: "鍵Bで暗号化", tone: "failure"},
+        {note: 2, text: "正しく開ける\n→ 気付けない", tone: "waiting"},
+      ]},
+      {caption: "相手の署名があれば、すり替えに気付けます。", startsNewPage: true, events: [
+        {marker: "送る数に、相手の署名を付ける場合"},
+        {note: 0, text: "相手の公開鍵は、前もって手に入れる\n（届いたものは、すり替えられるため）"},
+        {message: [2, 1], text: "19", detail: "＋19への署名", tone: "request"},
+        {note: 1, text: "相手の秘密鍵がなく、\n21への署名は作れない", tone: "failure"},
+        {message: [1, 0], text: "21", detail: "＋19への署名", tone: "failure"},
+        {note: 0, text: "数と署名が合わない\n→ 接続をやめる", tone: "response"},
+      ]},
+    ],
+  },
+
+  {
+    id: "pk-sign", kind: "block",
+    blocks: [
+      {id: "title", text: "作る側：秘密鍵で署名を作る", x: 0, width: 1, y: 0, style: "label"},
+      {id: "contentHead", text: "内容", x: 0, width: 0.53, y: 26, style: "label"},
+      {id: "content", text: "{\"id\":7,\"amount\":100}", x: 0, width: 0.53, y: 50},
+      {id: "signatureHead", text: "", x: 0, width: 0.53, y: 82, style: "label"},
+      {id: "signature", text: "", x: 0, width: 0.53, y: 106},
+      {id: "keyHead", text: "秘密鍵", x: 0, width: 0.53, y: 138, style: "label"},
+      {id: "key", text: "持ち主の秘密鍵", x: 0, width: 0.53, y: 162},
+      {id: "work", text: "署名を計算", x: 0.68, width: 0.32, y: 106},
+      {id: "result", text: "", x: 0.68, width: 0.32, y: 162},
+      {id: "note", text: "", x: 0, width: 1, y: 200, style: "note", lines: 2},
+    ],
+    steps: [
+      {caption: "署名は、内容と秘密鍵から計算した値です。", events: [
+        {together: [{link: ["content", "work"], tone: "request"}, {mark: ["content"], tone: "request"}]},
+        {together: [{link: ["key", "work"], tone: "note"}, {mark: ["key"], tone: "note"}]},
+        {together: [
+          {link: ["work", "signature"], tone: "response"},
+          {set: "signatureHead", text: "署名"},
+          {set: "signature", text: "8842d4382688…", tone: "response"},
+        ]},
+        {set: "note", text: "内容が長くても、署名は64バイト\n（Ed25519という方式の場合）"},
+      ]},
+      {caption: "受け取った側は、公開鍵で確かめます。", startsNewPage: true, events: [
+        {set: "title", text: "受け取る側：公開鍵で確かめる（検証）"},
+        {set: "keyHead", text: "公開鍵"},
+        {set: "key", text: "持ち主の公開鍵"},
+        {set: "signatureHead", text: "署名"},
+        {set: "signature", text: "8842d4382688…"},
+        {set: "work", text: "検証"},
+        {together: [
+          {link: ["content", "work"], tone: "request"},
+          {link: ["signature", "work"], tone: "request"},
+          {link: ["key", "work"], tone: "request"},
+        ]},
+        {together: [{link: ["work", "result"], tone: "response"}, {set: "result", text: "成功", tone: "response"}]},
+        {set: "note", text: "持ち主の秘密鍵で作られ、\n内容も変わっていないと分かる", tone: "response"},
+      ]},
+      {caption: "内容が1文字でも変わると、検証に失敗します。", startsNewPage: true, events: [
+        {set: "title", text: "途中で、金額を900に書き換えられた場合"},
+        {set: "keyHead", text: "公開鍵"},
+        {set: "key", text: "持ち主の公開鍵"},
+        {set: "signatureHead", text: "署名"},
+        {set: "signature", text: "8842d4382688…"},
+        {set: "work", text: "検証"},
+        {set: "content", text: "{\"id\":7,\"amount\":900}", tone: "failure"},
+        {together: [
+          {link: ["content", "work"], tone: "request"},
+          {link: ["signature", "work"], tone: "request"},
+          {link: ["key", "work"], tone: "request"},
+        ]},
+        {together: [{link: ["work", "result"], tone: "failure"}, {set: "result", text: "失敗", tone: "failure"}]},
+        {set: "note", text: "書き換えた人は秘密鍵がなく、\n900に合う署名を作れない", tone: "failure"},
+      ]},
+      {caption: "使う公開鍵を間違えても、検証に失敗します。", startsNewPage: true, events: [
+        {set: "title", text: "別の人の公開鍵で確かめた場合"},
+        {set: "keyHead", text: "公開鍵"},
+        {set: "key", text: "持ち主の公開鍵"},
+        {set: "signatureHead", text: "署名"},
+        {set: "signature", text: "8842d4382688…"},
+        {set: "work", text: "検証"},
+        {set: "key", text: "別の人の公開鍵", tone: "failure"},
+        {together: [
+          {link: ["content", "work"], tone: "request"},
+          {link: ["signature", "work"], tone: "request"},
+          {link: ["key", "work"], tone: "request"},
+        ]},
+        {together: [{link: ["work", "result"], tone: "failure"}, {set: "result", text: "失敗", tone: "failure"}]},
+        {set: "note", text: "作った秘密鍵と、組になっていない\n→ だれの公開鍵かを、先に確かめておく", tone: "failure"},
+      ]},
+    ],
+  },
+
+  {
+    id: "pk-replay", kind: "sequence",
+    participants: ["決済サービス\n通知を送る", "第三者\n通知を悪用する", "自分のAPI\n通知を受け取る"],
+    steps: [
+      {caption: "本物の通知が、第三者にも渡りました。", events: [
+        {marker: "署名だけを確かめる場合"},
+        {message: [0, 2], text: "番号7、送信時刻、入金100円", detail: "＋決済サービスの署名", tone: "request"},
+        {note: 2, text: "署名の検証に成功\n残高に100円を足す", tone: "response"},
+        {note: 1, text: "ログなどから、\n通知のコピーを入手", tone: "failure"},
+      ]},
+      {caption: "コピーを送るだけで、検証に成功します。", events: [
+        {message: [1, 2], text: "同じ通知", detail: "＋同じ署名", tone: "failure"},
+        {note: 2, text: "検証に成功、2回目と気付かず\nまた100円を足す\n→ 送られるたびに増える", tone: "failure"},
+      ]},
+      {caption: "署名のほかに、番号と時刻も確かめます。", startsNewPage: true, events: [
+        {marker: "番号と送信時刻も確かめる場合"},
+        {message: [1, 2], text: "同じ通知", detail: "＋同じ署名", tone: "failure"},
+        {note: 2, text: "番号7は処理済み\n→ 残高を変えない", tone: "response"},
+        {note: 2, text: "送信時刻が古い通知も\n処理しない", tone: "response"},
+        {note: 1, text: "番号や時刻を変えると、\n署名が合わなくなる", tone: "waiting"},
+      ]},
+    ],
+  },
+
+  {
+    id: "pk-sizes", kind: "keySize",
+    groups: [
+      {
+        title: "RSA",
+        rows: [
+          {name: "RSA-2048", strength: 112, publicKeyBytes: 256, signatureBytes: 256},
+          {name: "RSA-3072", strength: 128, publicKeyBytes: 384, signatureBytes: 384},
+        ],
+        note: "強くするほど鍵も署名も長く、\n計算も遅くなる", tone: "note", caption: "RSAは、鍵を長くして強くします。",
+      },
+      {
+        title: "楕円曲線という計算を使う方式",
+        rows: [
+          {name: "P-256", strength: 128, publicKeyBytes: 64, signatureBytes: 64},
+          {name: "P-384", strength: 192, publicKeyBytes: 96, signatureBytes: 96},
+        ],
+        note: "P-384は、RSA-3072より\n短いのに、強い", tone: "response", caption: "楕円曲線の方式は、短い鍵で強くできます。",
+      },
+      {
+        title: "量子コンピューターに備えた方式", rows: [{name: "ML-DSA-65", publicKeyBytes: 1952, signatureBytes: 3309}],
+        note: "大きいので、データベースの列やHTTPヘッダーの\n上限に収まるかを確かめておく", tone: "note", isNoteBelow: true,
+        caption: "新しい方式に替えると、大きくなります。",
+      },
+    ],
+  },
+
+  {
+    id: "pk-ssh", kind: "sequence",
+    participants: ["手元のPC\n利用者", "サーバー\n操作する相手"],
+    steps: [
+      {caption: "先に、つなぐ相手が本物かを確かめます。", events: [
+        {marker: "1. PCが、サーバーを確かめる"},
+        {note: 0, text: "known_hostsというファイル：\n前に記録したサーバーの公開鍵"},
+        {message: [0, 1], text: "SSHで接続したい", tone: "request"},
+        {message: [1, 0], text: "サーバーの公開鍵", detail: "＋サーバーの署名", tone: "response"},
+        {note: 0, text: "記録した公開鍵と同じで、\n署名も合う → 本物", tone: "response"},
+      ]},
+      {caption: "次に、サーバーが利用者を確かめます。", startsNewPage: true, events: [
+        {marker: "2. サーバーが、利用者を確かめる（公開鍵認証）"},
+        {note: 1, text: "authorized_keysというファイル：\n前に登録した利用者の公開鍵"},
+        {note: 0, text: "この接続だけの値に、\n手元の秘密鍵で署名する\n→ 別の接続では使えない"},
+        {message: [0, 1], text: "利用者の公開鍵", detail: "＋利用者の署名", tone: "request"},
+        {note: 1, text: "登録した公開鍵と同じで、\n署名も合う → 本人", tone: "response"},
+        {message: [1, 0], text: "ログインを許可", tone: "response"},
+      ]},
+      {caption: "記録と違うときは、つなぎません。", startsNewPage: true, events: [
+        {marker: "サーバーの公開鍵が、記録と違う場合"},
+        {message: [0, 1], text: "SSHで接続したい", tone: "request"},
+        {message: [1, 0], text: "記録と違う公開鍵", tone: "failure"},
+        {note: 0, text: "警告を出し、\n接続を止める", tone: "failure"},
+        {note: 0, text: "作り直したサーバーか、\n別のサーバーかもしれない\n→ 管理者に確かめる"},
+      ]},
+    ],
+  },
+
+  {
+    id: "pk-commit", kind: "sequence",
+    participants: ["別の人\n花子ではない", "Git\n変更を記録する", "レビューする人\n作者を確かめる"],
+    steps: [
+      {caption: "作者の名前とメールアドレスは、自由に設定できます。", events: [
+        {marker: "作者の名前だけを見る場合"},
+        {note: 0, text: "作者の名前を、花子に設定", tone: "failure"},
+        {message: [0, 1], text: "コミット", detail: "変更の記録\n作者：花子", tone: "failure"},
+        {message: [1, 2], text: "コミット", detail: "作者：花子", tone: "failure"},
+        {note: 2, text: "花子が作ったように見える", tone: "failure"},
+      ]},
+      {caption: "署名があれば、作った人を確かめられます。", startsNewPage: true, events: [
+        {marker: "署名も確かめる場合"},
+        {note: 2, text: "花子の公開鍵を、\n前もって登録しておく"},
+        {message: [1, 2], text: "コミット", detail: "作者：花子\n＋花子の署名", tone: "response"},
+        {note: 2, text: "登録した公開鍵で検証に成功\n→ 花子が作った", tone: "response"},
+      ]},
+      {caption: "名前だけを変えても、署名は付けられません。", events: [
+        {note: 0, text: "花子の秘密鍵がなく、\n花子の署名を作れない", tone: "failure"},
+        {message: [1, 2], text: "コミット", detail: "作者：花子\n署名なし", tone: "failure"},
+        {note: 2, text: "名前が花子でも、\n花子が作ったとは認めない", tone: "response"},
+      ]},
+    ],
+  },
+
+  {
+    id: "pk-harvest", kind: "timeline",
+    groups: [
+      {
+        title: "今日の通信（鍵交換）",
+        lanes: [
+          {name: "時期", segments: [
+            {start: 0, end: 6, label: "大きな量子コンピューターなし", color: "gray", style: "waiting"},
+            {start: 6, end: 10, label: "できた後", color: "orange"},
+          ]},
+          {name: "秘密鍵", segments: [
+            {start: 0, end: 6, label: "公開鍵から計算できない", color: "gray", style: "waiting"},
+            {start: 6, end: 10, label: "計算できる", color: "red"},
+          ]},
+          {name: "攻撃者", segments: [
+            {start: 0, end: 2.4, label: "通信を記録", color: "orange"},
+            {start: 2.4, end: 6, label: "まだ読めない", color: "gray", style: "waiting"},
+            {start: 6, end: 10, label: "過去の分も読める", color: "red"},
+          ]},
+          {name: "守る期間", segments: [{start: 0, end: 10, label: "秘密にしたい期間（例：10年）", color: "blue"}]},
+        ],
+        result: "期間の途中で読まれる",
+      },
+      {title: "今日のログイン（署名）", lanes: [
+        {name: "ログイン", segments: [
+          {start: 0, end: 2.4, label: "署名を検証", color: "green"},
+          {start: 2.4, end: 6, label: "ここで役目は終わり", color: "green", style: "text"},
+        ]},
+        {name: "偽造", segments: [
+          {start: 0, end: 6, label: "署名を偽造できない", color: "gray", style: "waiting"},
+          {start: 6, end: 10, label: "偽造できる", color: "red"},
+        ]},
+      ]},
+      {title: "対策：量子コンピューターに備えた方式へ替える", lanes: [
+        {name: "鍵交換", segments: [{start: 0, end: 10, label: "長く秘密にする通信ほど早く替える", color: "green", style: "text"}]},
+        {name: "署名", segments: [{start: 0, end: 10, label: "署名を偽造できるようになる前に替える", color: "green", style: "text"}]},
+      ]},
+    ],
+    steps: [
+      {caption: "今は読めない通信も、記録しておけます。", group: 0, until: 6},
+      {caption: "量子コンピューターができると、読まれます。", group: 0, until: 10},
+      {caption: "ログインの署名は、その場で役目が終わります。", group: 1, until: 10},
+      {caption: "急ぐ順番は、鍵交換と署名で違います。", group: 2, until: 10},
+    ],
+    end: 10,
+    axisLabel: "年（できる時期は、仮の値）",
+  },
+
+  {
+    id: "pk-raw-body", kind: "block",
+    blocks: [
+      {id: "title", text: "間違い：読み込んでから検証する", x: 0, width: 1, y: 0, style: "label"},
+      {id: "receivedHead", text: "届いた通知（JSON）", x: 0, width: 0.62, y: 26, style: "label"},
+      {id: "received", text: "{\"id\": 7, \"amount\": 100}\n24バイト", x: 0, width: 0.62, y: 50, lines: 2},
+      {id: "signatureHead", text: "届いた署名", x: 0.67, width: 0.33, y: 26, style: "label"},
+      {id: "signature", text: "この24バイト\nから作った値", x: 0.67, width: 0.33, y: 50, lines: 2},
+      {id: "rebuilt", text: "", x: 0, width: 0.62, y: 146, lines: 2},
+      {id: "result", text: "", x: 0.36, width: 0.6, y: 222},
+      {id: "note", text: "", x: 0, width: 1, y: 254, style: "note"},
+    ],
+    steps: [
+      {caption: "読み込んで文字列に戻すと、空白が消えます。", events: [
+        {together: [
+          {link: ["received", "rebuilt"], tone: "request", label: "JSON.parseで読み込み\nJSON.stringifyで戻す"},
+          {set: "rebuilt", text: "{\"id\":7,\"amount\":100}\n空白が消えて21バイト", tone: "note"},
+        ]},
+      ]},
+      {caption: "署名を作ったときと違う内容では、失敗します。", events: [
+        {together: [{link: ["rebuilt", "result"], tone: "failure"}, {link: ["signature", "result"], tone: "failure"}]},
+        {set: "result", text: "検証に失敗（理由は返らない）", tone: "failure"},
+        {set: "note", text: "意味は同じでも、バイト列が違う", tone: "failure"},
+      ]},
+      {caption: "変換する前の内容で、先に検証します。", startsNewPage: true, events: [
+        {set: "title", text: "正しい：届いたまま検証する"},
+        {together: [{link: ["received", "result"], tone: "response", label: "そのまま渡す"}, {link: ["signature", "result"], tone: "response"}]},
+        {set: "result", text: "検証に成功", tone: "response"},
+        {set: "note", text: "成功した後で、JSONとして読み込む", tone: "response"},
+      ]},
+    ],
+  },
+]

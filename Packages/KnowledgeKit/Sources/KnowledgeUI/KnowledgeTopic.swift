@@ -1,5 +1,6 @@
 import KnowledgeCore
 import SwiftUI
+import Synchronization
 
 /// 記事に差し込むアニメーション。`content` は、渡された時点の図を返す
 public struct KnowledgeScene: Identifiable, Sendable {
@@ -45,20 +46,46 @@ public struct StageBackground: ShapeStyle {
 
 /// 一覧に並べるテーマ
 public struct KnowledgeTopic: Identifiable, Sendable {
-    public let article: Article
+    public internal(set) var article: Article
     public let symbolName: String
-    public let scenes: [KnowledgeScene]
     /// このテーマに付けたタグ。一覧の絞り込みに使う
     public let tags: [String]
+    private let sceneStore: SceneStore
 
     public var id: String { article.id }
 
-    public init(article: Article, symbolName: String, scenes: [KnowledgeScene], tags: [String] = []) {
+    /// `loadScenes` は、記事に差し込むアニメーションを読む処理。初めて使うときに1度だけ実行する
+    public init(article: Article, symbolName: String, tags: [String] = [], loadScenes: @escaping @Sendable () throws -> [KnowledgeScene]) {
         self.article = article
         self.symbolName = symbolName
-        self.scenes = scenes
         self.tags = tags
+        sceneStore = SceneStore(load: loadScenes)
     }
 
-    func scene(id: String) -> KnowledgeScene? { scenes.first { $0.id == id } }
+    public func scenes() throws -> [KnowledgeScene] { try sceneStore.scenes() }
+
+    func scene(id: String) -> KnowledgeScene? {
+        do {
+            return try scenes().first { $0.id == id }
+        } catch {
+            // アニメーションはアプリに同梱しているため、読めないのは設定ファイルの書き間違いのとき。分野ごとのパッケージのテストで検出する
+            fatalError("アニメーションを読み込めませんでした: \(error)")
+        }
+    }
+}
+
+private final class SceneStore: Sendable {
+    private let load: @Sendable () throws -> [KnowledgeScene]
+    private let loaded = Mutex<[KnowledgeScene]?>(nil)
+
+    init(load: @escaping @Sendable () throws -> [KnowledgeScene]) { self.load = load }
+
+    func scenes() throws -> [KnowledgeScene] {
+        try loaded.withLock { loaded in
+            if let loaded { return loaded }
+            let scenes = try load()
+            loaded = scenes
+            return scenes
+        }
+    }
 }

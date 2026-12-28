@@ -1,0 +1,417 @@
+// 値は実際に作ったもの、大きさとページの数は PostgreSQL 16 で測ったもの
+[
+  {
+    id: "uuid-merge", kind: "block",
+    blocks: [
+      {id: "tokyo", text: "東京の店のDB", x: 0, width: 0.42, y: 20, style: "label"},
+      {id: "osaka", text: "大阪の店のDB", x: 0, width: 0.42, y: 108, style: "label"},
+      {id: "headName", text: "本社のDB", x: 0.58, width: 0.42, y: 20, style: "label"},
+      {id: "title", text: "注文のIDを、連番にする", x: 0, width: 1, y: 0, style: "label"},
+      {id: "result", text: "", x: 0, width: 1, y: 204, style: "note", lines: 2},
+      {id: "shop0", text: "id=1 本", x: 0, width: 0.42, y: 46},
+      {id: "head0", text: "", x: 0.58, width: 0.42, y: 46},
+      {id: "shop1", text: "id=2 ペン", x: 0, width: 0.42, y: 76},
+      {id: "head1", text: "", x: 0.58, width: 0.42, y: 76},
+      {id: "shop2", text: "id=1 傘", x: 0, width: 0.42, y: 134},
+      {id: "head2", text: "", x: 0.58, width: 0.42, y: 134},
+      {id: "shop3", text: "id=2 靴", x: 0, width: 0.42, y: 164},
+      {id: "head3", text: "", x: 0.58, width: 0.42, y: 164},
+    ],
+    steps: [
+      {caption: "連番は、データベースごとに1から始まります。", events: [
+        {mark: ["shop0", "shop1"], tone: "request"},
+        {mark: ["shop2", "shop3"], tone: "request"},
+        {set: "result", text: "連番＝1、2、3と順に付ける番号\nどちらの店にも、id=1の注文がある"},
+      ]},
+      {caption: "1つにまとめると、番号が重なります。", events: [
+        {together: [{link: ["shop0", "head0"], tone: "response"}, {set: "head0", text: "id=1 本", tone: "response"}]},
+        {together: [{link: ["shop1", "head1"], tone: "response"}, {set: "head1", text: "id=2 ペン", tone: "response"}]},
+        {together: [{link: ["shop2", "head2"], tone: "failure", isBlocked: true}, {set: "head2", text: "id=1は使用済み", tone: "failure"}]},
+        {together: [{link: ["shop3", "head3"], tone: "failure", isBlocked: true}, {set: "head3", text: "id=2は使用済み", tone: "failure"}]},
+        {set: "result", text: "番号を付け直す\n→ 元の番号を書いたデータも、すべて直す", tone: "failure"},
+      ]},
+      {caption: "UUIDは、店ごとに作っても重なりません。", startsNewPage: true, events: [
+        {set: "title", text: "注文のIDを、UUIDにする"},
+        {set: "shop0", text: "1c3a…1add 本"},
+        {set: "shop1", text: "926d…d84b ペン"},
+        {set: "shop2", text: "e34c…1ed1 傘"},
+        {set: "shop3", text: "567f…d58e 靴"},
+        {mark: ["shop0", "shop1"], tone: "request"},
+        {mark: ["shop2", "shop3"], tone: "request"},
+        {set: "result", text: "UUID＝どこで作っても、ほかと重ならないID\nほかの店に聞かず、その場で作れる", tone: "request"},
+      ]},
+      {caption: "付け直さずに、そのまままとめられます。", events: [
+        {together: [{link: ["shop0", "head0"], tone: "response"}, {set: "head0", text: "1c3a…1add 本", tone: "response"}]},
+        {together: [{link: ["shop1", "head1"], tone: "response"}, {set: "head1", text: "926d…d84b ペン", tone: "response"}]},
+        {together: [{link: ["shop2", "head2"], tone: "response"}, {set: "head2", text: "e34c…1ed1 傘", tone: "response"}]},
+        {together: [{link: ["shop3", "head3"], tone: "response"}, {set: "head3", text: "567f…d58e 靴", tone: "response"}]},
+        {set: "result", text: "IDを付ける処理を、1か所にまとめなくてよい", tone: "response"},
+      ]},
+    ],
+  },
+
+  {
+    id: "uuid-client", kind: "sequence",
+    participants: ["アプリ\n注文を受け付ける", "データベース\n注文と明細を保存"],
+    steps: [
+      {caption: "連番は、注文を保存するまで決まりません。", events: [
+        {marker: "データベースが連番を付ける場合"},
+        {message: [0, 1], text: "注文を追加", tone: "request"},
+        {note: 1, text: "id=1001 を付ける"},
+        {message: [1, 0], text: "id=1001", tone: "response"},
+        {note: 0, text: "これで、明細に書く\n注文のIDが決まる"},
+        {message: [0, 1], text: "明細を追加", detail: "注文のID：1001", tone: "request"},
+      ]},
+      {caption: "UUIDなら、送る前に作れます。", startsNewPage: true, events: [
+        {marker: "アプリがUUIDを作る場合"},
+        {note: 0, text: "注文のIDを作る\n01a2…faed"},
+        {message: [0, 1], text: "注文と明細", detail: "注文のID：01a2…faed", tone: "request"},
+        {note: 1, text: "1回で、両方を保存", tone: "response"},
+      ]},
+      {caption: "応答が消えても、同じIDで送り直せます。", events: [
+        {message: [1, 0], text: "保存した", tone: "response", isLost: true},
+        {note: 0, text: "保存できたか分からない\n→ 同じIDで送り直す", tone: "waiting"},
+        {message: [0, 1], text: "注文と明細", detail: "注文のID：01a2…faed", tone: "request"},
+        {note: 1, text: "このIDは保存済み\n→ 2件目を追加しない", tone: "response"},
+      ]},
+    ],
+  },
+
+  {
+    id: "uuid-structure", kind: "block",
+    blocks: [
+      // UUID の文字列を、意味の違うところで分けて1行に並べる。文字列の「-」のところは間を空ける
+      {id: "part0", text: "", x: 0.0122, width: 0.2004, y: 86},
+      {id: "part1", text: "", x: 0.2366, width: 0.1132, y: 86},
+      {id: "part2", text: "", x: 0.3738, width: 0.0478, y: 86},
+      {id: "part3", text: "", x: 0.4216, width: 0.0914, y: 86},
+      {id: "part4", text: "", x: 0.537, width: 0.0478, y: 86},
+      {id: "part5", text: "", x: 0.5848, width: 0.0914, y: 86},
+      {id: "part6", text: "", x: 0.7002, width: 0.2876, y: 86},
+      {id: "value", text: "1c3a898a-7509-43fe-b852-841474861add", x: 0, width: 1, y: 0},
+      {id: "size", text: "", x: 0, width: 1, y: 36, style: "note", lines: 2},
+      {id: "version", text: "", x: 0, width: 0.48, y: 120, style: "note", lines: 3},
+      {id: "variant", text: "", x: 0.52, width: 0.48, y: 120, style: "note", lines: 3},
+      {id: "random", text: "", x: 0, width: 1, y: 184, style: "note", lines: 3},
+    ],
+    steps: [
+      {caption: "UUIDは、128ビットの値です。", events: [
+        {mark: ["value"], tone: "request"},
+        {set: "size", text: "16進数（0〜9とa〜f）が、32文字\n1文字で4ビット → 32×4＝128ビット", tone: "request"},
+      ]},
+      {caption: "決まった場所に、種類が書いてあります。", events: [
+        {together: [
+          {set: "part0", text: "1c3a898a"},
+          {set: "part1", text: "7509"},
+          {set: "part2", text: "4"},
+          {set: "part3", text: "3fe"},
+          {set: "part4", text: "b"},
+          {set: "part5", text: "852"},
+          {set: "part6", text: "841474861add"},
+        ]},
+        {together: [{mark: ["part2"], tone: "note"}, {set: "version", text: "3つ目の先頭＝作り方\n4なら「乱数で作った」\nバージョン4（v4）"}]},
+        {together: [
+          {mark: ["part4"], tone: "waiting"},
+          {set: "variant", text: "4つ目の先頭＝規格の種類\n上位2ビットは「10」\n→ 8、9、a、bのどれか", tone: "waiting"},
+        ]},
+      ]},
+      {caption: "v4の残り122ビットは、すべて乱数です。", events: [
+        {together: [
+          {mark: ["part0", "part1", "part3", "part5", "part6"], tone: "response"},
+          {
+            set: "random", text: "作り方に4ビット、規格の種類に上位の2ビットを使う\n残りの128−4−2＝122ビットが乱数\n→ 約5.3×10の36乗通りの値がある",
+            tone: "response",
+          },
+        ]},
+      ]},
+    ],
+  },
+
+  {
+    id: "uuid-collision", kind: "block",
+    blocks: [
+      {id: "title", text: "同じ値になるかもしれない、2つの値の組", x: 0, width: 1, y: 0, style: "label"},
+      {id: "value0", text: "", x: 0, width: 0.2, y: 34},
+      {id: "value1", text: "", x: 0.36, width: 0.2, y: 34},
+      {id: "value2", text: "", x: 0, width: 0.2, y: 114},
+      {id: "value3", text: "", x: 0.36, width: 0.2, y: 114},
+      {id: "count", text: "", x: 0.64, width: 0.36, y: 34, style: "note", lines: 2},
+      {id: "growth", text: "", x: 0.64, width: 0.36, y: 86, style: "note", lines: 4},
+      {id: "fullName", text: "", x: 0, width: 1, y: 34, style: "label"},
+      {id: "full", text: "", x: 0, width: 1, y: 58},
+      {id: "fullNote", text: "", x: 0, width: 1, y: 90, style: "note", lines: 2},
+      {id: "shortName", text: "", x: 0, width: 1, y: 144, style: "label"},
+      {id: "short", text: "", x: 0, width: 0.24, y: 168},
+      {id: "shortNote", text: "", x: 0, width: 1, y: 200, style: "note", lines: 2},
+    ],
+    steps: [
+      {caption: "個数が増えると、組の数は急に増えます。", events: [
+        {set: "value0", text: "1個目", tone: "request"},
+        {set: "value1", text: "2個目", tone: "request"},
+        {together: [{link: ["value1", "value0"], tone: "request"}, {set: "count", text: "どれか1組でも\n同じなら重なる"}]},
+        {set: "value2", text: "3個目", tone: "request"},
+        {together: [
+          {link: ["value2", "value0"], tone: "request"},
+          {link: ["value2", "value1"], tone: "request"},
+          {set: "growth", text: "2個 → 1組\n3個 → 3組"},
+        ]},
+        {set: "value3", text: "4個目", tone: "request"},
+        {together: [
+          {link: ["value3", "value0"], tone: "request"},
+          {link: ["value3", "value1"], tone: "request"},
+          {link: ["value3", "value2"], tone: "request"},
+          {set: "growth", text: "2個 → 1組\n3個 → 3組\n4個 → 6組\n1万個 → 約5千万組"},
+        ]},
+      ]},
+      {caption: "それでも、v4が重なることは、まずありません。", startsNewPage: true, events: [
+        {set: "title", text: "どれか1組が重なる確率が、50%になる個数"},
+        {together: [
+          {set: "fullName", text: "v4の全体：約5.3×10の36乗通り"},
+          {set: "full", text: "1c3a898a-7509-43fe-b852-841474861add", tone: "response"},
+        ]},
+        {set: "fullNote", text: "約270京個\n1秒に10億個ずつ作って、約86年かかる", tone: "response"},
+      ]},
+      {caption: "短く切って使うと、すぐに重なります。", events: [
+        {together: [{set: "shortName", text: "先頭の8文字だけ：約43億通り"}, {set: "short", text: "1c3a898a", tone: "failure"}]},
+        {set: "shortNote", text: "約7万7千個\n1日に1,000件なら、2か月半で届く", tone: "failure"},
+      ]},
+    ],
+  },
+
+  {
+    id: "uuid-v7", kind: "block",
+    blocks: [
+      // UUID の文字列を、意味の違うところで分けて1行に並べる。文字列の「-」のところは間を空ける
+      {id: "first0", text: "01a2a346", x: 0.0122, width: 0.2004, y: 0},
+      {id: "first1", text: "9e61", x: 0.2366, width: 0.1132, y: 0},
+      {id: "first2", text: "7", x: 0.3738, width: 0.0478, y: 0},
+      {id: "first3", text: "a64", x: 0.4216, width: 0.0914, y: 0},
+      {id: "first4", text: "b", x: 0.537, width: 0.0478, y: 0},
+      {id: "first5", text: "def", x: 0.5848, width: 0.0914, y: 0},
+      {id: "first6", text: "87772ece600f", x: 0.7002, width: 0.2876, y: 0},
+      {id: "second0", text: "", x: 0.0122, width: 0.2004, y: 136},
+      {id: "second1", text: "", x: 0.2366, width: 0.1132, y: 136},
+      {id: "second2", text: "", x: 0.3738, width: 0.0478, y: 136},
+      {id: "second3", text: "", x: 0.4216, width: 0.0914, y: 136},
+      {id: "second4", text: "", x: 0.537, width: 0.0478, y: 136},
+      {id: "second5", text: "", x: 0.5848, width: 0.0914, y: 136},
+      {id: "second6", text: "", x: 0.7002, width: 0.2876, y: 136},
+      {id: "time", text: "", x: 0, width: 0.52, y: 34, style: "note", lines: 3},
+      {id: "version", text: "", x: 0.56, width: 0.44, y: 34, style: "note"},
+      {id: "random", text: "", x: 0.56, width: 0.44, y: 66, style: "note", lines: 2},
+      {id: "later", text: "", x: 0, width: 1, y: 110, style: "label"},
+      {id: "order", text: "", x: 0, width: 1, y: 172, style: "note", lines: 2},
+      {id: "same", text: "", x: 0, width: 1, y: 222, style: "note", lines: 2},
+    ],
+    steps: [
+      {caption: "v7は、作った時刻から始まります。", events: [
+        {together: [
+          {mark: ["first0", "first1"], tone: "request"},
+          {set: "time", text: "先頭の48ビット＝時刻\n12月23日 23:20:44.001\n（日本時間）", tone: "request"},
+        ]},
+        {together: [{mark: ["first2"], tone: "note"}, {set: "version", text: "7＝バージョン7"}]},
+        {together: [
+          {mark: ["first4"], tone: "waiting"},
+          {mark: ["first3", "first5", "first6"], tone: "response"},
+          {set: "random", text: "残りの74ビットは\n乱数など", tone: "response"},
+        ]},
+      ]},
+      {caption: "後に作った値ほど、大きくなります。", events: [
+        {together: [
+          {set: "later", text: "1ミリ秒後に作った値"},
+          {set: "second0", text: "01a2a346"},
+          {set: "second1", text: "9e62"},
+          {set: "second2", text: "7"},
+          {set: "second3", text: "db9"},
+          {set: "second4", text: "b"},
+          {set: "second5", text: "759"},
+          {set: "second6", text: "55d190427512"},
+        ]},
+        {together: [
+          {mark: ["second0", "second1"], tone: "request"},
+          {set: "order", text: "9e61 < 9e62\n→ 値の順に並べると、作った順になる", tone: "request"},
+        ]},
+      ]},
+      {caption: "細かい順序までは、保証されません。", events: [
+        {set: "same", text: "同じミリ秒に作った値や、時計のずれた\nサーバーの値は、順序が入れ替わることがある", tone: "waiting"},
+      ]},
+    ],
+  },
+
+  {
+    id: "uuid-insert", kind: "block",
+    blocks: [
+      {id: "title", text: "主キーがv4の行を、4つ追加する", x: 0, width: 1, y: 0, style: "label"},
+      {id: "rows", text: "", x: 0, width: 1, y: 24},
+      {id: "name", text: "インデックスのリーフ（値の先頭の文字の順）", x: 0, width: 1, y: 124, style: "label"},
+      {id: "count", text: "", x: 0, width: 1, y: 148, style: "label"},
+      {id: "result", text: "", x: 0, width: 1, y: 176, style: "note", lines: 2},
+      {id: "v4", text: "", x: 0, width: 0.1, y: 34, style: "label"},
+      {id: "v4Bar", text: "", x: 0.12, width: 0.62, y: 34},
+      {id: "v4Pages", text: "", x: 0.76, width: 0.2, y: 34, style: "label"},
+      {id: "v7", text: "", x: 0, width: 0.1, y: 70, style: "label"},
+      {id: "v7Bar", text: "", x: 0.12, width: 0.023494, y: 70},
+      {id: "v7Pages", text: "", x: 0.16, width: 0.14, y: 70, style: "label"},
+      {id: "measured", text: "", x: 0, width: 1, y: 112, style: "note", lines: 2},
+      {id: "row0", text: "", x: 0, width: 0.235, y: 24},
+      {id: "row1", text: "", x: 0.255, width: 0.235, y: 24},
+      {id: "row2", text: "", x: 0.51, width: 0.235, y: 24},
+      {id: "row3", text: "", x: 0.765, width: 0.235, y: 24},
+      {id: "leaf0", text: "0〜2", x: 0, width: 0.184, y: 96},
+      {id: "leaf1", text: "3〜5", x: 0.204, width: 0.184, y: 96},
+      {id: "leaf2", text: "6〜8", x: 0.408, width: 0.184, y: 96},
+      {id: "leaf3", text: "9〜b", x: 0.612, width: 0.184, y: 96},
+      {id: "leaf4", text: "c〜f", x: 0.816, width: 0.184, y: 96},
+    ],
+    steps: [
+      {caption: "インデックスは、値の順に並んでいます。", events: [
+        {set: "result", text: "ページ＝読み書きの単位。1行の追加でも丸ごと書く\nリーフ＝値を順に入れておくページ"},
+      ]},
+      {caption: "v4は、入る場所がばらばらです。", events: [
+        // 追加する行は、矢印がほかの行の四角を横切らない順に並べる
+        {together: [{set: "row0", text: "567f…"}, {set: "row1", text: "1c3a…"}, {set: "row2", text: "926d…"}, {set: "row3", text: "e34c…"}]},
+        {together: [{link: ["row0", "leaf1"], tone: "failure"}, {mark: ["leaf1"], tone: "failure"}, {set: "count", text: "書き換えたリーフ：1"}]},
+        {together: [{link: ["row1", "leaf0"], tone: "failure"}, {mark: ["leaf0"], tone: "failure"}, {set: "count", text: "書き換えたリーフ：2"}]},
+        {together: [{link: ["row2", "leaf3"], tone: "failure"}, {mark: ["leaf3"], tone: "failure"}, {set: "count", text: "書き換えたリーフ：3"}]},
+        {together: [{link: ["row3", "leaf4"], tone: "failure"}, {mark: ["leaf4"], tone: "failure"}, {set: "count", text: "書き換えたリーフ：4"}]},
+        {set: "result", text: "追加するたびに、別のリーフを読み書きする\nインデックスがメモリに入りきらないと、さらに遅い", tone: "failure"},
+      ]},
+      {caption: "v7は、右端に続けて入ります。", startsNewPage: true, events: [
+        {set: "title", text: "主キーがv7の行を、4つ追加する"},
+        {set: "name", text: "インデックスのリーフ（値の先頭＝作った時刻の順）"},
+        {set: "leaf0", text: "23:16"},
+        {set: "leaf1", text: "23:17"},
+        {set: "leaf2", text: "23:18"},
+        {set: "leaf3", text: "23:19"},
+        {set: "leaf4", text: "23:20"},
+        {set: "rows", text: "23:20:44 23:20:45 23:20:46 23:20:47"},
+        {together: [{link: ["rows", "leaf4"], tone: "response"}, {mark: ["leaf4"], tone: "response"}, {set: "count", text: "書き換えたリーフ：1"}]},
+        {set: "result", text: "同じリーフに続けて入れる\nいっぱいになったら、右に新しいリーフを足す", tone: "response"},
+      ]},
+      {caption: "行が増えると、大きな差になります。", startsNewPage: true, events: [
+        {set: "title", text: "200万行に10万行を足したとき、書き換えたページの数"},
+        {set: "name", text: ""},
+        {set: "leaf0", text: ""},
+        {set: "leaf1", text: ""},
+        {set: "leaf2", text: ""},
+        {set: "leaf3", text: ""},
+        {set: "leaf4", text: ""},
+        {together: [{set: "v4", text: "v4"}, {set: "v4Bar", text: " ", tone: "failure"}, {set: "v4Pages", text: "10,239"}]},
+        {together: [{set: "v7", text: "v7"}, {set: "v7Bar", text: " ", tone: "response"}, {set: "v7Pages", text: "388"}]},
+        {set: "measured", text: "v4は、インデックスのほぼすべてのページを書き換えた\n（PostgreSQL 16で測った値。1ページは8KB）"},
+      ]},
+    ],
+  },
+
+  {
+    id: "uuid-storage", kind: "block",
+    blocks: [
+      {id: "textName", text: "文字列の型：36文字と、長さの情報で37バイト", x: 0, width: 1, y: 0, style: "label"},
+      {id: "text", text: "1c3a898a-7509-43fe-b852-841474861add", x: 0, width: 1, y: 22},
+      {id: "uuidName", text: "uuid型：元の128ビットのまま", x: 0, width: 1, y: 60, style: "label"},
+      {id: "uuid", text: "", x: 0.28, width: 0.44, y: 82},
+      {id: "chart", text: "", x: 0, width: 1, y: 120, style: "label"},
+      {id: "result", text: "", x: 0, width: 1, y: 268, style: "note", lines: 2},
+      {id: "name0", text: "", x: 0, width: 0.32, y: 144, style: "label"},
+      {id: "bar0", text: "", x: 0.33, width: 0.42, y: 144},
+      {id: "size0", text: "", x: 0.75, width: 0.2, y: 144, style: "label"},
+      {id: "name1", text: "", x: 0, width: 0.32, y: 174, style: "label"},
+      {id: "bar1", text: "", x: 0.33, width: 0.219608, y: 174},
+      {id: "size1", text: "", x: 0.549608, width: 0.2, y: 174, style: "label"},
+      {id: "name2", text: "", x: 0, width: 0.32, y: 204, style: "label"},
+      {id: "bar2", text: "", x: 0.33, width: 0.172941, y: 204},
+      {id: "size2", text: "", x: 0.502941, width: 0.2, y: 204, style: "label"},
+      {id: "name3", text: "", x: 0, width: 0.32, y: 234, style: "label"},
+      {id: "bar3", text: "", x: 0.33, width: 0.123529, y: 234},
+      {id: "size3", text: "", x: 0.453529, width: 0.2, y: 234, style: "label"},
+    ],
+    steps: [
+      {caption: "文字列にすると、2倍以上の大きさです。", events: [
+        {mark: ["text"], tone: "failure"},
+        {set: "uuid", text: "16バイト", tone: "response"},
+      ]},
+      {caption: "主キーのインデックスも、大きくなります。", events: [
+        {set: "chart", text: "210万行の主キーのインデックス（PostgreSQL 16）"},
+        {together: [{set: "name0", text: "文字列のv4"}, {set: "bar0", text: " ", tone: "failure"}, {set: "size0", text: "153MB"}]},
+        {together: [{set: "name1", text: "uuid型のv4"}, {set: "bar1", text: " ", tone: "response"}, {set: "size1", text: "80MB"}]},
+        {together: [{set: "name2", text: "uuid型のv7"}, {set: "bar2", text: " ", tone: "response"}, {set: "size2", text: "63MB"}]},
+        {together: [{set: "name3", text: "bigintの連番"}, {set: "bar3", text: " ", tone: "waiting"}, {set: "size3", text: "45MB"}]},
+        {set: "result", text: "v4は、いっぱいのリーフを2つに分けて空きが残る\nbigint＝8バイトの整数の型"},
+      ]},
+    ],
+  },
+
+  {
+    id: "uuid-public", kind: "block",
+    blocks: [
+      {id: "title", text: "注文のページのURL", x: 0, width: 1, y: 0, style: "label"},
+      {id: "url", text: "/orders/1001", x: 0, width: 1, y: 22},
+      {id: "person", text: "URLを見た人", x: 0, width: 0.27, y: 94},
+      {id: "guess", text: "", x: 0.42, width: 0.58, y: 62, style: "note", lines: 2},
+      {id: "read", text: "", x: 0.42, width: 0.58, y: 112, style: "note", lines: 2},
+      {id: "result", text: "", x: 0, width: 1, y: 168, style: "note", lines: 2},
+    ],
+    steps: [
+      {caption: "連番は、ほかの番号と件数の目安が分かります。", events: [
+        {together: [{link: ["person", "guess"], tone: "failure"}, {set: "guess", text: "1002や1003も\nあるはず", tone: "failure"}]},
+        {together: [{link: ["person", "read"], tone: "failure"}, {set: "read", text: "先月見た番号は101\n→ 1か月で約900件", tone: "failure"}]},
+      ]},
+      {caption: "v4からは、何も読み取れません。", startsNewPage: true, events: [
+        {set: "url", text: "/orders/1c3a898a-7509-43fe-b852-…"},
+        {together: [
+          {link: ["person", "guess"], tone: "response", isBlocked: true},
+          {set: "guess", text: "ほかの注文のIDは\n推測しにくい", tone: "response"},
+        ]},
+        {together: [{link: ["person", "read"], tone: "response", isBlocked: true}, {set: "read", text: "件数も時刻も\n分からない", tone: "response"}]},
+      ]},
+      {caption: "v7からは、作った時刻が分かります。", startsNewPage: true, events: [
+        {set: "url", text: "/orders/01a2a346-9e61-7a64-bdef-…"},
+        {together: [
+          {link: ["person", "guess"], tone: "response", isBlocked: true},
+          {set: "guess", text: "ほかの注文のIDは\n推測しにくい", tone: "response"},
+        ]},
+        {together: [
+          {link: ["person", "read"], tone: "note"},
+          {set: "read", text: "先頭の12桁を時刻に直すと\n12月23日 23:20（日本時間）", tone: "note"},
+        ]},
+      ]},
+      {caption: "どのIDでも、持ち主の確認が必要です。", events: [
+        {set: "result", text: "どのIDも、URLの共有やログから他人に知られる\n→ ログイン中の人の注文かを、毎回確かめる", tone: "failure"},
+      ]},
+    ],
+  },
+
+  {
+    id: "uuid-choose", kind: "block",
+    blocks: [
+      {id: "target", text: "商品の分類（1つのDBで作り、社内だけで使う）", x: 0, width: 1, y: 0},
+      {id: "first", text: "1つでも当てはまる？\n複数の場所で作る\n保存する前に決める\n件数を隠してURLに出す", x: 0, width: 0.52, y: 62, lines: 4},
+      {id: "second", text: "作った時刻を\n知られてもよい？", x: 0, width: 0.52, y: 180, lines: 2},
+      {id: "number", text: "連番\nbigint", x: 0.72, width: 0.28, y: 76, lines: 2},
+      {id: "v7", text: "UUIDv7", x: 0.72, width: 0.28, y: 187},
+      {id: "v4", text: "UUIDv4", x: 0.12, width: 0.28, y: 268},
+      {id: "reason", text: "", x: 0.5, width: 0.5, y: 261, style: "note", lines: 2},
+    ],
+    steps: [
+      {caption: "どれにも当てはまらなければ、連番で足ります。", events: [
+        {together: [{link: ["target", "first"], tone: "request"}, {mark: ["target", "first"], tone: "request"}]},
+        {together: [{link: ["first", "number"], tone: "response", label: "いいえ"}, {mark: ["number"], tone: "response"}]},
+        {set: "reason", text: "8バイトで小さく\n番号も短い", tone: "response"},
+      ]},
+      {caption: "当てはまり、時刻も問題なければv7にします。", startsNewPage: true, events: [
+        {set: "target", text: "注文（店ごとのDBで作り、本社にまとめる）"},
+        {together: [{link: ["target", "first"], tone: "request"}, {mark: ["target", "first"], tone: "request"}]},
+        {together: [{link: ["first", "second"], tone: "request", label: "はい"}, {mark: ["second"], tone: "request"}]},
+        {together: [{link: ["second", "v7"], tone: "response", label: "はい"}, {mark: ["v7"], tone: "response"}]},
+        {set: "reason", text: "追加が速い\n作った順に並ぶ", tone: "response"},
+      ]},
+      {caption: "時刻を隠したいときは、v4を選びます。", startsNewPage: true, events: [
+        {set: "target", text: "利用者（人数と登録時刻を隠して、URLに出す）"},
+        {together: [{link: ["target", "first"], tone: "request"}, {mark: ["target", "first"], tone: "request"}]},
+        {together: [{link: ["first", "second"], tone: "request", label: "はい"}, {mark: ["second"], tone: "request"}]},
+        {together: [{link: ["second", "v4"], tone: "response", label: "いいえ"}, {mark: ["v4"], tone: "response"}]},
+        {set: "reason", text: "登録した時刻を\n他人に知られない", tone: "response"},
+      ]},
+    ],
+  },
+]

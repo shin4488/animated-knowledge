@@ -2,7 +2,7 @@ import KnowledgeCore
 import SwiftUI
 
 /// 図の色。同じ意味のものを、どの図でも同じ色で示す
-enum DiagramTone {
+enum DiagramTone: String, SettingChoice {
     case request, response, failure, note, waiting
 
     var color: Color {
@@ -94,5 +94,56 @@ extension String {
     /// 狭い四角に1文字ずつ縦に並べた語を、説明文と読み上げのために1つの語に戻す
     var joiningVerticalText: String {
         components(separatedBy: "\n").allSatisfy { $0.count == 1 } ? replacing("\n", with: "") : self
+    }
+}
+
+extension Color {
+    /// 設定ファイルで使う色の名前
+    static let diagramColors: [String: Color] = [
+        "blue": .blue, "brown": .brown, "gray": .gray, "green": .green, "indigo": .indigo,
+        "orange": .orange, "primary": .primary, "purple": .purple, "red": .red, "teal": .teal,
+    ]
+}
+
+extension SettingFields {
+    /// `["from", "to"]` のように、2つを並べて書いた値
+    func pair<Value: Decodable>(_ name: String) throws -> (from: Value, to: Value) {
+        try pair(self(name), at: name)
+    }
+
+    func pair<Value>(_ values: [Value], at name: String) throws -> (from: Value, to: Value) {
+        guard values.count == 2 else { throw error("2つ並べて書きます", at: name) }
+        return (values[0], values[1])
+    }
+
+    /// 動きの秒数。0 では、進み具合を計算できない
+    func motion() throws -> TimeInterval {
+        let seconds: TimeInterval = try self("motion")
+        guard seconds > 0 else { throw error("0 より大きい秒数にします", at: "motion") }
+        return seconds
+    }
+
+    /// 図に置いたものの id を指しているかを確かめる
+    func check(_ ids: some Sequence<String>, in known: [String]) throws {
+        let missing = Set(ids).subtracting(known).sorted()
+        guard missing.isEmpty else { throw error("指せない id があります：\(missing.joined(separator: "、"))") }
+    }
+
+    func checkUnique(_ ids: [String]) throws {
+        let repeated = Dictionary(grouping: ids, by: \.self).filter { $0.value.count > 1 }.keys.sorted()
+        guard repeated.isEmpty else { throw error("同じ id が2つあります：\(repeated.joined(separator: "、"))") }
+    }
+
+    /// 何番目かで指す `name` の値が、範囲の中にあるかを確かめる。番号は 0 から数える
+    func check(_ name: String, _ numbers: some Sequence<Int>, in range: Range<Int>) throws {
+        let outside = Set(numbers).filter { !range.contains($0) }.sorted()
+        guard outside.isEmpty else {
+            throw error("\(name) の \(outside.map(String.init).joined(separator: "、")) は使えません。使えるのは \(range.lowerBound)〜\(range.upperBound - 1)")
+        }
+    }
+
+    /// 順に対応させる `name` と `other` の数が、同じかを確かめる
+    func check(_ name: String, _ values: some Collection, matches other: String, _ others: some Collection) throws {
+        guard values.count == others.count else { throw error("\(name) は \(other) と同じ \(others.count) 個にします。今は \(values.count) 個です") }
     }
 }

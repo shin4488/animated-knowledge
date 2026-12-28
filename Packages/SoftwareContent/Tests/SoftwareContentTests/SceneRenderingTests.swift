@@ -14,7 +14,7 @@ final class SceneRenderingTests: XCTestCase {
     func test4() throws { try render(part: 3) }
 
     private func render(part: Int) throws {
-        let scenes = try SoftwareCatalog.topics().flatMap(\.scenes)
+        let scenes = try SoftwareCatalog.load().topics.flatMap { try $0.scenes() }
         for scene in stride(from: part, to: scenes.count, by: 4).map({ scenes[$0] }) {
             for time in Array(stride(from: 0, to: scene.timeline.duration, by: 1)) + [scene.timeline.duration] {
                 let renderer = ImageRenderer(content: scene.stage(at: scene.timeline.moment(at: time)).frame(width: 319))

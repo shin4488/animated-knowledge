@@ -6,14 +6,14 @@ import SwiftUI
 struct BlockDiagram {
     struct Block {
         /// `note` は、近くの四角や矢印の意味を書く吹き出し。`line` は、ほかの四角に重ねて左ぞろえで並べる、コードやデータの1行
-        enum Style { case box, label, note, line }
+        enum Style: String, SettingChoice { case box, label, note, line }
         var id: String
-        /// 空のときは表示しない。後の段階で文字が入ると現れる
+        /// 空のときは表示しない。後の段階で文字が入ると現れる。空白1つにすると、文字のない四角を表示する
         var text: String
         /// 左端の位置と幅。図の幅を 1 とする
         var x: Double
         var width: Double
-        /// 上端の位置
+        /// 上端の位置（ポイント）。重ならないように、`height` を足した位置より下に次の四角を置く
         var y: CGFloat
         var style = Style.box
         /// 表示する行の数。途中の段階で増えるときは、最も多い数にする
@@ -38,7 +38,7 @@ struct BlockDiagram {
         case point(from: String, to: String, DiagramTone? = nil)
         /// 実行しているコードの行に色を付ける。次の行へ移ると、前の行の色は消える。`text` は行の文字で、読む時間を取るために使う
         case run(String, text: String)
-        /// 文字を変える。`tone` を渡すと、同時に色も付ける
+        /// 文字を変える。`tone` を渡すと、同時に色も付ける。設定ファイルで `number` に数を書くと、端末の地域に合わせた桁区切りにして `text` の前に付ける
         case text(String, String, DiagramTone? = nil)
         /// 書き換える前の文字を読む間、四角を囲む。段階の最初の動きで書き換えるときに、図の部品が加える
         case outline([String], text: String)
@@ -204,7 +204,7 @@ struct BlockDiagram {
     }
 
     /// `frameTitles` は、段階の始めに現れる、図の外側の文字
-    func scene(id: String, frameTitles: (_ step: Int) -> [String] = { _ in [] }) -> KnowledgeScene {
+    func scene(id: String, frameTitles: (_ step: Int) -> [String]) -> KnowledgeScene {
         KnowledgeScene(
             id: id,
             height: height,
@@ -478,6 +478,75 @@ private struct BlockArrow: View {
                     .opacity(progress.part(0.2, 0.5))
                     .position(x: center.x, y: center.y - (isHorizontal ? (isBlocked ? 9 : 5) + 7 * CGFloat(label.lineCount) : 0))
             }
+        }
+    }
+}
+
+extension BlockDiagram: DiagramSetting {
+    init(_ field: SettingFields) throws {
+        var lines: [[String]] = []
+        try field.update(&lines, "lines")
+        try self.init(blocks: field.list("blocks"), lines: lines.map { try field.pair($0, at: "lines") }, steps: field.list("steps"))
+        try field.checkUnique(blocks.map(\.id))
+        try field.check(steps.flatMap(\.events).flatMap(\.blockIDs) + lines.joined(), in: blocks.map(\.id))
+        readRunningLines()
+    }
+
+    /// 実行する行の文字を、そのとき四角に出ている文字にする
+    private mutating func readRunningLines() {
+        for step in steps.indices {
+            let page = steps[...step].lastIndex(where: \.startsNewPage) ?? 0
+            for (index, event) in steps[step].events.enumerated() {
+                guard case .run(let id, _) = event, let block = blocks.first(where: { $0.id == id }) else { continue }
+                let earlier = steps[page ..< step].flatMap(\.events) + steps[step].events[..<index]
+                steps[step].events[index] = .run(id, text: text(of: block, after: earlier.flatMap(\.parts)).trimmingCharacters(in: .whitespaces))
+            }
+        }
+    }
+
+    func scene(id: String) -> KnowledgeScene { scene(id: id, frameTitles: { _ in [] }) }
+}
+
+extension BlockDiagram.Block: SettingValue {
+    init(_ field: SettingFields) throws {
+        try self.init(id: field("id"), text: field("text"), x: field("x"), width: field("width"), y: field("y"))
+        try field.update(&style, "style")
+        try field.update(&lines, "lines")
+        try field.update(&alignment, "alignment", in: ["leading": .leading, "center": .center, "trailing": .trailing])
+    }
+}
+
+extension BlockDiagram.Step: SettingValue {
+    init(_ field: SettingFields) throws {
+        try self.init(caption: field("caption"), events: field("events"))
+        try field.update(&startsNewPage, "startsNewPage")
+    }
+}
+
+extension BlockDiagram.Event: SettingValue {
+    init(_ field: SettingFields) throws {
+        var tone: DiagramTone?, label: String?, isBlocked = false
+        switch try field.first(of: ["mark", "link", "point", "run", "set", "together"]) {
+        case "mark":
+            self = try .mark(field("mark"), field("tone"))
+        case "link":
+            let ends: (from: String, to: String) = try field.pair("link")
+            try field.update(&label, "label")
+            try field.update(&isBlocked, "isBlocked")
+            self = try .link(from: ends.from, to: ends.to, field("tone"), label: label, isBlocked: isBlocked)
+        case "point":
+            let ends: (from: String, to: String) = try field.pair("point")
+            try field.update(&tone, "tone")
+            self = .point(from: ends.from, to: ends.to, tone)
+        case "run":
+            self = try .run(field("run"), text: "")
+        case "set":
+            var number: Int?
+            try field.update(&number, "number")
+            try field.update(&tone, "tone")
+            self = try .text(field("set"), (number?.formatted() ?? "") + field("text"), tone)
+        default:
+            self = try .together(field.list("together"))
         }
     }
 }

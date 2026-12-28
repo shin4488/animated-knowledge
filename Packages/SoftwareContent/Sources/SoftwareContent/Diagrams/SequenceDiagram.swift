@@ -6,9 +6,9 @@ import SwiftUI
 struct SequenceDiagram {
     enum Event {
         /// `detail` は矢印の下に書く補足で、改行できる。`isLost` は途中で失われたメッセージ
-        case message(from: Int, to: Int, String, detail: String? = nil, tone: DiagramTone, isLost: Bool = false)
+        case message(from: Int, to: Int, String, detail: String?, tone: DiagramTone, isLost: Bool)
         /// 参加者の側で起きたこと
-        case note(at: Int, String, tone: DiagramTone = .note)
+        case note(at: Int, String, tone: DiagramTone)
         /// 区切りの線と、その時点の名前
         case marker(String)
 
@@ -276,6 +276,45 @@ private struct Line: Shape {
         Path { path in
             path.move(to: CGPoint(x: rect.minX, y: rect.midY))
             path.addLine(to: CGPoint(x: rect.maxX, y: rect.midY))
+        }
+    }
+}
+
+extension SequenceDiagram: DiagramSetting {
+    init(_ field: SettingFields) throws {
+        try self.init(participants: field.list("participants"), steps: field.list("steps"))
+        for event in steps.flatMap(\.events) {
+            switch event {
+            case .message(let from, let to, _, _, _, _): try field.check("message", [from, to], in: participants.indices)
+            case .note(let index, _, _): try field.check("note", [index], in: participants.indices)
+            case .marker: break
+            }
+        }
+    }
+}
+
+extension SequenceDiagram.Step: SettingValue {
+    init(_ field: SettingFields) throws {
+        try self.init(caption: field("caption"), events: field.list("events"))
+        try field.update(&startsNewPage, "startsNewPage")
+    }
+}
+
+extension SequenceDiagram.Event: SettingValue {
+    init(_ field: SettingFields) throws {
+        switch try field.first(of: ["message", "note", "marker"]) {
+        case "message":
+            let ends: (from: Int, to: Int) = try field.pair("message")
+            var detail: String?, isLost = false
+            try field.update(&detail, "detail")
+            try field.update(&isLost, "isLost")
+            self = try .message(from: ends.from, to: ends.to, field("text"), detail: detail, tone: field("tone"), isLost: isLost)
+        case "note":
+            var tone = DiagramTone.note
+            try field.update(&tone, "tone")
+            self = try .note(at: field("note"), field("text"), tone: tone)
+        default:
+            self = try .marker(field("marker"))
         }
     }
 }

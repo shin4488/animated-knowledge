@@ -1,0 +1,230 @@
+// IP アドレスと時間は、説明のための例
+[
+  {
+    id: "dns-resolution", kind: "block",
+    blocks: [
+      {id: "word", text: "名前解決：ホスト名から\nIPアドレスを調べる", x: 0, width: 0.46, y: 0, style: "label", lines: 2},
+      {id: "title", text: "権威サーバー\n担当する範囲の情報を持つ", x: 0.54, width: 0.46, y: 0, style: "label", lines: 2},
+      {id: "root", text: "ルート（最初）", x: 0.64, width: 0.36, y: 46},
+      {id: "rootAnswer", text: "", x: 0.64, width: 0.36, y: 76, style: "note", lines: 2},
+      {id: "com", text: "com", x: 0.64, width: 0.36, y: 134},
+      {id: "comAnswer", text: "", x: 0.64, width: 0.36, y: 164, style: "note", lines: 2},
+      {id: "example", text: "example.com", x: 0.64, width: 0.36, y: 222},
+      {id: "exampleAnswer", text: "", x: 0.64, width: 0.36, y: 252, style: "note", lines: 2},
+      {id: "resolverNote", text: "", x: 0, width: 0.46, y: 80, style: "note", lines: 2},
+      {id: "resolver", text: "リゾルバー\n代わりに調べる", x: 0, width: 0.46, y: 126, lines: 2},
+      {id: "client", text: "端末\n接続先のIPを知りたい", x: 0, width: 0.46, y: 252, lines: 2},
+      // 質問と答えの矢印を、左右に分けて引くための、表示しない四角
+      {id: "resolverIn", text: "", x: 0.07, width: 0.2, y: 126, lines: 2},
+      {id: "clientOut", text: "", x: 0.07, width: 0.2, y: 252, lines: 2},
+      {id: "resolverOut", text: "", x: 0.3, width: 0.2, y: 126, lines: 2},
+      {id: "clientIn", text: "", x: 0.3, width: 0.2, y: 252, lines: 2},
+    ],
+    steps: [
+      {caption: "端末が聞く相手は、リゾルバーだけです。", events: [
+        {together: [
+          {link: ["clientOut", "resolverIn"], tone: "request", label: "www.example.com\nのIPアドレスは？"},
+          {mark: ["client", "resolver"], tone: "request"},
+        ]},
+        {set: "resolverNote", text: "回線事業者、会社、クラウド\nなどが用意するサーバー", tone: "waiting"},
+      ]},
+      {caption: "ルートとcomは、次に聞く相手を教えます。", events: [
+        {together: [{link: ["resolver", "root"], tone: "request", label: "1. 聞く"}, {mark: ["root"], tone: "request"}]},
+        {set: "rootAnswer", text: "IPは知らない\n次はcomに聞く"},
+        {together: [{link: ["resolver", "com"], tone: "request", label: "2. 聞く"}, {mark: ["com"], tone: "request"}]},
+        {set: "comAnswer", text: "IPは知らない\n次はexample.com"},
+      ]},
+      {caption: "最後のサーバーが、IPアドレスを答えます。", events: [
+        {together: [{link: ["resolver", "example"], tone: "request", label: "3. 聞く"}, {mark: ["example"], tone: "request"}]},
+        {set: "exampleAnswer", text: "登録されたIP\n203.0.113.10", tone: "response"},
+        {set: "resolver", text: "リゾルバー\n答えを保存する", tone: "response"},
+        {together: [
+          {link: ["resolverOut", "clientIn"], tone: "response", label: "答える"},
+          {set: "client", text: "端末\n203.0.113.10に接続", tone: "response"},
+        ]},
+      ]},
+    ],
+  },
+
+  {
+    id: "dns-cname", kind: "region",
+    regions: [{title: "自社が登録する", x: 0, width: 1, y: 28, height: 62}, {title: "CDN事業者が登録する", x: 0, width: 1, y: 142, height: 74}],
+    blocks: [
+      {id: "title", text: "自社のサイトを、CDNから配信する例", x: 0, width: 1, y: 0, style: "label"},
+      {id: "wwwNote", text: "", x: 0.02, width: 0.44, y: 56, style: "note"},
+      {id: "www", text: "www.example.com", x: 0.5, width: 0.48, y: 56},
+      {id: "cdnNote", text: "", x: 0.02, width: 0.44, y: 168, style: "note", lines: 2},
+      {id: "cdn", text: "d123.cdn.example.net", x: 0.5, width: 0.48, y: 175},
+      {id: "ipNote", text: "", x: 0.02, width: 0.44, y: 268, style: "note", lines: 2},
+      {id: "ip", text: "CDNのサーバー\n203.0.113.20", x: 0.5, width: 0.48, y: 268, lines: 2},
+    ],
+    steps: [
+      {caption: "自社は、CDNのホスト名を登録します。", events: [
+        {mark: ["www"], tone: "request"},
+        {together: [{link: ["www", "cdn"], tone: "request", label: "CNAME：別のホスト名を指す"}, {mark: ["cdn"], tone: "request"}]},
+        {set: "cdnNote", text: "CDN（配信サービス）の\n契約で割り当てられた名前"},
+        {set: "wwwNote", text: "登録はこの1件だけ", tone: "request"},
+      ]},
+      {caption: "IPアドレスは、CDN事業者が登録します。", events: [
+        {together: [{link: ["cdn", "ip"], tone: "response", label: "A：IPアドレスを指す"}, {mark: ["ip"], tone: "response"}]},
+        {set: "ipNote", text: "利用者は\nここに接続する", tone: "response"},
+      ]},
+      {caption: "CDNのIPアドレスが変わった場合を見ます。", startsNewPage: true, events: [
+        {together: [{set: "ip", text: "CDNのサーバー\n198.51.100.30", tone: "note"}, {set: "ipNote", text: "サーバーのIPが\n変わった", tone: "note"}]},
+        {together: [{link: ["cdn", "ip"], tone: "note", label: "A：新しいIPに直す"}, {set: "cdnNote", text: "直すのは\nCDN事業者だけ", tone: "note"}]},
+        {together: [
+          {link: ["www", "cdn"], tone: "response", label: "CNAME：そのまま使える"},
+          {set: "wwwNote", text: "自社の作業はない", tone: "response"},
+        ]},
+        {set: "ipNote", text: "利用者は\n新しいIPに接続する", tone: "response"},
+      ]},
+    ],
+  },
+
+  {
+    id: "dns-cache", kind: "sequence",
+    participants: ["端末", "リゾルバー\n代わりに調べる", "権威サーバー\n登録した値を持つ"],
+    steps: [
+      {caption: "答えを保存する時間は、TTLで決まります。", events: [
+        {marker: "www.example.com のIPを調べる"},
+        {message: [0, 1], text: "wwwのIPは？", tone: "request"},
+        {message: [1, 2], text: "wwwのIPは？", tone: "request"},
+        {message: [2, 1], text: "203.0.113.10", detail: "TTL 300\n保存してよい秒数", tone: "response"},
+        {note: 1, text: "300秒保存して、使い回す\n（キャッシュ）"},
+        {message: [1, 0], text: "203.0.113.10", tone: "response"},
+      ]},
+      {caption: "登録を変えても、すぐには伝わりません。", startsNewPage: true, events: [
+        {marker: "保存から100秒後"},
+        {note: 2, text: "登録を変更\n203.0.113.20"},
+        {message: [0, 1], text: "wwwのIPは？", tone: "request"},
+        {note: 1, text: "保存した答えを使う\nあと200秒は聞き直さない"},
+        {message: [1, 0], text: "203.0.113.10", detail: "変更前のIP", tone: "failure"},
+      ]},
+      {caption: "期限が切れると、新しい値が届きます。", startsNewPage: true, events: [
+        {marker: "保存から300秒後"},
+        {note: 1, text: "期限切れ\n保存した答えを消す"},
+        {message: [0, 1], text: "wwwのIPは？", tone: "request"},
+        {message: [1, 2], text: "wwwのIPは？", detail: "聞き直す", tone: "request"},
+        {message: [2, 1], text: "203.0.113.20", tone: "response"},
+        {message: [1, 0], text: "203.0.113.20", detail: "変更後のIP", tone: "response"},
+      ]},
+    ],
+  },
+
+  {
+    id: "dns-negative-cache", kind: "sequence",
+    participants: ["端末", "リゾルバー\n代わりに調べる", "権威サーバー\n登録した値を持つ"],
+    steps: [
+      {caption: "登録する前に開くと、「存在しない」と返ります。", events: [
+        {marker: "登録する前に api.example.com を開く"},
+        {note: 2, text: "apiは未登録", tone: "waiting"},
+        {message: [0, 1], text: "apiのIPは？", tone: "request"},
+        {message: [1, 2], text: "apiのIPは？", tone: "request"},
+        {message: [2, 1], text: "存在しない", detail: "NXDOMAIN", tone: "failure"},
+        {note: 1, text: "「存在しない」も\n答えとして保存する"},
+        {message: [1, 0], text: "存在しない", tone: "failure"},
+      ]},
+      {caption: "登録しても、しばらくは開けません。", startsNewPage: true, events: [
+        {marker: "直後に登録して、もう一度開く"},
+        {note: 2, text: "apiを登録\n203.0.113.30", tone: "response"},
+        {message: [0, 1], text: "apiのIPは？", tone: "request"},
+        {note: 1, text: "保存した答えを使い\n聞き直さない"},
+        {message: [1, 0], text: "存在しない", detail: "登録したのに\n開けない", tone: "failure"},
+      ]},
+      {caption: "期限が切れると、開けるようになります。", startsNewPage: true, events: [
+        {marker: "保存した答えの期限が切れた後"},
+        {message: [0, 1], text: "apiのIPは？", tone: "request"},
+        {message: [1, 2], text: "apiのIPは？", detail: "聞き直す", tone: "request"},
+        {message: [2, 1], text: "203.0.113.30", tone: "response"},
+        {message: [1, 0], text: "203.0.113.30", detail: "開ける", tone: "response"},
+      ]},
+    ],
+  },
+
+  {
+    id: "dns-switching", kind: "timeline",
+    groups: [
+      {
+        title: "TTL（保存時間）が60分のまま変える",
+        lanes: [
+          {name: "登録", segments: [
+            {start: 0, end: 12, label: "古い", color: "orange"},
+            {start: 12, end: 130, label: "新しいIPに変更", color: "blue"},
+          ]},
+          {name: "利用者A", segments: [
+            {start: 0, end: 12, label: "古い", color: "orange"},
+            {start: 12, end: 67, label: "古い答えの残り55分", color: "red"},
+            {start: 67, end: 130, label: "新しいサーバーに接続", color: "blue"},
+          ]},
+          {name: "利用者B", segments: [
+            {start: 0, end: 12, label: "古い", color: "orange"},
+            {start: 12, end: 37, label: "残り25分", color: "red"},
+            {start: 37, end: 130, label: "新しいサーバーに接続", color: "blue"},
+          ]},
+          {name: "", segments: [{start: 12, end: 67, label: "新旧の両方に接続が来る", color: "red", style: "text"}]},
+        ],
+        result: "移るまで最大60分",
+      },
+      {
+        title: "先にTTLを60秒にする（数字は手順）",
+        lanes: [
+          {name: "TTL", segments: [
+            {start: 0, end: 12, label: "60分", color: "gray"},
+            {start: 12, end: 84, label: "1. 60秒に短くする", color: "green"},
+            {start: 84, end: 130, label: "6. 60分に戻す", color: "gray"},
+          ]},
+          {name: "登録", segments: [
+            {start: 0, end: 12, label: "古い", color: "orange"},
+            {start: 12, end: 72, label: "2. 前の60分だけ待つ", color: "orange"},
+            {start: 72, end: 130, label: "4. 新しいIPに変更", color: "blue"},
+          ]},
+          {name: "新しい側", segments: [
+            {start: 18, end: 72, label: "3. 動作を確かめる", color: "green"},
+            {start: 72, end: 130, label: "接続が来る", color: "blue"},
+          ]},
+          {name: "古い側", segments: [
+            {start: 0, end: 73, label: "接続が来る", color: "orange"},
+            {start: 73, end: 130, label: "5. 接続0件で止める", color: "gray"},
+          ]},
+          {name: "", segments: [{start: 12, end: 130, label: "古い答えは60秒で消える → ほぼ同時に移る", color: "green", style: "text"}]},
+        ],
+        result: "移るまで約1分",
+      },
+    ],
+    steps: [
+      {caption: "登録を変えても、保存された古い答えが残ります。", group: 0, until: 67},
+      {caption: "使うリゾルバーが違うと、答えの残り時間も違います。", group: 0, until: 130},
+      {caption: "TTLを短くする前の答えが、消えるのを待ちます。", group: 1, until: 72},
+      {caption: "登録を変えると、1分ほどで新しいサーバーに移ります。", group: 1, until: 130},
+    ],
+    end: 130,
+    axisLabel: "経過時間（全体で130分）",
+  },
+
+  {
+    id: "dns-troubleshooting", kind: "sequence",
+    participants: ["端末", "リゾルバー\n代わりに調べる", "権威サーバー\n登録した値を持つ"],
+    steps: [
+      {caption: "まず、登録した値そのものを確かめます。", events: [
+        {note: 0, text: "正しいサーバーにつながらない", tone: "failure"},
+        {marker: "1. 登録した値は正しいか"},
+        {message: [0, 2], text: "dig @権威サーバー", detail: "DNSに聞くコマンドで、直接聞く", tone: "request"},
+        {message: [2, 0], text: "203.0.113.20", detail: "正しい（違えば登録を直す）", tone: "response"},
+      ]},
+      {caption: "次に、いつも使うリゾルバーに聞きます。", events: [
+        {marker: "2. 保存された答えが古くないか"},
+        {message: [0, 1], text: "dig", detail: "リゾルバーに\n聞く", tone: "request"},
+        {message: [1, 0], text: "203.0.113.10", detail: "古い値\nTTL 1200", tone: "failure"},
+        {note: 1, text: "保存した答えが残っている\n→ 1200秒待つ"},
+      ]},
+      {caption: "digが正しければ、残りは端末の中です。", startsNewPage: true, events: [
+        {marker: "3. 端末の中に違う答えがないか"},
+        {message: [0, 1], text: "dig", tone: "request"},
+        {message: [1, 0], text: "203.0.113.20", detail: "正しい", tone: "response"},
+        {note: 0, text: "それでもアプリは失敗する", tone: "failure"},
+        {note: 0, text: "アプリは、端末の中の答えも使う\nhostsファイル（自分で登録）\nOSのキャッシュ（保存した答え）"},
+        {note: 0, text: "digは、ふつうこの2つを見ない\n→ 別に調べる", tone: "waiting"},
+      ]},
+    ],
+  },
+]

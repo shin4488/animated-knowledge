@@ -1,0 +1,365 @@
+// リクエストが届くか、Cookie が付くかは、Chrome 159 で確かめたもの
+[
+  {
+    id: "csrf-flow", kind: "sequence",
+    participants: ["別サイト\n攻撃者のページ", "ブラウザ\n利用者の端末", "アプリ\n狙われるサイト"],
+    steps: [
+      {caption: "ログインすると、Cookieが保存されます。", events: [
+        {message: [1, 2], text: "ログイン", tone: "request"},
+        {message: [2, 1], text: "Cookie", detail: "ログインを示す", tone: "response"},
+        {note: 1, text: "Cookieを保存\nSameSite=None：別サイトからの送信にも付く"},
+      ]},
+      {caption: "別サイトは、開くだけで動くフォームを返します。", startsNewPage: true, events: [
+        {marker: "ログインしたまま、別サイトを開く"},
+        {message: [1, 0], text: "ページを開く", tone: "request"},
+        {message: [0, 1], text: "フォーム", detail: "開くと自動で、\nアプリへ送る", tone: "failure"},
+      ]},
+      {caption: "本人が知らないうちに、設定が変わります。", events: [
+        {message: [1, 2], text: "POST /email", detail: "アドレスの変更\nCookie付き", tone: "failure"},
+        {note: 2, text: "Cookieを見て、本人とみなす\nメールアドレスが変わる", tone: "failure"},
+        {note: 1, text: "本人は、変更の操作をしていない", tone: "waiting"},
+        {note: 0, text: "Cookieの値も、応答も見ていない\n→ それでも、退会や購入までさせられる", tone: "failure"},
+      ]},
+    ],
+  },
+
+  {
+    id: "csrf-conditions", kind: "block",
+    blocks: [
+      {id: "head", text: "", x: 0, width: 0.66, y: 0, style: "label"},
+      {id: "result", text: " ", x: 0.76, width: 0.24, y: 88, lines: 3},
+      {id: "note", text: "", x: 0, width: 1, y: 236, style: "note"},
+      {id: "condition0", text: "", x: 0, width: 0.66, y: 28},
+      {id: "method0", text: "", x: 0, width: 0.66, y: 56, style: "note"},
+      {id: "condition1", text: "", x: 0, width: 0.66, y: 92},
+      {id: "method1", text: "", x: 0, width: 0.66, y: 120, style: "note"},
+      {id: "condition2", text: "", x: 0, width: 0.66, y: 156},
+      {id: "method2", text: "", x: 0, width: 0.66, y: 184, style: "note", lines: 2},
+    ],
+    steps: [
+      {caption: "3つがそろう処理は、攻撃されます。", startsNewPage: true, events: [
+        {set: "head", text: "攻撃される処理の条件"},
+        {set: "condition0", text: "Cookieだけで、本人とみなす"},
+        {set: "condition1", text: "別サイトから送れる形で動く"},
+        {set: "condition2", text: "送り元を確かめない"},
+        {together: [{mark: ["condition0"], tone: "failure"}, {link: ["condition0", "result"], tone: "failure"}]},
+        {together: [{mark: ["condition1"], tone: "failure"}, {link: ["condition1", "result"], tone: "failure"}]},
+        {together: [{mark: ["condition2"], tone: "failure"}, {link: ["condition2", "result"], tone: "failure"}]},
+        {set: "result", text: "3つそろう\n→ 攻撃が\n成立する", tone: "failure"},
+      ]},
+      {caption: "主な対策は、送り元を確かめることです。", startsNewPage: true, events: [
+        {set: "head", text: "条件を、1つずつなくす"},
+        {set: "result", text: "攻撃が\n成立する"},
+        {set: "condition0", text: "Cookieだけで、本人とみなす"},
+        {set: "condition1", text: "別サイトから送れる形で動く"},
+        {set: "condition2", text: "送り元を確かめない"},
+        {set: "condition2", text: "送り元を確かめる", tone: "response"},
+        {set: "method2", text: "主な対策：トークン（推測できない値）\nか、ブラウザが付けるヘッダーを使う", tone: "response"},
+        {together: [
+          {link: ["condition2", "result"], tone: "failure", isBlocked: true},
+          {set: "result", text: "攻撃は\n成立しない", tone: "response"},
+        ]},
+      ]},
+      {caption: "ほかの2つは、対策の漏れに備えます。", events: [
+        {set: "condition0", text: "別サイトからは、Cookieを付けない", tone: "response"},
+        {set: "method0", text: "重ねる対策：SameSiteを使う", tone: "response"},
+        {together: [
+          {link: ["condition0", "result"], tone: "failure", isBlocked: true},
+          {set: "result", text: "攻撃は\n成立しない", tone: "response"},
+        ]},
+        {set: "condition1", text: "JSON形式だけで動く", tone: "response"},
+        {set: "method1", text: "重ねる対策：Content-Typeを確かめる", tone: "response"},
+        {together: [
+          {link: ["condition1", "result"], tone: "failure", isBlocked: true},
+          {set: "result", text: "攻撃は\n成立しない", tone: "response"},
+        ]},
+        {set: "note", text: "条件が1つ欠ければ成立しない。重ねて漏れを防ぐ", tone: "response"},
+      ]},
+    ],
+  },
+
+  {
+    id: "csrf-cors", kind: "sequence",
+    participants: ["別サイト\n攻撃者のページ", "ブラウザ\n利用者の端末", "アプリ\nCORSの許可なし"],
+    steps: [
+      {caption: "フォーム形式は、確かめずに送られます。", events: [
+        {marker: "フォーム形式で送る"},
+        {message: [0, 1], text: "fetch", detail: "スクリプトが送る", tone: "failure"},
+        {note: 1, text: "フォームでも送れる形式\n→ 許可を確かめない"},
+        {message: [1, 2], text: "POST /email", detail: "Cookie付き", tone: "failure"},
+        {note: 2, text: "メールアドレスを変更", tone: "failure"},
+      ]},
+      {caption: "止まるのは、応答の読み取りだけです。", events: [
+        {message: [2, 1], text: "応答", detail: "許可なし", tone: "response"},
+        {message: [1, 0], text: "応答", tone: "response", isLost: true},
+        {note: 0, text: "応答は読めないが\n変更は終わっている", tone: "failure"},
+      ]},
+      {caption: "JSON形式は、許可がないと送られません。", startsNewPage: true, events: [
+        {marker: "JSON形式で送る"},
+        {message: [0, 1], text: "fetch", detail: "スクリプトが送る", tone: "failure"},
+        {note: 1, text: "フォームでは送れない形式\n→ 先に許可を確かめる"},
+        {message: [1, 2], text: "OPTIONS", detail: "送ってよいか", tone: "request"},
+        {message: [2, 1], text: "許可なし", tone: "response"},
+        {message: [1, 2], text: "POST", tone: "failure", isLost: true},
+        {note: 2, text: "何も変わらない", tone: "response"},
+      ]},
+    ],
+  },
+
+  {
+    id: "csrf-content-type", kind: "block",
+    blocks: [
+      {id: "title", text: "JSONを受け取るAPIに、別サイトからPOSTする", x: 0, width: 1, y: 0, style: "label"},
+      {id: "headFormat", text: "送る型\nContent-Type", x: 0, width: 0.27, y: 24, style: "label", lines: 2},
+      {id: "headBrowser", text: "ブラウザが\n許可を確認", x: 0.33, width: 0.19, y: 24, style: "label", lines: 2},
+      {id: "headAPI", text: "APIの動き", x: 0.62, width: 0.38, y: 24, style: "label", lines: 2},
+      {id: "conclusion", text: "", x: 0, width: 1, y: 374, style: "note"},
+      {id: "format0", text: "<form>\na=b の形", x: 0, width: 0.27, y: 73, lines: 2},
+      {id: "browser0", text: "", x: 0.33, width: 0.19, y: 73, lines: 2},
+      {id: "ignore0", text: "", x: 0.62, width: 0.38, y: 66},
+      {id: "check0", text: "", x: 0.62, width: 0.38, y: 95},
+      {id: "note0", text: "", x: 0, width: 1, y: 125, style: "note", lines: 2},
+      {id: "format1", text: "text/plain\nただの文字", x: 0, width: 0.27, y: 179, lines: 2},
+      {id: "browser1", text: "", x: 0.33, width: 0.19, y: 179, lines: 2},
+      {id: "ignore1", text: "", x: 0.62, width: 0.38, y: 172},
+      {id: "check1", text: "", x: 0.62, width: 0.38, y: 201},
+      {id: "note1", text: "", x: 0, width: 1, y: 231, style: "note", lines: 2},
+      {id: "format2", text: "JSON形式", x: 0, width: 0.27, y: 285, lines: 2},
+      {id: "browser2", text: "", x: 0.33, width: 0.19, y: 285, lines: 2},
+      {id: "ignore2", text: "", x: 0.62, width: 0.38, y: 278},
+      {id: "check2", text: "", x: 0.62, width: 0.38, y: 307},
+      {id: "note2", text: "", x: 0, width: 1, y: 337, style: "note"},
+    ],
+    steps: [
+      {caption: "a=b の形の本文は届きますが、処理されません。", events: [
+        {together: [{link: ["format0", "browser0"], tone: "request"}, {set: "browser0", text: "しない", tone: "note"}]},
+        {together: [{link: ["browser0", "ignore0"], tone: "request"}, {set: "ignore0", text: "型を見ない：エラー", tone: "response"}]},
+        {together: [{link: ["browser0", "check0"], tone: "request"}, {set: "check0", text: "型を見る：415で断る", tone: "response"}]},
+        {set: "note0", text: "a=b の形の本文は、JSONとして読めない\n415は、対応しない型を断るステータス", tone: "response"},
+      ]},
+      {caption: "型を見ないAPIだけが、攻撃されます。", events: [
+        {together: [{link: ["format1", "browser1"], tone: "request"}, {set: "browser1", text: "しない", tone: "note"}]},
+        {together: [{link: ["browser1", "ignore1"], tone: "failure"}, {set: "ignore1", text: "型を見ない：処理する", tone: "failure"}]},
+        {set: "note1", text: "fetchなら本文をJSONの形にして送れる → 読めてしまう\nフォームの型を付けても、同じように送れる", tone: "failure"},
+        {together: [{link: ["browser1", "check1"], tone: "request"}, {set: "check1", text: "型を見る：415で断る", tone: "response"}]},
+      ]},
+      {caption: "JSON形式は、ブラウザが先に止めます。", events: [
+        {together: [{link: ["format2", "browser2"], tone: "request"}, {set: "browser2", text: "する\n許可なし", tone: "response"}]},
+        {together: [
+          {link: ["browser2", "ignore2"], tone: "failure", isBlocked: true},
+          {link: ["browser2", "check2"], tone: "failure", isBlocked: true},
+          {set: "ignore2", text: "型を見ない：届かない", tone: "response"},
+          {set: "check2", text: "型を見る：届かない", tone: "response"},
+        ]},
+        {set: "note2", text: "許可がないので、ブラウザが送らない", tone: "response"},
+        {set: "conclusion", text: "APIが型を見て断れば、どの形式も処理されない", tone: "response"},
+      ]},
+    ],
+  },
+
+  {
+    id: "csrf-same-site-gaps", kind: "region",
+    regions: [{title: "example.com（同じサイト）", x: 0.52, width: 0.48, y: 28, height: 164}],
+    blocks: [
+      {id: "title", text: "", x: 0, width: 1, y: 0, style: "label"},
+      {id: "other", text: "", x: 0, width: 0.29, y: 140, lines: 2},
+      {id: "blog", text: "", x: 0.55, width: 0.42, y: 54, lines: 2},
+      {id: "shop", text: "", x: 0.55, width: 0.42, y: 140, lines: 2},
+      {id: "setting", text: "", x: 0, width: 1, y: 202, lines: 2},
+      {id: "reason", text: "", x: 0, width: 1, y: 246, style: "note", lines: 2},
+    ],
+    steps: [
+      {caption: "リンクを開いただけで、退会になります。", startsNewPage: true, events: [
+        {set: "title", text: "SameSiteで防げない例1：GETで更新する処理"},
+        {set: "setting", text: "Cookieの設定：SameSite=Lax\n（別サイトからのPOSTには付けない）"},
+        {set: "other", text: "別サイト\n攻撃者のページ"},
+        {set: "blog", text: "blog\nサブドメイン"},
+        {set: "shop", text: "shop\nログイン中のアプリ"},
+        {link: ["other", "shop"], tone: "failure", label: "リンクを開く\nGET"},
+        {set: "reason", text: "Laxでも、別サイトのリンクには\nCookieを付ける", tone: "failure"},
+        {set: "shop", text: "shop\n退会してしまう", tone: "failure"},
+      ]},
+      {caption: "blogに入られると、shopも攻撃されます。", startsNewPage: true, events: [
+        {set: "title", text: "SameSiteで防げない例2：サブドメインからの送信"},
+        {set: "setting", text: "Cookieの設定：SameSite=Strict\n（別サイトからは、まったく付けない）"},
+        {set: "other", text: "別サイト\n攻撃者のページ"},
+        {set: "blog", text: "blog\nサブドメイン"},
+        {set: "shop", text: "shop\nログイン中のアプリ"},
+        {set: "blog", text: "blog\n不正なスクリプト", tone: "failure"},
+        {link: ["blog", "shop"], tone: "failure", label: "POST"},
+        {set: "reason", text: "サブドメインは、同じサイトなので\nCookieが付く", tone: "failure"},
+        {set: "shop", text: "shop\nアドレスが変わる", tone: "failure"},
+      ]},
+      {caption: "書かないときの動きは、ブラウザで違います。", startsNewPage: true, events: [
+        {set: "title", text: "SameSiteで防げない例3：SameSiteの書き忘れ"},
+        {set: "setting", text: "Cookieの設定：SameSiteの指定なし\n（ブラウザの初期設定になる）"},
+        {set: "other", text: "別サイト\n攻撃者のページ"},
+        {set: "blog", text: "blog\nサブドメイン"},
+        {set: "shop", text: "shop\nログイン中のアプリ"},
+        {link: ["other", "shop"], tone: "failure", label: "フォーム\nPOST"},
+        {set: "reason", text: "FirefoxとSafariは、Cookieを付ける\nChromeも、保存から2分間は付ける", tone: "failure"},
+        {set: "shop", text: "shop\nアドレスが変わる", tone: "failure"},
+      ]},
+    ],
+  },
+
+  {
+    id: "csrf-token", kind: "sequence",
+    participants: ["別サイト\n攻撃者のページ", "ブラウザ\n利用者の端末", "アプリ"],
+    steps: [
+      {caption: "アプリは、画面にCSRFトークンを入れます。", events: [
+        {message: [1, 2], text: "GET /settings", detail: "設定画面を開く", tone: "request"},
+        {note: 2, text: "推測できない値 9f2c を作る\nセッション（利用者ごとの記録）に保存"},
+        {message: [2, 1], text: "フォーム", detail: "CSRFトークン\n9f2c入り", tone: "response"},
+      ]},
+      {caption: "アプリの画面からなら、値が一致します。", events: [
+        {note: 1, text: "画面の9f2cを、一緒に送る\nJavaScriptなら、ヘッダーに入れる", tone: "request"},
+        {message: [1, 2], text: "POST /email", detail: "9f2c付き", tone: "request"},
+        {note: 2, text: "保存した値と同じ\n→ 変更を受け付ける", tone: "response"},
+      ]},
+      {caption: "別サイトからの送信は、値がなく断られます。", startsNewPage: true, events: [
+        {marker: "別サイトが送らせる場合"},
+        {note: 0, text: "アプリの画面を読めない\n→ 9f2cを知らない", tone: "failure"},
+        {message: [0, 1], text: "フォーム", detail: "自動で送る", tone: "failure"},
+        {message: [1, 2], text: "POST /email", detail: "Cookieはあるが\n9f2cはない", tone: "failure"},
+        {note: 2, text: "値がない → 断る", tone: "response"},
+        {message: [2, 1], text: "403", detail: "変更されない", tone: "response"},
+      ]},
+    ],
+  },
+
+  {
+    id: "csrf-fetch-site", kind: "block",
+    blocks: [
+      {id: "sourceHead", text: "更新の\n送り元", x: 0, width: 0.28, y: 0, style: "label", lines: 3},
+      {id: "valueHead", text: "ブラウザが付ける\nヘッダー\nSec-Fetch-Site", x: 0.34, width: 0.33, y: 0, style: "label", lines: 3},
+      {id: "resultHead", text: "アプリの\n判断", x: 0.73, width: 0.27, y: 0, style: "label", lines: 3},
+      {id: "note", text: "", x: 0, width: 1, y: 246, style: "note", lines: 3},
+      {id: "source0", text: "アプリの画面", x: 0, width: 0.28, y: 60, lines: 2},
+      {id: "value0", text: " ", x: 0.34, width: 0.33, y: 60, lines: 2},
+      {id: "result0", text: " ", x: 0.73, width: 0.27, y: 60, lines: 2},
+      {id: "source1", text: "サブドメイン", x: 0, width: 0.28, y: 106, lines: 2},
+      {id: "value1", text: " ", x: 0.34, width: 0.33, y: 106, lines: 2},
+      {id: "result1", text: " ", x: 0.73, width: 0.27, y: 106, lines: 2},
+      {id: "source2", text: "別サイト", x: 0, width: 0.28, y: 152, lines: 2},
+      {id: "value2", text: " ", x: 0.34, width: 0.33, y: 152, lines: 2},
+      {id: "result2", text: " ", x: 0.73, width: 0.27, y: 152, lines: 2},
+      {id: "source3", text: "古い\nブラウザ", x: 0, width: 0.28, y: 198, lines: 2},
+      {id: "value3", text: " ", x: 0.34, width: 0.33, y: 198, lines: 2},
+      {id: "result3", text: " ", x: 0.73, width: 0.27, y: 198, lines: 2},
+    ],
+    steps: [
+      {caption: "送り元との関係を、ブラウザが伝えます。", events: [
+        {together: [{link: ["source0", "value0"], tone: "request"}, {set: "value0", text: "same-origin\n同じオリジン", tone: "request"}]},
+        {together: [{link: ["value0", "result0"], tone: "response"}, {set: "result0", text: "受け付ける", tone: "response"}]},
+        {set: "note", text: "ページのJavaScriptでは変えられない\n→ 送り元の判断に使える"},
+      ]},
+      {caption: "アプリの画面以外からの更新は、断ります。", events: [
+        {together: [{link: ["source1", "value1"], tone: "request"}, {set: "value1", text: "same-site\n同じサイト", tone: "request"}]},
+        {together: [{link: ["value1", "result1"], tone: "response"}, {set: "result1", text: "断る", tone: "response"}]},
+        {together: [{link: ["source2", "value2"], tone: "request"}, {set: "value2", text: "cross-site\n別のサイト", tone: "request"}]},
+        {together: [{link: ["value2", "result2"], tone: "response"}, {set: "result2", text: "断る", tone: "response"}]},
+      ]},
+      {caption: "ヘッダーがなければ、Originで確かめます。", events: [
+        {together: [{link: ["source3", "value3"], tone: "request"}, {set: "value3", text: "付かない", tone: "waiting"}]},
+        {together: [{link: ["value3", "result3"], tone: "note"}, {set: "result3", text: "Originを\n比べる", tone: "note"}]},
+        {set: "note", text: "Origin（送り元のオリジン）ヘッダーを見る\n自分のオリジンと同じ → 受け付ける\n違う、またはOriginもない → 断る"},
+      ]},
+    ],
+  },
+
+  {
+    id: "csrf-authorization", kind: "sequence",
+    participants: ["ページ\n送り元", "ブラウザ\n利用者の端末", "アプリ・API"],
+    steps: [
+      {caption: "Cookieは、別サイトからでも付きます。", events: [
+        {marker: "別サイトのページ → Cookieで確かめるアプリ"},
+        {message: [0, 1], text: "フォーム", detail: "自動で送る", tone: "failure"},
+        {note: 1, text: "Cookieを自動で付ける\n（SameSite=Noneの場合）", tone: "failure"},
+        {message: [1, 2], text: "POST /email", detail: "Cookie付き", tone: "failure"},
+        {note: 2, text: "本人とみなしてしまう\n→ 送り元の確認が要る", tone: "failure"},
+      ]},
+      {caption: "トークンは、自動では付きません。", startsNewPage: true, events: [
+        {marker: "別サイトのページ → トークンで確かめるAPI"},
+        {message: [0, 1], text: "フォーム", detail: "自動で送る", tone: "failure"},
+        {note: 1, text: "本人を示すトークンは\nAuthorizationヘッダーに\n自動では付けない", tone: "response"},
+        {message: [1, 2], text: "POST /api/email", detail: "トークンなし", tone: "failure"},
+        {note: 2, text: "ログインしていない\n→ 断る", tone: "response"},
+      ]},
+      {caption: "このAPIには、CSRFの対策が要りません。", startsNewPage: true, events: [
+        {marker: "自分のページ → トークンで確かめるAPI"},
+        {message: [0, 1], text: "fetch", detail: "コードで\nトークンを付ける", tone: "request"},
+        {message: [1, 2], text: "POST /api/email", detail: "Authorization:\nBearer 7Qd…", tone: "request"},
+        {note: 2, text: "本人と分かる\n付けられるのは自分のコードだけ\n→ 送り元の確認は要らない", tone: "response"},
+      ]},
+    ],
+  },
+
+  {
+    id: "csrf-stale-token", kind: "sequence",
+    participants: ["タブA\n開いたままの画面", "タブB\n同じ人の別の画面", "アプリ"],
+    steps: [
+      {caption: "ログインし直すと、有効な値が変わります。", events: [
+        {message: [2, 0], text: "フォーム", detail: "CSRFトークン 9f2c 入り", tone: "response"},
+        {note: 2, text: "有効なトークンは 9f2c"},
+        {message: [1, 2], text: "ログインし直す", tone: "request"},
+        {note: 2, text: "有効なトークンが変わる\n9f2c → 71ab"},
+      ]},
+      {caption: "古い画面から送ると、本人でも断られます。", events: [
+        {note: 0, text: "画面の中は、古い9f2cのまま", tone: "waiting"},
+        {message: [0, 2], text: "本人が送信", detail: "9f2c付き", tone: "request"},
+        {note: 2, text: "有効な71abと違う", tone: "failure"},
+        {message: [2, 0], text: "403", detail: "本人なのに断られる", tone: "failure"},
+      ]},
+      {caption: "画面を開き直すと、受け付けられます。", startsNewPage: true, events: [
+        {marker: "本人が送れるようにするには"},
+        {note: 0, text: "403の画面で、開き直すよう案内\n入力した内容は残しておく"},
+        {message: [0, 2], text: "画面を開き直す", tone: "request"},
+        {message: [2, 0], text: "フォーム", detail: "CSRFトークン 71ab 入り", tone: "response"},
+        {message: [0, 2], text: "本人が送信", detail: "71ab付き", tone: "request"},
+        {note: 2, text: "有効な値と同じ\n→ 受け付ける", tone: "response"},
+      ]},
+    ],
+  },
+
+  {
+    id: "csrf-review", kind: "block",
+    blocks: [
+      {id: "title", text: "別サイトから送られると危ない処理を探す", x: 0, width: 1, y: 0, style: "label"},
+      {id: "urlHead", text: "URLの一覧", x: 0, width: 0.48, y: 24, style: "label"},
+      {id: "judgeHead", text: "見分け方と、直し方", x: 0.51, width: 0.49, y: 24, style: "label"},
+      {id: "url0", text: "GET /orders", x: 0, width: 0.48, y: 50},
+      {id: "judge0", text: "", x: 0.51, width: 0.49, y: 50, style: "note"},
+      {id: "url1", text: "GET /unsubscribe", x: 0, width: 0.48, y: 105},
+      {id: "judge1", text: "", x: 0.51, width: 0.49, y: 84, style: "note", lines: 4},
+      {id: "url2", text: "POST /email", x: 0, width: 0.48, y: 167},
+      {id: "judge2", text: "", x: 0.51, width: 0.49, y: 160, style: "note", lines: 2},
+      {id: "url3", text: "POST /api/email", x: 0, width: 0.48, y: 222},
+      {id: "judge3", text: "", x: 0.51, width: 0.49, y: 208, style: "note", lines: 3},
+      {id: "url4", text: "POST /webhook/payment", x: 0, width: 0.48, y: 284},
+      {id: "judge4", text: "", x: 0.51, width: 0.49, y: 270, style: "note", lines: 3},
+    ],
+    steps: [
+      {caption: "1つ目に、GETで更新する処理を探します。", events: [
+        {together: [{mark: ["url0"], tone: "waiting"}, {set: "judge0", text: "読むだけ → そのまま", tone: "waiting"}]},
+        {together: [
+          {mark: ["url1"], tone: "failure"},
+          {set: "judge1", text: "GETで退会（更新）する\nフレームワークは、GETの\n送り元を確かめない\n→ POSTに変える", tone: "failure"},
+        ]},
+      ]},
+      {caption: "2つ目に、確認を外した処理を探します。", events: [
+        {together: [{mark: ["url2"], tone: "response"}, {set: "judge2", text: "送り元の確認あり\n→ そのまま", tone: "response"}]},
+        {together: [
+          {mark: ["url3"], tone: "failure"},
+          {set: "judge3", text: "送り元の確認を外した\nログインをCookieで見るなら\n→ 確認を戻す", tone: "failure"},
+        ]},
+      ]},
+      {caption: "Webhookは、確認を外してかまいません。", events: [
+        {together: [
+          {mark: ["url4"], tone: "response"},
+          {set: "judge4", text: "外部のサーバーからの通知\nブラウザを使わない\n→ 署名で送り主を確かめる", tone: "response"},
+        ]},
+      ]},
+    ],
+  },
+]

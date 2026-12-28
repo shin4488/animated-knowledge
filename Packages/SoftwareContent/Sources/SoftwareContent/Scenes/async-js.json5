@@ -1,0 +1,419 @@
+// 実行の順番と時間は、Node.js 24 と Chrome で動かした結果に合わせている
+[
+  {
+    id: "async-benefit", kind: "timeline",
+    groups: [
+      {
+        title: "1つのスレッドを、止めて待つ",
+        lanes: [
+          {name: "スレッド", segments: [
+            {start: 0, end: 8, label: "送る", color: "orange"},
+            {start: 8, end: 68, label: "応答が届くまで止まる", color: "gray", style: "waiting"},
+            {start: 68, end: 78, label: "表示", color: "orange"},
+            {start: 78, end: 88, label: "反応", color: "green"},
+          ]},
+          {name: "通信", segments: [{start: 8, end: 68, label: "サーバーの応答を待つ", color: "blue"}]},
+          {name: "クリック", segments: [
+            {start: 16, end: 28, label: "押す", color: "primary", style: "text"},
+            {start: 28, end: 78, label: "スレッドが空くまで待つ", color: "gray", style: "waiting"},
+            {start: 78, end: 88, label: "反応", color: "green"},
+          ]},
+        ],
+        result: "クリックの反応が遅れる",
+      },
+      {
+        title: "1つのスレッドを、空けて待つ",
+        lanes: [
+          {name: "スレッド", segments: [
+            {start: 0, end: 8, label: "送る", color: "orange"},
+            {start: 8, end: 28, label: "空き", color: "gray", style: "text"},
+            {start: 28, end: 38, label: "反応", color: "green"},
+            {start: 38, end: 68, label: "空き", color: "gray", style: "text"},
+            {start: 68, end: 78, label: "表示", color: "orange"},
+          ]},
+          {name: "通信", segments: [{start: 8, end: 68, label: "スレッドの外で、応答を待つ", color: "blue"}]},
+          {name: "クリック", segments: [
+            {start: 16, end: 28, label: "押す", color: "primary", style: "text"},
+            {start: 28, end: 38, label: "反応", color: "green"},
+            {start: 38, end: 66, label: "待たされない", color: "green", style: "text"},
+          ]},
+        ],
+        result: "すぐに反応する",
+      },
+    ],
+    steps: [
+      {caption: "応答を待つ間、ほかのことが何もできません。", group: 0, until: 88},
+      {caption: "非同期処理では、待つ間に別の処理が動きます。", group: 1, until: 67},
+      {caption: "応答が届いたら、続きを動かします。", group: 1, until: 88},
+    ],
+    end: 90,
+    axisLabel: "経過時間（模式図）",
+  },
+
+  {
+    id: "async-order", kind: "eventLoop",
+    code: ["log(\"A\");", "setTimeout(() => log(\"B\"), 0);", "Promise.resolve().then(() => log(\"C\"));", "log(\"D\");"],
+    laneNames: ["コールスタック\n実行中の関数", "マイクロタスク\n先に動く待ち行列", "タスク\n後で動く待ち行列"],
+    steps: [
+      {caption: "0ミリ秒でも、すぐには動きません。", frames: [
+        {line: 0, lanes: [["log(\"A\")"], [], []], output: "A", note: "上の行から順に動かす\n（logは、console.logの略）"},
+        {line: 1, lanes: [["setTimeout"], [], []], note: "0ミリ秒後に動かす処理を渡す"},
+        {line: 1, lanes: [["setTimeout"], [], ["log(\"B\")"]], note: "Bの処理は、タスクの待ち行列に入るだけ\nまだ動かない", tone: "note"},
+      ]},
+      {caption: "待ち行列より先に、残りの行が動きます。", frames: [
+        {line: 2, lanes: [["then"], [], ["log(\"B\")"]], note: "Promise：結果を後で受け取る値\nthenに、結果が出た後の処理を渡す"},
+        {line: 2, lanes: [["then"], ["log(\"C\")"], ["log(\"B\")"]], note: "Cの処理は、マイクロタスクの待ち行列に入る\nまだ動かない", tone: "note"},
+        {line: 3, lanes: [["log(\"D\")"], ["log(\"C\")"], ["log(\"B\")"]], output: "D", note: "最後の行まで動かす"},
+      ]},
+      {caption: "動くコードがなくなると、待ち行列に進みます。", frames: [
+        {lanes: [[], ["log(\"C\")"], ["log(\"B\")"]], note: "コールスタックが空になった\n→ 待ち行列から取り出す", tone: "waiting"},
+        {line: 2, lanes: [["log(\"C\")"], [], ["log(\"B\")"]], output: "C", note: "先に、マイクロタスクを\n空になるまで動かす"},
+      ]},
+      {caption: "マイクロタスクの後で、タスクが動きます。", frames: [
+        {lanes: [[], [], ["log(\"B\")"]], note: "マイクロタスクが空になった", tone: "waiting"},
+        {line: 1, lanes: [["log(\"B\")"], [], []], output: "B", note: "タスクを1つ動かす\n先に渡したBが、Cより後になった"},
+      ]},
+    ],
+  },
+
+  {
+    id: "async-await", kind: "eventLoop",
+    code: ["async function load() {", "  log(\"1\");", "  const user = await getUser();", "  log(\"3\");", "}", "load();", "log(\"2\");"],
+    laneNames: ["コールスタック\n上が実行中の関数", "中断中\n応答を待つ", "マイクロタスク\n続きの待ち行列"],
+    steps: [
+      {caption: "最初のawaitまでは、ふつうの関数と同じです。", frames: [
+        {line: 5, lanes: [["load"], [], []], note: "asyncを付けた関数、loadを呼ぶ"},
+        {line: 1, lanes: [["log(\"1\")", "load"], [], []], output: "1", note: "その場で、loadの中を動かす"},
+        {line: 2, lanes: [["getUser", "load"], [], []], note: "サーバーにユーザーを問い合わせる"},
+      ]},
+      {caption: "awaitで、loadだけが中断します。", frames: [
+        {line: 2, lanes: [[], ["load"], []], note: "応答が届くまで、loadを中断する\nPromiseを返して、呼び出した側に戻る", tone: "waiting"},
+        {line: 6, lanes: [["log(\"2\")"], ["load"], []], output: "2", note: "load()をawaitしていないので\n応答を待たずに、次の行が動く"},
+      ]},
+      {caption: "応答が届くと、続きから動きます。", frames: [
+        {lanes: [[], [], ["load"]], note: "応答が届いた\n→ loadの続きが、待ち行列に入る", tone: "response"},
+        {line: 3, lanes: [["log(\"3\")", "load"], [], []], output: "3", note: "ほかに動いているコードがないので\nawaitの続きから動く"},
+      ]},
+    ],
+  },
+
+  {
+    id: "async-interleaving", kind: "sequence",
+    participants: ["送信1回目\nボタンを押す", "sending\n送信中かの変数", "送信2回目\n続けて押す"],
+    steps: [
+      {caption: "1回目が待つ間に、2回目が動きます。", events: [
+        {marker: "awaitの後で、trueにする場合"},
+        {message: [1, 0], text: "false", detail: "送信中ではない", tone: "response"},
+        {note: 0, text: "在庫の確認をawait\n→ ここで中断", tone: "waiting"},
+        {message: [1, 2], text: "false", detail: "まだfalseのまま", tone: "failure"},
+        {note: 2, text: "在庫の確認をawait", tone: "waiting"},
+      ]},
+      {caption: "どちらも、送信に進んでしまいます。", events: [
+        {message: [0, 1], text: "trueにする", tone: "failure"},
+        {message: [2, 1], text: "trueにする", tone: "failure"},
+        {note: 1, text: "変えるのが遅く、2回とも送信\n→ 注文が2件になる", tone: "failure"},
+      ]},
+      {caption: "awaitまでの間には、割り込まれません。", startsNewPage: true, events: [
+        {marker: "awaitの前に、trueにする場合"},
+        {message: [1, 0], text: "false", detail: "送信中ではない", tone: "response"},
+        {message: [0, 1], text: "trueにする", detail: "awaitの前なので\n割り込まれない", tone: "request"},
+        {note: 0, text: "在庫の確認をawait\n→ ここで中断", tone: "waiting"},
+        {message: [1, 2], text: "true", detail: "もう送信中", tone: "response"},
+        {note: 2, text: "送信をやめる", tone: "response"},
+        {note: 0, text: "続きを動かして送信\n→ 注文は1件", tone: "response"},
+      ]},
+    ],
+  },
+
+  {
+    id: "async-blocking", kind: "timeline",
+    motion: 11,
+    groups: [
+      {
+        title: "async関数で、続けて計算する",
+        lanes: [
+          {name: "スレッド", segments: [
+            {start: 0, end: 1000, label: "同じスレッドで、1秒の計算", color: "orange"},
+            {start: 1000, end: 1080, label: "反応", color: "green"},
+          ]},
+          {name: "クリック", segments: [
+            {start: 0, end: 100, label: "押す", color: "primary", style: "text"},
+            {start: 100, end: 1000, label: "計算が終わるまで、画面も止まる", color: "gray", style: "waiting"},
+            {start: 1000, end: 1080, label: "反応", color: "green"},
+          ]},
+        ],
+        result: "反応まで約900ミリ秒",
+      },
+      {
+        title: "await null で区切る",
+        lanes: [
+          {name: "スレッド", segments: [
+            {start: 0, end: 50, color: "orange"},
+            {start: 50, end: 100, color: "orange"},
+            {start: 100, end: 150, color: "orange"},
+            {start: 150, end: 200, color: "orange"},
+            {start: 200, end: 250, color: "orange"},
+            {start: 250, end: 300, color: "orange"},
+            {start: 300, end: 350, color: "orange"},
+            {start: 350, end: 400, color: "orange"},
+            {start: 400, end: 450, color: "orange"},
+            {start: 450, end: 500, color: "orange"},
+            {start: 500, end: 550, color: "orange"},
+            {start: 550, end: 600, color: "orange"},
+            {start: 600, end: 650, color: "orange"},
+            {start: 650, end: 700, color: "orange"},
+            {start: 700, end: 750, color: "orange"},
+            {start: 750, end: 800, color: "orange"},
+            {start: 800, end: 850, color: "orange"},
+            {start: 850, end: 900, color: "orange"},
+            {start: 900, end: 950, color: "orange"},
+            {start: 950, end: 1000, color: "orange"},
+            {start: 1000, end: 1080, label: "反応", color: "green"},
+          ]},
+          {name: "クリック", segments: [
+            {start: 0, end: 100, label: "押す", color: "primary", style: "text"},
+            {start: 100, end: 1000, label: "続きはマイクロタスクで、クリックより先", color: "gray", style: "waiting"},
+            {start: 1000, end: 1080, label: "反応", color: "green"},
+          ]},
+        ],
+        result: "反応まで約900ミリ秒",
+      },
+      {
+        title: "setTimeout で区切る",
+        lanes: [
+          {name: "スレッド", segments: [
+            {start: 0, end: 50, color: "orange"},
+            {start: 50, end: 100, color: "orange"},
+            {start: 100, end: 150, color: "orange"},
+            {start: 150, end: 230, label: "反応", color: "green"},
+            {start: 230, end: 279.411765, color: "orange"},
+            {start: 279.411765, end: 328.823529, color: "orange"},
+            {start: 328.823529, end: 378.235294, color: "orange"},
+            {start: 378.235294, end: 427.647059, color: "orange"},
+            {start: 427.647059, end: 477.058824, color: "orange"},
+            {start: 477.058824, end: 526.470588, color: "orange"},
+            {start: 526.470588, end: 575.882353, color: "orange"},
+            {start: 575.882353, end: 625.294118, color: "orange"},
+            {start: 625.294118, end: 674.705882, color: "orange"},
+            {start: 674.705882, end: 724.117647, color: "orange"},
+            {start: 724.117647, end: 773.529412, color: "orange"},
+            {start: 773.529412, end: 822.941176, color: "orange"},
+            {start: 822.941176, end: 872.352941, color: "orange"},
+            {start: 872.352941, end: 921.764706, color: "orange"},
+            {start: 921.764706, end: 971.176471, color: "orange"},
+            {start: 971.176471, end: 1020.588235, color: "orange"},
+            {start: 1020.588235, end: 1070, color: "orange"},
+          ]},
+          {name: "クリック", segments: [
+            {start: 0, end: 100, label: "押す", color: "primary", style: "text"},
+            {start: 100, end: 150, color: "gray", style: "waiting"},
+            {start: 150, end: 230, label: "反応", color: "green"},
+            {start: 230, end: 1070, label: "続きもタスクになり、間にクリックが動く", color: "green", style: "text"},
+          ]},
+        ],
+        result: "反応まで約50ミリ秒",
+      },
+    ],
+    steps: [
+      {caption: "計算が終わるまで、クリックに反応しません。", group: 0, until: 1090},
+      {caption: "クリックはタスクなので、後になります。", group: 1, until: 1090},
+      {caption: "タスクの合間には、画面の更新も入ります。", group: 2, until: 1090},
+    ],
+    end: 1090,
+    axisLabel: "経過時間（Chromeで測った例）",
+  },
+
+  {
+    id: "async-blocked-server", kind: "timeline",
+    groups: [
+      {title: "pbkdf2Sync：同じスレッドで計算する関数", lanes: [
+        {name: "利用者A", segments: [{start: 0, end: 220, label: "パスワードのハッシュ（元に戻せない値）を計算", color: "orange"}]},
+        {name: "利用者B", segments: [
+          {start: 20, end: 220, label: "軽い処理も、スレッドが空くまで約200ミリ秒待つ", color: "gray", style: "waiting"},
+          {start: 220, end: 232, color: "green"},
+        ]},
+      ]},
+      {title: "pbkdf2：別のスレッドに任せる関数", lanes: [
+        {name: "利用者A", segments: [{start: 0, end: 220, label: "パスワードのハッシュを、別のスレッドで計算", color: "blue"}]},
+        {name: "利用者B", segments: [
+          {start: 20, end: 32, color: "green"},
+          {start: 32, end: 232, label: "元のスレッドは空いていて、約2ミリ秒で返る", color: "green", style: "text"},
+        ]},
+      ]},
+    ],
+    steps: [
+      {caption: "後から届いた軽いリクエストまで、待たされます。", group: 0, until: 232},
+      {caption: "重い計算の途中でも、軽い応答を返せます。", group: 1, until: 232},
+    ],
+    end: 235,
+    axisLabel: "経過時間（Node.jsのサーバーで測った例）",
+  },
+
+  {
+    id: "async-parallel", kind: "timeline",
+    groups: [
+      {
+        title: "1つずつ await する",
+        lanes: [
+          {name: "ユーザー", segments: [{start: 0, end: 300, label: "300ミリ秒", color: "blue"}]},
+          {name: "注文", segments: [
+            {start: 0, end: 300, label: "前の応答を待つ", color: "gray", style: "waiting"},
+            {start: 300, end: 500, label: "200ミリ秒", color: "blue"},
+          ]},
+          {name: "お知らせ", segments: [
+            {start: 0, end: 500, label: "前の2つの応答を待つ", color: "gray", style: "waiting"},
+            {start: 500, end: 600, label: "100", color: "blue"},
+          ]},
+        ],
+        result: "合計の600ミリ秒かかる",
+      },
+      {
+        title: "Promise.all でまとめて待つ",
+        lanes: [
+          {name: "ユーザー", segments: [{start: 0, end: 300, label: "いちばん遅い：300ミリ秒", color: "blue"}]},
+          {name: "注文", segments: [{start: 0, end: 200, label: "200ミリ秒", color: "blue"}, {start: 200, end: 300, color: "gray", style: "waiting"}]},
+          {name: "お知らせ", segments: [
+            {start: 0, end: 100, label: "100", color: "blue"},
+            {start: 100, end: 300, label: "残りの応答を待つ", color: "gray", style: "waiting"},
+          ]},
+        ],
+        result: "300ミリ秒で済む",
+      },
+      {title: "前の結果を使う通信は、まとめられない", lanes: [
+        {name: "注文", segments: [{start: 0, end: 200, label: "注文の番号を取る", color: "blue"}]},
+        {name: "明細", segments: [
+          {start: 0, end: 200, label: "番号を待つ", color: "gray", style: "waiting"},
+          {start: 200, end: 400, label: "番号で明細を取る", color: "blue"},
+        ]},
+      ]},
+    ],
+    steps: [
+      {caption: "前の応答が届くまで、次を送りません。", group: 0, until: 600},
+      {caption: "3つを同時に送り、全部がそろうのを待ちます。", group: 1, until: 300},
+      {caption: "順番が必要な通信は、1つずつawaitします。", group: 2, until: 400},
+    ],
+    end: 610,
+    axisLabel: "経過時間（例）",
+  },
+
+  {
+    id: "async-limit", kind: "timeline",
+    groups: [
+      {
+        title: "同時に2件までのサーバーに、6件送る",
+        lanes: [
+          {name: "1件目", segments: [{start: 0, end: 200, label: "受け付ける", color: "blue"}]},
+          {name: "2件目", segments: [{start: 0, end: 100, label: "受け付ける", color: "blue"}]},
+          {name: "3件目", segments: [
+            {start: 0, end: 30, color: "red", style: "lost"},
+            {start: 30, end: 300, label: "断られる：429（多すぎる）", color: "red", style: "text"},
+          ]},
+          {name: "4件目", segments: [
+            {start: 0, end: 30, color: "red", style: "lost"},
+            {start: 30, end: 300, label: "断られる", color: "red", style: "text"},
+          ]},
+          {name: "5件目", segments: [
+            {start: 0, end: 30, color: "red", style: "lost"},
+            {start: 30, end: 300, label: "断られる", color: "red", style: "text"},
+          ]},
+          {name: "6件目", segments: [
+            {start: 0, end: 30, color: "red", style: "lost"},
+            {start: 30, end: 300, label: "断られる", color: "red", style: "text"},
+          ]},
+        ],
+        result: "4件が失敗",
+      },
+      {
+        title: "送る枠を2つにし、空いたら次を送る",
+        lanes: [
+          {name: "枠1", segments: [
+            {start: 0, end: 200, label: "1件目", color: "blue"},
+            {start: 200, end: 300, label: "4件目", color: "blue"},
+            {start: 300, end: 450, label: "6件目", color: "blue"},
+          ]},
+          {name: "枠2", segments: [
+            {start: 0, end: 100, label: "2件目", color: "blue"},
+            {start: 100, end: 250, label: "3件目", color: "blue"},
+            {start: 250, end: 350, label: "5件目", color: "blue"},
+          ]},
+        ],
+        result: "6件とも成功",
+      },
+    ],
+    steps: [
+      {caption: "サーバーの上限を超えた分は、断られます。", group: 0, until: 300},
+      {caption: "送る側で数を抑えると、断られません。", group: 1, until: 450},
+    ],
+    end: 460,
+    axisLabel: "経過時間",
+  },
+
+  {
+    id: "async-lost-error", kind: "sequence",
+    participants: ["onClick()\n保存ボタンの処理", "save()\n保存する関数", "実行環境\nブラウザなど"],
+    steps: [
+      {caption: "awaitがないと、結果を待たずに進みます。", events: [
+        {marker: "tryの中で、awaitを付けない場合"},
+        {message: [0, 1], text: "save()", detail: "保存を始める", tone: "request"},
+        {message: [1, 0], text: "Promise", detail: "結果は後で届く", tone: "response"},
+        {note: 0, text: "待たずに「保存しました」と表示\n→ tryの範囲が終わる", tone: "failure"},
+      ]},
+      {caption: "後から起きた失敗を、だれも受け取りません。", events: [
+        {note: 1, text: "保存に失敗", tone: "failure"},
+        {message: [1, 0], text: "失敗", detail: "catchに\n届かない", tone: "failure", isLost: true},
+        {message: [1, 2], text: "受け取り手なし", tone: "failure"},
+        {note: 2, text: "ブラウザ：コンソールに出る\nNode.js：プロセスが終わる", tone: "failure"},
+      ]},
+      {caption: "awaitを付けると、失敗がcatchに届きます。", startsNewPage: true, events: [
+        {marker: "tryの中で、awaitを付ける場合"},
+        {message: [0, 1], text: "await save()", detail: "保存を始める", tone: "request"},
+        {note: 0, text: "tryの中で\n結果を待つ", tone: "waiting"},
+        {note: 1, text: "保存に失敗", tone: "failure"},
+        {message: [1, 0], text: "例外", detail: "失敗が届く", tone: "failure"},
+        {note: 0, text: "catchが動く\n→「保存できません」と表示", tone: "response"},
+      ]},
+    ],
+  },
+
+  {
+    id: "async-stale-response", kind: "sequence",
+    participants: ["検索画面\n入力欄と結果", "サーバー"],
+    steps: [
+      {caption: "入力するたびに、検索を送ります。", events: [
+        {note: 0, text: "入力欄：to", tone: "request"},
+        {message: [0, 1], text: "/search?q=to", detail: "1番目に送る", tone: "request"},
+        {note: 0, text: "入力欄：tokyo", tone: "request"},
+        {message: [0, 1], text: "/search?q=tokyo", detail: "2番目に送る", tone: "request"},
+      ]},
+      {caption: "後から送った検索の結果が、先に届きました。", events: [
+        {message: [1, 0], text: "tokyo の結果", detail: "2番目の結果が、先に届く", tone: "response"},
+        {note: 0, text: "表示：tokyo の結果", tone: "response"},
+      ]},
+      {caption: "遅れて届いた古い結果が、上書きします。", events: [
+        {message: [1, 0], text: "to の結果", detail: "1番目の結果が、遅れて届く", tone: "failure"},
+        {note: 0, text: "表示：to の結果\n入力欄はtokyoなのに、合わない", tone: "failure"},
+      ]},
+    ],
+  },
+
+  {
+    id: "async-abort", kind: "sequence",
+    participants: ["検索画面\n入力欄と結果", "サーバー"],
+    steps: [
+      {caption: "次の検索の前に、前の検索を取り消します。", events: [
+        {message: [0, 1], text: "/search?q=to", detail: "fetchにsignalを渡して送る", tone: "request"},
+        {note: 0, text: "入力欄：tokyo", tone: "request"},
+        {note: 0, text: "AbortControllerのabort()で取り消す\n→ signalを通じて、to のfetchに伝わる\n→ AbortErrorで終わる"},
+        {message: [0, 1], text: "/search?q=tokyo", tone: "request"},
+      ]},
+      {caption: "最新の検索の結果だけが届きます。", events: [
+        {message: [1, 0], text: "tokyo の結果", tone: "response"},
+        {message: [1, 0], text: "to の結果", detail: "画面には届かない", tone: "waiting", isLost: true},
+        {note: 0, text: "表示：tokyo の結果\n上書きされない", tone: "response"},
+      ]},
+      {caption: "取り消せるのは、応答を待つことだけです。", events: [
+        {note: 1, text: "始まった処理は続くことがある\n→ 保存や決済は、なかったことにできない", tone: "failure"},
+      ]},
+    ],
+  },
+]

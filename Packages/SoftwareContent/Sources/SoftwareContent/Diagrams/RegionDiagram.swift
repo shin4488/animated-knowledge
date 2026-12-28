@@ -11,9 +11,9 @@ struct RegionDiagram {
         var width: Double
         var y: CGFloat
         var height: CGFloat
-        /// 表示する段階。省くと、最初から最後まで表示する
+        /// 表示する最初と最後の段階。段階は 0 から数える。省くと、最初から最後まで表示する
         var steps: ClosedRange<Int>?
-        /// 枠に色を付ける段階
+        /// 枠に色を付ける段階（0 から数える）と、その色
         var tones: [Int: DiagramTone] = [:]
         /// 名前を下端に置く。上端から出る矢印と重なるときに使う
         var isTitleAtBottom = false
@@ -93,5 +93,21 @@ private struct RegionsView: View {
                     .offset(x: region.x * geometry.size.width, y: region.y)
             }
         }
+    }
+}
+
+extension RegionDiagram: DiagramSetting {
+    init(_ field: SettingFields) throws {
+        try self.init(regions: field.list("regions"), blocks: BlockDiagram(field))
+        try field.check("regions の steps と tones", regions.flatMap { [$0.steps?.lowerBound, $0.steps?.upperBound].compactMap(\.self) + $0.tones.keys }, in: blocks.steps.indices)
+    }
+}
+
+extension RegionDiagram.Region: SettingValue {
+    init(_ field: SettingFields) throws {
+        try self.init(title: field("title"), x: field("x"), width: field("width"), y: field("y"), height: field("height"))
+        try field.update(&steps, "steps")
+        try field.update(&tones, "tones")
+        try field.update(&isTitleAtBottom, "isTitleAtBottom")
     }
 }

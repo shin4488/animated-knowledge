@@ -19,7 +19,7 @@ let package = Package(
                 .product(name: "KnowledgeCore", package: "KnowledgeKit"),
                 .product(name: "KnowledgeUI", package: "KnowledgeKit"),
             ],
-            resources: [.copy("Articles")]
+            resources: [.copy("catalog.json5"), .copy("Articles"), .copy("Scenes")]
         ),
         .testTarget(name: "SoftwareContentTests", dependencies: ["SoftwareContent"]),
     ]
