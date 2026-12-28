@@ -13,7 +13,7 @@ struct BlockDiagram {
         /// 左端の位置と幅。図の幅を 1 とする
         var x: Double
         var width: Double
-        /// 上端の位置
+        /// 上端の位置（ポイント）。重ならないように、`height` を足した位置より下に次の四角を置く
         var y: CGFloat
         var style = Style.box
         /// 表示する行の数。途中の段階で増えるときは、最も多い数にする

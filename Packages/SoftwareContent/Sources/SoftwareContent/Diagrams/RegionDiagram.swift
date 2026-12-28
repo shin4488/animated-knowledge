@@ -11,9 +11,9 @@ struct RegionDiagram {
         var width: Double
         var y: CGFloat
         var height: CGFloat
-        /// 表示する段階。省くと、最初から最後まで表示する
+        /// 表示する最初と最後の段階。段階は 0 から数える。省くと、最初から最後まで表示する
         var steps: ClosedRange<Int>?
-        /// 枠に色を付ける段階
+        /// 枠に色を付ける段階（0 から数える）と、その色
         var tones: [Int: DiagramTone] = [:]
         /// 名前を下端に置く。上端から出る矢印と重なるときに使う
         var isTitleAtBottom = false

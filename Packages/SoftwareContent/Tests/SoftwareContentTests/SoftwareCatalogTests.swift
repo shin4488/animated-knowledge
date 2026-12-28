@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 import KnowledgeCore
 import KnowledgeUI
 import Testing
@@ -22,6 +22,22 @@ struct SoftwareCatalogTests {
         #expect(Set(ids).count == ids.count)
     }
 
+    /// 登録を忘れたテーマは一覧に出ないだけで、ほかのテストでは見つからない
+    @Test(arguments: ["Articles", "Scenes"]) func ファイルを置いたテーマはすべて一覧に登録してある(folder: String) throws {
+        let directory = URL(filePath: #filePath).appending(path: "../../../Sources/SoftwareContent/\(folder)").standardized
+        let files = try FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)
+            .map { $0.deletingPathExtension().lastPathComponent }
+        let unregistered = Set(files).subtracting(try SoftwareCatalog.load().topics.map(\.id))
+        #expect(!files.isEmpty)
+        #expect(unregistered == [])
+    }
+
+    /// 名前を間違えると、一覧のアイコンが出ない
+    @Test func テーマのアイコンがSF_Symbolsにある() throws {
+        let topics = try SoftwareCatalog.load().topics
+        #expect(topics.filter { NSImage(systemSymbolName: $0.symbolName, accessibilityDescription: nil) == nil }.map(\.id) == [])
+    }
+
     @Test func すべてのテーマにタグがありどのタグにもテーマがある() throws {
         let catalog = try SoftwareCatalog.load()
         #expect(catalog.topics.filter(\.tags.isEmpty).map(\.id) == [])
@@ -30,7 +46,8 @@ struct SoftwareCatalogTests {
 
     @Test func 記事が使うアニメーションと用意したアニメーションが一致する() throws {
         for topic in try SoftwareCatalog.load().topics {
-            #expect(try topic.article.sceneIDs == topic.scenes().map(\.id), "\(topic.id)")
+            let sceneIDs = try topic.scenes().map(\.id)
+            #expect(topic.article.sceneIDs == sceneIDs, "\(topic.id)")
         }
     }
 

@@ -22,13 +22,19 @@ public struct KnowledgeCatalog: Sendable {
         let file = try SettingFile.read(File.self, from: directory.appending(path: "catalog.json5"))
         tags = file.tags
         topics = try file.topics.map { topic in
-            let url = directory.appending(path: "Articles/\(topic.id).md")
-            return KnowledgeTopic(
-                article: try ArticleParser.parse(id: topic.id, markdown: String(contentsOf: url, encoding: .utf8)),
-                symbolName: topic.symbol, tags: topic.tags
-            ) {
+            KnowledgeTopic(article: try Self.article(id: topic.id, in: directory), symbolName: topic.symbol, tags: topic.tags) {
                 try SettingFile.read([Scene].self, from: directory.appending(path: "Scenes/\(topic.id).json5"), context: [.diagrams: diagrams]).map(\.scene)
             }
+        }
+    }
+
+    private static func article(id: String, in directory: URL) throws -> Article {
+        let url = directory.appending(path: "Articles/\(id).md")
+        let markdown = try String(contentsOf: url, encoding: .utf8)
+        do {
+            return try ArticleParser.parse(id: id, markdown: markdown)
+        } catch {
+            throw FileReadingError(url, reason: "\(error)")
         }
     }
 

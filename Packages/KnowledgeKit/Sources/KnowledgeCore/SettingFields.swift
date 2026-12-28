@@ -109,33 +109,52 @@ public final class SettingFields {
     }
 }
 
+/// 直す場所が分かるよう、ファイルの名前と場所を付けた失敗
+public struct FileReadingError: Error, CustomStringConvertible {
+    public let description: String
+
+    public init(_ url: URL, at place: String = "", reason: String) {
+        description = [url.lastPathComponent, place].filter { !$0.isEmpty }.joined(separator: " ") + ": " + reason
+    }
+}
+
 /// コメントを書ける JSON5 の設定ファイル
 public enum SettingFile {
-    /// 直す場所が分かるよう、失敗にファイルの名前と場所を付ける
-    public struct ReadingError: Error, CustomStringConvertible {
-        public let description: String
-    }
-
     public static func read<Value: Decodable>(_ type: Value.Type, from url: URL, context: [CodingUserInfoKey: any Sendable] = [:]) throws -> Value {
         let decoder = JSONDecoder()
         decoder.allowsJSON5 = true
         decoder.userInfo = context
+        let data = try Data(contentsOf: url)
         do {
-            return try decoder.decode(type, from: Data(contentsOf: url))
+            return try decoder.decode(type, from: data)
         } catch let error as DecodingError {
-            throw ReadingError(description: "\(url.lastPathComponent) \(describe(error))")
+            let (path, reason) = describe(error)
+            throw FileReadingError(url, at: place(of: path, in: data), reason: reason)
         }
     }
 
-    private static func describe(_ error: DecodingError) -> String {
+    private static func describe(_ error: DecodingError) -> (path: [any CodingKey], reason: String) {
         let (context, name): (DecodingError.Context, String?) = switch error {
         case .keyNotFound(let key, let context): (context, key.stringValue)
         case .typeMismatch(_, let context), .valueNotFound(_, let context), .dataCorrupted(let context): (context, nil)
         @unknown default: (.init(codingPath: [], debugDescription: "\(error)"), nil)
         }
-        let path = context.codingPath.map { key in key.intValue.map { "[\($0)]" } ?? "." + key.stringValue }.joined()
         // 書式の誤りは、行と桁が下位の失敗にだけ入っている
         let detail = (context.underlyingError as NSError?)?.userInfo[NSDebugDescriptionErrorKey] as? String
-        return "\(path): " + (name.map { "項目 \($0) が必要です" } ?? detail ?? context.debugDescription)
+        return (context.codingPath, name.map { "項目 \($0) が必要です" } ?? detail ?? context.debugDescription)
+    }
+
+    /// 番号を数えずに探せるよう、`id` のあるものは、番号の代わりに `id` で示す
+    private static func place(of path: [any CodingKey], in data: Data) -> String {
+        var value = try? JSONSerialization.jsonObject(with: data, options: .json5Allowed)
+        return path.map { key in
+            guard let index = key.intValue else {
+                value = (value as? [String: Any])?[key.stringValue]
+                return ".\(key.stringValue)"
+            }
+            let values = value as? [Any] ?? []
+            value = values.indices.contains(index) ? values[index] : nil
+            return "[\((value as? [String: Any])?["id"] as? String ?? "\(index)")]"
+        }.joined()
     }
 }
