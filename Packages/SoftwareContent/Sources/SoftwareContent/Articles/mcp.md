@@ -136,7 +136,7 @@ OAuthのページと同じ手順は、図では省いています。MCPで決ま
 
 ### 受け取ったトークンを、ほかのAPIに送らない
 
-![注文API用のトークンをMCPサーバーがそのまま送る作りでは、2回目の取り消しを制限で断っても、同じトークンで注文APIを直接呼べてしまい、直接呼ばれたことも分からず、MCPサーバー用と注文API用のトークンを分けると、直接呼んでも宛先が違うため401になることを比べた図](scene:mcp-token-passthrough)
+![注文API用のトークンをMCPサーバーがそのまま送る作りでは、2回目の取り消しを制限で断っても、同じトークンで注文APIを直接呼べてしまい、直接呼ばれたことも分からないが、MCPサーバー用と注文API用のトークンを分けると、直接呼んでも宛先が違うため401になることを比べた図](scene:mcp-token-passthrough)
 
 図の前半の作りはtoken passthroughと呼ばれ、[仕様で禁止されています](https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/security_best_practices#token-passthrough)。
 

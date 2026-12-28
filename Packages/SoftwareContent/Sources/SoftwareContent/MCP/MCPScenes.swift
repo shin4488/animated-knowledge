@@ -166,7 +166,7 @@ enum MCPScenes {
                 ] + result.map { show($0, .response) }, startsNewPage: true),
                 .init(caption: "失敗の返り方は、2つあります。", events: [
                     .text("title", "サーバー → アプリ：失敗したとき"),
-                    .text("toolFailure", "\"isError\": true\n注文番号は、1001の\nような数字4桁です", .note),
+                    .text("toolFailure", "\"isError\": true\n注文番号は、1001のような\n数字4桁です", .note),
                     .text("toolFailureNote", "呼び出しは届いたが、引数の値の誤りなどで失敗した", .note),
                     .together([.link(from: "toolFailure", to: "toolFailureNext", .note), .text("toolFailureNext", "モデルに渡し\n引数を\n直させる", .note)]),
                     .text("error", "\"error\":\n{ \"code\": -32602 }", .failure),

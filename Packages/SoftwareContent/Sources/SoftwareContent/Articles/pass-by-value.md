@@ -128,7 +128,7 @@ Reactは、変更の前と後のstate（画面の元になる値）を、[`Objec
 
 ## 元の値を変える関数と、新しい値を返す関数を分ける
 
-![JavaScriptのsortは、元の配列を金額の小さい順に並べ替えて同じ配列を返すため、元のordersの並びも変わり、toSortedは並べ替えた新しい配列を返すため、ordersは元のままで、Pythonのsortは、元のlistを並べ替えてNone（値がないという印）を返すため、結果を受け取る変数にlistが入らず、間違いに気付けることを比べた図](scene:pass-sort)
+![JavaScriptのsortは、元の配列を金額の小さい順に並べ替えて同じ配列を返すため、元のordersの並びも変わり、toSortedは並べ替えた新しい配列を返すため、ordersは元のまま残り、Pythonのsortは、元のlistを並べ替えてNone（値がないという印）を返すため、結果を受け取る変数にlistが入らず、間違いに気付けることを比べた図](scene:pass-sort)
 
 自分で書く関数も、渡された値を変えて何も返さない関数と、渡された値を変えずに新しい値を返す関数に分けます。最初の図の `quote` なら、中の処理を `return o.amount - 500;` だけにします。Pythonの `sort()` が何も返さないのも、[元のlistを変えることを思い出させるため](https://docs.python.org/3/builtins/stdtypes.html#list.sort)です。
 
