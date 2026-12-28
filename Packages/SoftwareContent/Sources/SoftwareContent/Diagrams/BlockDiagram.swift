@@ -38,7 +38,7 @@ struct BlockDiagram {
         case point(from: String, to: String, DiagramTone? = nil)
         /// 実行しているコードの行に色を付ける。次の行へ移ると、前の行の色は消える。`text` は行の文字で、読む時間を取るために使う
         case run(String, text: String)
-        /// 文字を変える。`tone` を渡すと、同時に色も付ける
+        /// 文字を変える。`tone` を渡すと、同時に色も付ける。設定ファイルで `number` に数を書くと、端末の地域に合わせた桁区切りにして `text` の前に付ける
         case text(String, String, DiagramTone? = nil)
         /// 書き換える前の文字を読む間、四角を囲む。段階の最初の動きで書き換えるときに、図の部品が加える
         case outline([String], text: String)
@@ -541,8 +541,10 @@ extension BlockDiagram.Event: SettingValue {
         case "run":
             self = try .run(field("run"), text: "")
         case "set":
+            var number: Int?
+            try field.update(&number, "number")
             try field.update(&tone, "tone")
-            self = try .text(field("set"), field("text"), tone)
+            self = try .text(field("set"), (number?.formatted() ?? "") + field("text"), tone)
         default:
             self = try .together(field.list("together"))
         }

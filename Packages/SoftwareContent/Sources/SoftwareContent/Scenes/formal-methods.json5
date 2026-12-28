@@ -657,15 +657,15 @@
     ],
     steps: [
       {caption: "小さい範囲なら、すぐに調べ終わります。", events: [
-        {together: [{set: "bar0", text: " ", tone: "request"}, {set: "count0", text: "81", tone: "request"}]},
+        {together: [{set: "bar0", text: " ", tone: "request"}, {set: "count0", number: 81, text: "", tone: "request"}]},
         {set: "fast", text: "一瞬で調べ終わる", tone: "response"},
       ]},
       {caption: "1つずつ増やすだけで、急に増えます。", events: [
-        {together: [{set: "bar1", text: " ", tone: "request"}, {set: "count1", text: "625", tone: "request"}]},
+        {together: [{set: "bar1", text: " ", tone: "request"}, {set: "count1", number: 625, text: "", tone: "request"}]},
         {set: "growth1", text: "↓ 約8倍", tone: "failure"},
-        {together: [{set: "bar2", text: " ", tone: "request"}, {set: "count2", text: "5,393", tone: "request"}]},
+        {together: [{set: "bar2", text: " ", tone: "request"}, {set: "count2", number: 5393, text: "", tone: "request"}]},
         {set: "growth2", text: "↓ 約9倍", tone: "failure"},
-        {together: [{set: "bar3", text: " ", tone: "request"}, {set: "count3", text: "52,271", tone: "request"}]},
+        {together: [{set: "bar3", text: " ", tone: "request"}, {set: "count3", number: 52271, text: "", tone: "request"}]},
         {set: "growth3", text: "↓ 約10倍", tone: "failure"},
       ]},
       {caption: "そのため、小さい範囲から始めます。", events: [

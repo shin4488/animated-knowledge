@@ -44,6 +44,14 @@ struct DiagramSettingTests {
         expectFailure("同じ id が2つあります：a", reading: BlockDiagram.self, "{blocks: [\(block), \(block)], steps: [{caption: \"\", events: [{run: \"a\"}]}]}")
     }
 
+    @Test func 数は端末の地域に合わせた桁区切りで文字の前に付ける() throws {
+        let diagram = try read(BlockDiagram.self, """
+        {blocks: [{id: "count", text: "", x: 0, width: 1, y: 0}], steps: [{caption: "", events: [{set: "count", number: 52271, text: "件"}]}]}
+        """)
+        guard case .text("count", let text, nil) = diagram.steps[0].events[0] else { Issue.record("文字を変える動きではない"); return }
+        #expect(text == "\(52271.formatted())件")
+    }
+
     @Test func 実行する行の文字はそのとき四角に出ている文字になる() throws {
         let diagram = try read(BlockDiagram.self, """
         {blocks: [{id: "code", text: "  a = 1", x: 0, width: 1, y: 0, style: "line"}], steps: [

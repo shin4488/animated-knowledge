@@ -505,14 +505,14 @@
     steps: [
       {caption: "ほとんどを、キャッシュが引き受けています。", events: [
         {set: "saved0", text: "キャッシュが返す", tone: "response"},
-        {together: [{set: "database0", text: " ", tone: "failure"}, {set: "count0", text: "10回", tone: "response"}]},
+        {together: [{set: "database0", text: " ", tone: "failure"}, {set: "count0", number: 10, text: "回", tone: "response"}]},
       ]},
       {caption: "ヒット率が少し下がるだけで、大きく増えます。", events: [
         {set: "saved1", text: "キャッシュが返す", tone: "response"},
-        {together: [{set: "database1", text: " ", tone: "failure"}, {set: "count1", text: "100回\n(10倍)", tone: "note"}]},
+        {together: [{set: "database1", text: " ", tone: "failure"}, {set: "count1", number: 100, text: "回\n(10倍)", tone: "note"}]},
       ]},
       {caption: "キャッシュが止まると、全部が届きます。", events: [
-        {together: [{set: "database2", text: "全部データベースへ", tone: "failure"}, {set: "count2", text: "1,000回\n(100倍)", tone: "failure"}]},
+        {together: [{set: "database2", text: "全部データベースへ", tone: "failure"}, {set: "count2", number: 1000, text: "回\n(100倍)", tone: "failure"}]},
         {set: "result", text: "ふだん10回のデータベースに、1,000回が届く\n→ 耐えられないことがある", tone: "failure"},
       ]},
     ],
