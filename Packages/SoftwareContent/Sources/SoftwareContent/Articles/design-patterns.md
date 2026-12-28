@@ -195,7 +195,7 @@ def create_payment(env):
 
 ## 1つだけ作って共有する（Singleton）
 
-![データベースへの接続を5本ためたコネクションプールは、注文と返金の処理で1つを共有し、同じように送料無料かどうかの設定も共有すると、テスト1の書き換えが残り、3,500円になるはずのテスト2が3,000円になって失敗するが、テストごとに設定を作って渡せば、どちらも成功することを、順に示した図](scene:dp-singleton-test)
+![データベースへの接続を5本ためたコネクションプールは、注文と返金の処理で1つを共有する一方、同じように送料無料かどうかの設定まで共有すると、テスト1の書き換えが残り、3,500円になるはずのテスト2が3,000円になって失敗するが、テストごとに設定を作って渡せば、どちらも成功することを、順に示した図](scene:dp-singleton-test)
 
 Pythonでは、[関数の外に書いた変数](https://docs.python.org/3/faq/programming.html#how-do-i-share-global-variables-across-modules)が、Singletonと同じ働きをします。『Design Patterns』の著者の1人は、後に、Singletonを[23種類から外したい](https://www.informit.com/articles/article.aspx?p=1404056)と話しています。Singletonを使うのは、ほとんどの場合、設計に問題がある兆しだから、という理由です。
 
@@ -214,7 +214,7 @@ def main():
 
 ### プロセスが増えると、1つではなくなる
 
-![1台で4つのプロセスが動くとコネクションプールも4つでき、接続は5本ずつで20本、10台では200本になってPostgreSQLの上限の初期値（100）を超え、設定は、管理画面で送料無料に変えても1つのプロセスにしか届かず、同じ注文が3,000円と3,500円に分かれることを、順に示した図](scene:dp-singleton-process)
+![1台で4つのプロセスが動くとコネクションプールも4つでき、接続は5本ずつで20本、10台では200本になってPostgreSQLの上限の初期値（100）を超えること、また設定を管理画面で送料無料に変えても1つのプロセスにしか届かず、同じ注文が3,000円と3,500円に分かれることを、順に示した図](scene:dp-singleton-process)
 
 上限は、PostgreSQLの[`max_connections`](https://www.postgresql.org/docs/16/runtime-config-connection.html#GUC-MAX-CONNECTIONS)（同時に開ける接続の数）で決まります。
 
