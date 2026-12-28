@@ -12,7 +12,7 @@ struct JoinedDiagram: DiagramSetting {
 
     private let parts: [Part]
 
-    init(_ field: SettingFields) throws { parts = try field("scenes") }
+    init(_ field: SettingFields) throws { parts = try field.list("scenes") }
 
     func scene(id: String) -> KnowledgeScene {
         let scenes = parts.map { $0.diagram.scene(id: id) }

@@ -22,10 +22,10 @@ Debug ビルドは、常に Google のテスト用の広告を表示する。起
 
 ```mermaid
 flowchart TD
-    Software["Apps/Software<br>アプリ本体"] --> SoftwareContent["Packages/SoftwareContent<br>テーマの設定ファイル・図の部品"]
+    Software["Apps/Software<br>アプリ本体"] --> SoftwareContent["Packages/SoftwareContent<br>記事・設定ファイル・図の部品"]
     Software --> Shared["Apps/Shared<br>広告・計測・設定画面"]
     Software --> UI
-    SoftwareContent --> UI["KnowledgeKit / KnowledgeUI<br>テーマの一覧の読み込み・一覧・記事・再生操作の画面"]
+    SoftwareContent --> UI["KnowledgeKit / KnowledgeUI<br>テーマの読み込みと、一覧・記事・再生操作の画面"]
     UI --> Core["KnowledgeKit / KnowledgeCore<br>記事と設定ファイルの解析・再生位置・読んだ位置"]
 ```
 

@@ -181,7 +181,7 @@ private struct SearchRankingView: View {
 
 extension SearchRankingDiagram: DiagramSetting {
     init(_ field: SettingFields) throws {
-        try self.init(pages: field("pages"))
+        try self.init(pages: field.list("pages"))
     }
 }
 

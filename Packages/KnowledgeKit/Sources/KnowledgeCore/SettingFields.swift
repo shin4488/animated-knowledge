@@ -14,6 +14,21 @@ extension SettingValue {
     }
 }
 
+/// 決まった名前の中から選ぶ値
+public protocol SettingChoice: RawRepresentable, CaseIterable, Decodable where RawValue == String {}
+
+extension SettingChoice {
+    public init(from decoder: any Decoder) throws {
+        let name = try decoder.singleValueContainer().decode(String.self)
+        guard let value = Self(rawValue: name) else {
+            throw DecodingError.dataCorrupted(.init(
+                codingPath: decoder.codingPath, debugDescription: SettingFields.unknownChoice(name, in: Self.allCases.map(\.rawValue))
+            ))
+        }
+        self = value
+    }
+}
+
 /// 設定ファイルの `{ }` の項目。項目の名前の書き間違いに気付けるよう、使わなかった項目が残っていれば失敗にする
 public final class SettingFields {
     private struct Name: CodingKey {
@@ -26,8 +41,7 @@ public final class SettingFields {
 
     private let container: KeyedDecodingContainer<Name>
     private let userInfo: [CodingUserInfoKey: Any]
-    private var knownNames: [String] = []
-    private var usedNames: [String] = []
+    private var names: [String] = []
 
     init(_ decoder: any Decoder) throws {
         container = try decoder.container(keyedBy: Name.self)
@@ -36,38 +50,46 @@ public final class SettingFields {
 
     /// 必要な項目
     public func callAsFunction<Value: Decodable>(_ name: String) throws -> Value {
-        knownNames.append(name)
-        usedNames.append(name)
+        names.append(name)
         return try container.decode(Value.self, forKey: Name(stringValue: name))
     }
 
     /// 必要な項目を、決まった名前の中から選ぶ
     public func callAsFunction<Value>(_ name: String, in choices: [String: Value]) throws -> Value {
         let choice: String = try self(name)
-        guard let value = choices[choice] else {
-            throw error("「\(choice)」は使えません。使えるのは \(choices.keys.sorted().joined(separator: "、"))", at: name)
-        }
+        guard let value = choices[choice] else { throw error(Self.unknownChoice(choice, in: choices.keys.sorted()), at: name) }
         return value
+    }
+
+    /// 1つ以上並べる、必要な項目
+    public func list<Value: Decodable>(_ name: String) throws -> [Value] {
+        let values: [Value] = try self(name)
+        guard !values.isEmpty else { throw error("1つ以上必要です", at: name) }
+        return values
     }
 
     /// 省ける項目。書いてあるときだけ `value` を置き換える
     public func update<Value: Decodable>(_ value: inout Value, _ name: String) throws {
-        if has(name) { value = try self(name) }
+        if contains(name) { value = try self(name) }
     }
 
     public func update<Value>(_ value: inout Value, _ name: String, in choices: [String: Value]) throws {
-        if has(name) { value = try self(name, in: choices) }
+        if contains(name) { value = try self(name, in: choices) }
     }
 
     /// 書いてある項目によって、種類が決まるときに使う
     public func first(of names: [String]) throws -> String {
-        guard let name = names.first(where: has) else { throw error("\(names.joined(separator: "、")) のどれかが必要です") }
+        guard let name = names.first(where: { container.contains(Name(stringValue: $0)) }) else { throw error("\(names.joined(separator: "、")) のどれかが必要です") }
         return name
     }
 
-    public func has(_ name: String) -> Bool {
-        knownNames.append(name)
+    private func contains(_ name: String) -> Bool {
+        names.append(name)
         return container.contains(Name(stringValue: name))
+    }
+
+    fileprivate static func unknownChoice(_ choice: String, in choices: [String]) -> String {
+        "「\(choice)」は使えません。使えるのは \(choices.joined(separator: "、"))"
     }
 
     /// ファイルを読む側が渡した値
@@ -80,9 +102,9 @@ public final class SettingFields {
     }
 
     func finish() throws {
-        let unknown = container.allKeys.map(\.stringValue).filter { !usedNames.contains($0) }.sorted()
+        let unknown = container.allKeys.map(\.stringValue).filter { !names.contains($0) }.sorted()
         guard unknown.isEmpty else {
-            throw error("知らない項目 \(unknown.joined(separator: "、")) があります。使えるのは \(Set(knownNames).sorted().joined(separator: "、"))")
+            throw error("知らない項目 \(unknown.joined(separator: "、")) があります。使えるのは \(Set(names).sorted().joined(separator: "、"))")
         }
     }
 }

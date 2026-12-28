@@ -103,7 +103,9 @@ private struct CongestionChartView: View {
 
 extension CongestionChart: DiagramSetting {
     init(_ field: SettingFields) throws {
-        try self.init(windows: field("windows"), lostAt: field("lostAt"), steps: field("steps"))
+        try self.init(windows: field("windows"), lostAt: field("lostAt"), steps: field.list("steps"))
+        try field.check("lostAt", [lostAt], in: windows.indices)
+        try field.check("until", steps.map(\.until), in: 1 ..< windows.count + 1)
     }
 }
 

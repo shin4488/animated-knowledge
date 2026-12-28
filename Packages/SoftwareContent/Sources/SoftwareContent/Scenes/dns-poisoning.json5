@@ -225,7 +225,8 @@
         {set: "dsNote", text: "DS：1つ下の鍵\nから計算した値"},
         {together: [
           {mark: ["root", "rootNote"], tone: "response"},
-          {together: [{link: ["root", "comDS"], tone: "response", label: "署名を\n確認"}, {mark: ["comDS"], tone: "response"}]},
+          {link: ["root", "comDS"], tone: "response", label: "署名を\n確認"},
+          {mark: ["comDS"], tone: "response"},
         ]},
         {together: [
           {link: ["comDS", "com"], tone: "response"},

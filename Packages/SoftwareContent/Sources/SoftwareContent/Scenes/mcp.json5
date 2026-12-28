@@ -197,7 +197,7 @@
       {id: "title", text: "例：注文1001の配送の遅れについて、返信を書く", x: 0, width: 1, y: 0, style: "label"},
       {id: "chooserName", text: "だれが選ぶか", x: 0, width: 0.27, y: 38, style: "label"},
       {id: "kindName", text: "サーバーが\n提供するもの", x: 0.33, width: 0.32, y: 24, style: "label", lines: 2},
-      // 3つをまとめて読むことが分かるよう、矢印を枠の下端から出すための、見えない四角
+      // 3つをまとめて読むことが分かるよう、矢印を枠の下端から出すための、表示しない四角
       {id: "contents", text: " ", x: 0.69, width: 0.31, y: 188, style: "label"},
       {id: "draft", text: "", x: 0.69, width: 0.31, y: 240, lines: 2},
       {id: "chooser0", text: "", x: 0, width: 0.27, y: 68, lines: 2},

@@ -6,7 +6,7 @@ import SwiftUI
 struct TimelineDiagram {
     struct Segment {
         /// `text` は、帯を描かずに、空いている時間の意味だけを書く
-        enum Style: String, Decodable { case bar, waiting, lost, text }
+        enum Style: String, SettingChoice { case bar, waiting, lost, text }
         var start: Double
         var end: Double
         var label = ""
@@ -218,8 +218,9 @@ private extension String {
 
 extension TimelineDiagram: DiagramSetting {
     init(_ field: SettingFields) throws {
-        try self.init(groups: field("groups"), steps: field("steps"), end: field("end"), axisLabel: field("axisLabel"))
+        try self.init(groups: field.list("groups"), steps: field.list("steps"), end: field("end"), axisLabel: field("axisLabel"))
         try field.update(&motion, "motion")
+        try field.check("group", steps.map(\.group), in: groups.indices)
     }
 }
 

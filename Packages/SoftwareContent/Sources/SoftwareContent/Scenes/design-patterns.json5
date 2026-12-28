@@ -138,7 +138,7 @@
       {id: "result", text: "", x: 0, width: 1, y: 170, style: "note", lines: 2},
       {id: "aAdapter", text: "", x: 0, width: 0.48, y: 106, lines: 3},
       {id: "bAdapter", text: "", x: 0.52, width: 0.48, y: 106, lines: 3},
-      // 左端の四角からの矢印が、横の辺ではなく上の辺に届くよう、bAdapter と中心をそろえたまま幅を広げた、見えない四角
+      // 左端の四角からの矢印が、横の辺ではなく上の辺に届くよう、bAdapter と中心をそろえたまま幅を広げた、表示しない四角
       {id: "bAdapterTop", text: "", x: 0.3, width: 0.92, y: 106, lines: 3},
       {id: "a", text: "", x: 0, width: 0.48, y: 186, lines: 4},
       {id: "b", text: "", x: 0.52, width: 0.48, y: 186, lines: 4},
@@ -299,7 +299,7 @@
       {id: "tries", text: "get_priceの中身は\nfetch_priceだけ", x: 0.06, width: 0.4, y: 150, style: "note", lines: 2},
       {id: "fetch", text: "fetch_price\n通信して調べる", x: 0.52, width: 0.42, y: 150, lines: 2},
       {id: "result", text: "", x: 0, width: 1, y: 220, style: "note", lines: 2},
-      // 行きと帰りの矢印が重ならないよう、文字のない四角を矢印の端に使う
+      // 行きと帰りの矢印が重ならないよう、表示しない四角を矢印の端に使う
       {id: "callerDown", text: "", x: 0.59, width: 0.02, y: 0},
       {id: "callerUp", text: "", x: 0.86, width: 0.02, y: 0},
       {id: "fetchDown", text: "", x: 0.59, width: 0.02, y: 150},
@@ -350,10 +350,9 @@
       {id: "layer2", text: "認証：だれかを確かめる", x: 0, width: 0.6, y: 134},
       {id: "layer3", text: "注文の一覧を作る", x: 0, width: 0.6, y: 188},
       {id: "result", text: "", x: 0, width: 1, y: 224, style: "note", lines: 2},
-      // 行きと帰りの矢印が重ならないよう、文字のない四角を矢印の端に使う
+      // 行きと帰りの矢印が重ならないよう、表示しない四角を矢印の端に使う
       {id: "down0", text: "", x: 0.13, width: 0.02, y: 26},
       {id: "up0", text: "", x: 0.45, width: 0.02, y: 26},
-      {id: "note0", text: "", x: 0.64, width: 0.36, y: 26, style: "note"},
       {id: "down1", text: "", x: 0.13, width: 0.02, y: 80},
       {id: "up1", text: "", x: 0.45, width: 0.02, y: 80},
       {id: "note1", text: "", x: 0.64, width: 0.36, y: 80, style: "note"},

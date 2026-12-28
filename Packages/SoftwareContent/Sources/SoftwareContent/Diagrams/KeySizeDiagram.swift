@@ -162,7 +162,7 @@ private struct KeySizeDiagramView: View {
 
 extension KeySizeDiagram: DiagramSetting {
     init(_ field: SettingFields) throws {
-        try self.init(groups: field("groups"))
+        try self.init(groups: field.list("groups"))
     }
 }
 

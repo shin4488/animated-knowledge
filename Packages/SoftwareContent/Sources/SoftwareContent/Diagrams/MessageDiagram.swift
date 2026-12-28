@@ -2,7 +2,7 @@ import KnowledgeCore
 import KnowledgeUI
 import SwiftUI
 
-/// HTTP メッセージの文字列を表示し、説明している部分に色を付ける図
+/// コードやメッセージなどの文字列を部分ごとに並べ、説明している部分に色を付ける図
 struct MessageDiagram {
     struct Part {
         var name: String
@@ -135,7 +135,9 @@ private struct MessageDiagramView: View {
 
 extension MessageDiagram: DiagramSetting {
     init(_ field: SettingFields) throws {
-        try self.init(messages: field("messages"), steps: field("steps"))
+        try self.init(messages: field.list("messages"), steps: field.list("steps"))
+        try field.check("message", steps.map(\.message), in: messages.indices)
+        for step in steps { try field.check("parts", step.parts, in: messages[step.message].parts.indices) }
     }
 }
 

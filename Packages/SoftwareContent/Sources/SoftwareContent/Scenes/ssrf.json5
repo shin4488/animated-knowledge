@@ -13,7 +13,7 @@
       {id: "image", text: "画像サイト", x: 0.57, width: 0.41, y: 86, lines: 2},
       {id: "app", text: "アプリ\n外から使える", x: 0.02, width: 0.41, y: 204, lines: 2},
       {id: "admin", text: "管理画面\n社内からだけ使える", x: 0.57, width: 0.41, y: 204, lines: 2},
-      // 矢印の端を置く、見えない四角。同じ2つの四角の間で、行きと帰りの矢印を離して引くために使う
+      // 矢印の端を置く、表示しない四角。同じ2つの四角の間で、行きと帰りの矢印を離して引くために使う
       {id: "userOut", text: "", x: 0.09, width: 0.02, y: 100},
       {id: "appIn", text: "", x: 0.09, width: 0.02, y: 204},
       {id: "userIn", text: "", x: 0.28, width: 0.02, y: 100},
@@ -69,7 +69,7 @@
       {id: "insideNote", text: "", x: 0.52, width: 0.46, y: 179, style: "note", lines: 2},
       {id: "meta", text: "クラウドのメタデータ\n169.254.169.254", x: 0.52, width: 0.46, y: 234, lines: 2},
       {id: "metaNote", text: "", x: 0.52, width: 0.46, y: 277, style: "note", lines: 2},
-      // 矢印の端を置く、見えない四角。「返す」の矢印の根元と重ならないよう、メタデータの四角の左の辺の上寄りで受ける
+      // 矢印の端を置く、表示しない四角。「返す」の矢印の根元と重ならないよう、メタデータの四角の左の辺の上寄りで受ける
       {id: "metaIn", text: "", x: 0.52, width: 0.02, y: 228},
       {id: "key", text: "", x: 0.02, width: 0.32, y: 234, lines: 2},
       {id: "keyNote", text: "", x: 0, width: 0.46, y: 277, style: "note", lines: 2},
@@ -235,7 +235,6 @@
       {id: "input0", text: "10.0.3.8", x: 0, width: 0.4, y: 68},
       {id: "name0", text: "", x: 0, width: 0.4, y: 96, style: "note"},
       {id: "check0", text: "", x: 0.47, width: 0.16, y: 68},
-      {id: "target0", text: "", x: 0.77, width: 0.23, y: 68},
       {id: "note0", text: "", x: 0.43, width: 0.57, y: 96, style: "note"},
       {id: "ip0", text: "", x: 0.52, width: 0.22, y: 68},
       {id: "judge0", text: "", x: 0.84, width: 0.16, y: 68},

@@ -145,7 +145,7 @@ private struct BlockPicture: View {
 
 extension BlockPatternDiagram: DiagramSetting {
     init(_ field: SettingFields) throws {
-        try self.init(pictures: field("pictures"), samples: field("samples"))
+        try self.init(pictures: field.list("pictures"), samples: field("samples"))
     }
 }
 

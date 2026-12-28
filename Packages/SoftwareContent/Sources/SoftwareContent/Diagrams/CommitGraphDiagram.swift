@@ -25,7 +25,7 @@ struct CommitGraphDiagram {
     /// 図の中に書く文字
     struct Label {
         /// `command` は、1行目に実行するコマンド、2行目にその意味を書く。`note` は、起きたことの理由や結果を書く吹き出し
-        enum Style: String, Decodable { case text, command, note }
+        enum Style: String, SettingChoice { case text, command, note }
         var id: String
         /// 空のときは表示しない
         var text = ""
@@ -51,7 +51,7 @@ struct CommitGraphDiagram {
 
     enum Event: Sendable {
         /// コミットが現れ、親へ矢印が伸びる。`copiedFrom` を渡すと、そのコミットの位置から動いてくる
-        case commit(String, copiedFrom: String? = nil)
+        case commit(String, copiedFrom: String?)
         /// 名前を付ける。すでにあるときは、指す先を変える。HEAD は、コミットのほかに、ブランチの名前も指せる
         case point([String], to: String)
         case remove(String)
@@ -392,11 +392,25 @@ private struct CommitGraphView: View {
 
 extension CommitGraphDiagram: DiagramSetting {
     init(_ field: SettingFields) throws {
-        try self.init(commits: field("commits"), refs: field("refs"), height: field("height"), steps: field("steps"))
+        try self.init(commits: field.list("commits"), refs: field("refs"), height: field("height"), steps: field.list("steps"))
         try field.update(&labels, "labels")
         try field.update(&bands, "bands")
-        let events = steps.flatMap { $0.setup + $0.events }.flatMap(\.parts)
-        try field.check(events.flatMap(\.ids) + commits.flatMap(\.parents), in: commits.map(\.id) + refs.map(\.id) + labels.map(\.id))
+        let commitIDs = commits.map(\.id), refIDs = refs.map(\.id), labelIDs = labels.map(\.id)
+        try field.checkUnique(commitIDs + refIDs + labelIDs)
+        try field.check(commits.flatMap(\.parents), in: commitIDs)
+        for event in steps.flatMap({ $0.setup + $0.events }).flatMap(\.parts) {
+            switch event {
+            case .commit(let id, let source): try field.check([id, source ?? id], in: commitIDs)
+            case .fade(let ids), .restore(let ids): try field.check(ids, in: commitIDs)
+            case .point(let ids, let target):
+                try field.check(ids, in: refIDs)
+                try field.check([target], in: commitIDs + refIDs.filter { !ids.contains($0) })
+            case .remove(let id): try field.check([id], in: refIDs)
+            case .text(let id, _, _): try field.check([id], in: labelIDs)
+            case .mark(let ids, _): try field.check(ids, in: commitIDs + refIDs + labelIDs)
+            case .together: break
+            }
+        }
     }
 }
 
@@ -458,17 +472,6 @@ extension CommitGraphDiagram.Event: SettingValue {
             try field.update(&tone, "tone")
             self = try .text(field("set"), field("text"), tone)
         default: self = try .together(field("together"))
-        }
-    }
-
-    /// 図のどれを指しているか
-    fileprivate var ids: [String] {
-        switch self {
-        case .commit(let id, let source): [id] + (source.map { [$0] } ?? [])
-        case .point(let ids, let target): ids + [target]
-        case .remove(let id), .text(let id, _, _): [id]
-        case .mark(let ids, _), .fade(let ids), .restore(let ids): ids
-        case .together(let events): events.flatMap(\.ids)
         }
     }
 }

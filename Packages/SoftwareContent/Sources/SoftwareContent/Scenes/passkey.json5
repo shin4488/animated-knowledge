@@ -607,7 +607,7 @@
     ],
     steps: [
       {caption: "まず、ブラウザの機能が使えるかを見ます。", events: [
-        {together: [{mark: ["check0"], tone: "request"}]},
+        {mark: ["check0"], tone: "request"},
         {link: ["check0", "cause0"], tone: "failure", label: "いいえ"},
         {set: "cause0", text: "navigator.credentialsがない\nHTTPで開いている\n→ HTTPSかlocalhostで開く", tone: "failure"},
       ]},

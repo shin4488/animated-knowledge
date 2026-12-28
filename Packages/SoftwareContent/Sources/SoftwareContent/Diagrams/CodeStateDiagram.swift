@@ -269,7 +269,16 @@ private struct CodeStateDiagramView: View {
 
 extension CodeStateDiagram: DiagramSetting {
     init(_ field: SettingFields) throws {
-        try self.init(lanes: field("lanes"), steps: field("steps"))
+        try self.init(lanes: field.list("lanes"), steps: field.list("steps"))
+        var code: [String] = []
+        for step in steps {
+            code = step.code ?? code
+            for frame in step.frames {
+                try field.check("values", frame.values, matches: "lanes", lanes)
+                try field.check("line", frame.line.map { [$0] } ?? [], in: code.indices)
+                try field.check("source と laneNotes", (frame.source.map { [$0] } ?? []) + frame.laneNotes.keys, in: lanes.indices)
+            }
+        }
     }
 }
 
@@ -289,7 +298,7 @@ extension CodeStateDiagram.Note: SettingValue {
 
 extension CodeStateDiagram.Step: SettingValue {
     init(_ field: SettingFields) throws {
-        try self.init(caption: field("caption"), frames: field("frames"))
+        try self.init(caption: field("caption"), frames: field.list("frames"))
         try field.update(&title, "title")
         try field.update(&code, "code")
     }

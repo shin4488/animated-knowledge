@@ -16,7 +16,7 @@
       {id: "state2", text: "", x: 0.6, width: 0.36, y: 50, style: "label"},
       {id: "code2", text: "", x: 0.6, width: 0.36, y: 76},
       {id: "node2", text: "", x: 0.6, width: 0.36, y: 106, lines: 2},
-      // イメージの枠どうしを矢印で結ぶための、見えない四角
+      // イメージの枠どうしを矢印で結ぶための、表示しない四角
       {id: "image1", text: "", x: 0.02, width: 0.4, y: 88},
       {id: "image2", text: "", x: 0.58, width: 0.4, y: 88},
       {id: "result", text: "", x: 0, width: 1, y: 164, style: "note", lines: 2},
@@ -61,7 +61,7 @@
       {id: "from1", text: "", x: 0.1, width: 0.27, y: 90},
       {id: "to1", text: "", x: 0.1, width: 0.27, y: 160},
       {id: "from2", text: "", x: 0.3, width: 0.24, y: 90},
-      // 矢印の先が「コンテナ2」の文字に重ならないよう、右へ広げた見えない四角
+      // 矢印の先が「コンテナ2」の文字に重ならないよう、右へ広げた表示しない四角
       {id: "to2", text: "", x: 0.53, width: 0.6, y: 160},
       {id: "result", text: "", x: 0, width: 1, y: 314, style: "note", lines: 2},
       {id: "process1", text: "", x: 0.03, width: 0.41, y: 184},
@@ -192,10 +192,14 @@
         {set: "line2", text: "RUN npm ci\nパッケージを入れる"},
         {set: "line3", text: "COPY . .\nコードを全部コピー"},
         {together: [
-          {together: [{mark: ["line0"], tone: "request"}, {set: "status0", text: "実行した結果を\n層として残す", tone: "request"}]},
-          {together: [{mark: ["line1"], tone: "request"}, {set: "status1", text: "実行した結果を\n層として残す", tone: "request"}]},
-          {together: [{mark: ["line2"], tone: "request"}, {set: "status2", text: "実行した結果を\n層として残す", tone: "request"}]},
-          {together: [{mark: ["line3"], tone: "request"}, {set: "status3", text: "実行した結果を\n層として残す", tone: "request"}]},
+          {mark: ["line0"], tone: "request"},
+          {set: "status0", text: "実行した結果を\n層として残す", tone: "request"},
+          {mark: ["line1"], tone: "request"},
+          {set: "status1", text: "実行した結果を\n層として残す", tone: "request"},
+          {mark: ["line2"], tone: "request"},
+          {set: "status2", text: "実行した結果を\n層として残す", tone: "request"},
+          {mark: ["line3"], tone: "request"},
+          {set: "status3", text: "実行した結果を\n層として残す", tone: "request"},
         ]},
       ]},
       {caption: "変わった行が下にあるので、やり直しが減ります。", startsNewPage: true, events: [

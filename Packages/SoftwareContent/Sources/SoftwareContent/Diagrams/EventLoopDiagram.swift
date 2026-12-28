@@ -240,13 +240,17 @@ private struct EventLoopDiagramView: View {
 
 extension EventLoopDiagram: DiagramSetting {
     init(_ field: SettingFields) throws {
-        try self.init(code: field("code"), laneNames: field("laneNames"), steps: field("steps"))
+        try self.init(code: field("code"), laneNames: field("laneNames"), steps: field.list("steps"))
+        for frame in steps.flatMap(\.frames) {
+            try field.check("lanes", frame.lanes, matches: "laneNames", laneNames)
+            try field.check("line", frame.line.map { [$0] } ?? [], in: code.indices)
+        }
     }
 }
 
 extension EventLoopDiagram.Step: SettingValue {
     init(_ field: SettingFields) throws {
-        try self.init(caption: field("caption"), frames: field("frames"))
+        try self.init(caption: field("caption"), frames: field.list("frames"))
     }
 }
 

@@ -195,7 +195,10 @@ private struct RenderProfileDiagramView: View {
 
 extension RenderProfileDiagram: DiagramSetting {
     init(_ field: SettingFields) throws {
-        try self.init(records: field("records"), latencyTitle: field("latencyTitle"), latencies: field("latencies"), steps: field("steps"), maxLatency: field("maxLatency"))
+        try self.init(records: field("records"), latencyTitle: field("latencyTitle"), latencies: field("latencies"), steps: field.list("steps"), maxLatency: field("maxLatency"))
+        try field.check("record", steps.map(\.record), in: 0 ..< min(records.count, latencies.count))
+        for step in steps { try field.check("selection", step.selection.map { [$0] } ?? [], in: records[step.record].bars.indices) }
+        for record in records { try field.check("skipped", record.skipped, in: record.bars.indices) }
     }
 }
 

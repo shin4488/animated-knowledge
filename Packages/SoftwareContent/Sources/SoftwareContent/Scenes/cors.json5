@@ -437,7 +437,7 @@
       {id: "files", text: "", x: 0.03, width: 0.42, y: 190},
       {id: "proxiedAPI", text: "", x: 0.5, width: 0.47, y: 190},
       {id: "result", text: "", x: 0.03, width: 0.94, y: 222, style: "note", lines: 2},
-      // 行きと帰りの矢印を並べて描くために、矢印の両端を置く見えない四角
+      // 行きと帰りの矢印を並べて描くために、矢印の両端を置く表示しない四角
       {id: "pageLeft", text: "", x: 0.23, width: 0.02, y: 26},
       {id: "pageRight", text: "", x: 0.725, width: 0.02, y: 26},
       {id: "middleLeft", text: "", x: 0.23, width: 0.02, y: 112},

@@ -4,7 +4,7 @@ import Testing
 
 struct SettingFieldsTests {
     private struct Shape: SettingValue, Equatable {
-        enum Style: String, Decodable { case box, note }
+        enum Style: String, SettingChoice { case box, note }
         var name: String
         var side = 1
         var style = Style.box
@@ -54,6 +54,7 @@ struct SettingFieldsTests {
         ("[{name: \"a\"}, {side: 1}]", "[1]: 項目 name が必要です"),
         ("[{name: \"a\", sise: 1}]", "[0]: 知らない項目 sise があります。使えるのは name、side、style、weight"),
         ("[{name: \"a\", weight: \"thin\"}]", "[0].weight: 「thin」は使えません。使えるのは heavy、light"),
+        ("[{name: \"a\", style: \"round\"}]", "[0].style: 「round」は使えません。使えるのは box、note"),
     ])
     func reportsMistakes(text: String, expected: String) {
         #expect(failure(text) == expected)
@@ -61,7 +62,6 @@ struct SettingFieldsTests {
 
     @Test func 種類の違う値と書式の誤りも場所が分かる() throws {
         #expect(try #require(failure("[{name: \"a\", side: \"x\"}]")).hasPrefix("[0].side: "))
-        #expect(try #require(failure("[{name: \"a\", style: \"round\"}]")).hasPrefix("[0].style: "))
         #expect(try #require(failure("[\n  {name: \"a\"}\n  {name: \"b\"}\n]")).contains("line 3"))
     }
 }

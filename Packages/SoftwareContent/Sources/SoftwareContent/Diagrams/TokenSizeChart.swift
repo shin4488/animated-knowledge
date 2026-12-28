@@ -112,7 +112,7 @@ private struct TokenSizeChartView: View {
 
 extension TokenSizeChart: DiagramSetting {
     init(_ field: SettingFields) throws {
-        try self.init(limit: field("limit"), end: field("end"), steps: field("steps"))
+        try self.init(limit: field("limit"), end: field("end"), steps: field.list("steps"))
     }
 }
 

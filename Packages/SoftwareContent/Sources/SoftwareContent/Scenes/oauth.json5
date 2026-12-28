@@ -506,7 +506,7 @@
       ]},
       {caption: "APIが断った理由は、ヘッダーで分かります。", events: [
         {together: [{link: ["stage2", "stage3"], tone: "request"}, {mark: ["stage2"], tone: "response"}]},
-        {together: [{mark: ["stage3"], tone: "failure"}]},
+        {mark: ["stage3"], tone: "failure"},
         {set: "note3", text: "WWW-Authenticateヘッダー\n401なら期限や宛先\n403ならscopeが原因", tone: "failure"},
       ]},
     ],

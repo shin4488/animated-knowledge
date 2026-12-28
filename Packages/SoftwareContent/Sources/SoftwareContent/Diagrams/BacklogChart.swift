@@ -15,7 +15,7 @@ struct BacklogChart {
 
     /// 図の空いたところに書く、変化の意味
     struct Note {
-        enum Plot: String, Decodable { case flow, waiting }
+        enum Plot: String, SettingChoice { case flow, waiting }
         var text: String
         var plot: Plot
         /// 文字の中央を置く位置。図の左端と下端を 0、右端と上端を 1 とする
@@ -238,7 +238,8 @@ private struct Centered: ViewModifier {
 
 extension BacklogChart: DiagramSetting {
     init(_ field: SettingFields) throws {
-        try self.init(phases: field("phases"), ticks: field("ticks"), steps: field("steps"))
+        try self.init(phases: field("phases"), ticks: field("ticks"), steps: field.list("steps"))
+        try field.check("until", steps.map(\.until), in: 1 ..< arrivals.count + 1)
     }
 }
 
@@ -250,7 +251,7 @@ extension BacklogChart.Phase: SettingValue {
 
 extension BacklogChart.Step: SettingValue {
     init(_ field: SettingFields) throws {
-        try self.init(caption: field("caption"), until: field("until"), motion: field("motion"), notes: field("notes"))
+        try self.init(caption: field("caption"), until: field("until"), motion: field.motion(), notes: field("notes"))
     }
 }
 

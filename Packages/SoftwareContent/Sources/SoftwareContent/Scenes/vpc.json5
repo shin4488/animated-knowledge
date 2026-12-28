@@ -309,7 +309,7 @@
       {id: "app1", text: "アプリ1", x: 0.39, width: 0.22, y: 54},
       {id: "app2", text: "", x: 0.39, width: 0.22, y: 120},
       {id: "database", text: "データ\nベース", x: 0.75, width: 0.22, y: 80, lines: 2},
-      // 図の外に置く、見えない四角。途中で止まる矢印の先が、SG-DBの枠の端に来るようにする
+      // 図の外に置く、表示しない四角。途中で止まる矢印の先が、SG-DBの枠の端に来るようにする
       {id: "pastDatabase", text: "", x: 1.055, width: 0.02, y: 87},
       {id: "balancerRule", text: "", x: 0.01, width: 0.28, y: 166, style: "note", lines: 2},
       {id: "appRule", text: "", x: 0.36, width: 0.28, y: 166, style: "note", lines: 2},

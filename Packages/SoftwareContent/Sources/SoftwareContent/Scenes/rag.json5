@@ -551,8 +551,10 @@
           {set: "note", text: "途中で検索されても\n文書が消えて見えることはない", tone: "waiting"},
         ]},
         {together: [
-          {together: [{link: ["document0", "index0"], tone: "request", label: "確定"}, {set: "index0", text: "1 返品は30日以内", tone: "response"}]},
-          {together: [{link: ["document1", "index1"], tone: "request", label: "確定"}, {set: "index1", text: "2 送料は無料", tone: "response"}]},
+          {link: ["document0", "index0"], tone: "request", label: "確定"},
+          {set: "index0", text: "1 返品は30日以内", tone: "response"},
+          {link: ["document1", "index1"], tone: "request", label: "確定"},
+          {set: "index1", text: "2 送料は無料", tone: "response"},
           {set: "index2", text: ""},
           {set: "note", text: "確定すると、まとめて今の規程に切り替わる", tone: "response"},
         ]},

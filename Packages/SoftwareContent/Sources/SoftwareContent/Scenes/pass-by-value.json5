@@ -28,12 +28,12 @@
         {together: [{point: ["order", "item"]}, {set: "note", text: "参照＝どの注文を\n指すかという値"}]},
       ]},
       {caption: "関数に渡すと、参照だけがコピーされます。", events: [
-        {run: "code0", text: "const price = quote(order);"},
+        {run: "code0"},
         {together: [{link: ["order", "o"], tone: "request", label: "参照をコピー"}, {set: "o", text: "o"}]},
         {together: [{point: ["o", "item"]}, {set: "note", text: "注文はコピーされず\n1つのまま"}]},
       ]},
       {caption: "中身を変えると、呼び出し元からも変わって見えます。", events: [
-        {run: "code2", text: "o.amount -= 500;"},
+        {run: "code2"},
         {together: [{point: ["o", "item"], tone: "failure"}, {set: "item1", text: "amount: 2500", tone: "failure"}]},
         {together: [{point: ["order", "item"], tone: "failure"}, {set: "note", text: "order.amount も\n2,500円になる", tone: "failure"}]},
         {set: "result", text: "見積もりのつもりが、元の注文の金額も変わった", tone: "failure"},
@@ -69,7 +69,7 @@
       {caption: "変わるのは、関数の中の変数だけです。", startsNewPage: true, events: [
         {point: ["outer", "old"]},
         {point: ["inner", "old"]},
-        {run: "code0", text: "o = { ...o, amount: 2500 };"},
+        {run: "code0"},
         {set: "syntax", text: "{ ...o, amount: 2500 }＝o の項目をコピーし\n金額だけを変えた、新しい注文を作る", tone: "note"},
         {together: [
           {set: "new", text: " ", tone: "request"},
@@ -90,7 +90,7 @@
         {set: "old1", text: ""},
         {set: "oldName", text: ""},
         {together: [{link: ["outer", "inner"], tone: "request", label: "3000をコピー"}, {set: "inner", text: "a = 3000"}]},
-        {run: "code0", text: "a -= 500;"},
+        {run: "code0"},
         {together: [{set: "inner", text: "a = 2500", tone: "request"}, {set: "note", text: "3000は書き換えず\n2500を入れ直す", tone: "request"}]},
         {together: [{mark: ["outer"], tone: "response"}, {set: "result", text: "amount は、3,000円のまま", tone: "response"}]},
       ]},
@@ -125,10 +125,10 @@
     steps: [
       {caption: "そのまま渡すと、order の指す先は変わりません。", startsNewPage: true, events: [
         {point: ["order", "old"]},
-        {run: "code0", text: "Replace(order);"},
+        {run: "code0"},
         {together: [{link: ["order", "o"], tone: "request", label: "参照をコピー"}, {set: "o", text: "o"}]},
         {point: ["o", "old"]},
-        {run: "code2", text: "o = new Order(1002, 2000);"},
+        {run: "code2"},
         {together: [{set: "new", text: " ", tone: "request"}, {set: "new0", text: "id: 1002"}, {set: "new1", text: "amount: 2000"}]},
         {point: ["o", "new"], tone: "request"},
         {together: [{point: ["order", "old"], tone: "response"}, {set: "result", text: "order は、注文1001を指したまま", tone: "response"}]},
@@ -140,12 +140,12 @@
         {set: "code2", text: "  o = new Order(1002, 2000);"},
         {set: "code3", text: "}"},
         {point: ["order", "old"]},
-        {run: "code0", text: "Replace(ref order);"},
+        {run: "code0"},
         {set: "order", text: "order（別名 o）", tone: "request"},
         {set: "alias", text: "新しい変数は\n作られない", tone: "request"},
       ]},
       {caption: "o に別の注文を入れると、order に入れたことになります。", events: [
-        {run: "code2", text: "o = new Order(1002, 2000);"},
+        {run: "code2"},
         {together: [{set: "new", text: " ", tone: "request"}, {set: "new0", text: "id: 1002"}, {set: "new1", text: "amount: 2000"}]},
         {point: ["order", "new"], tone: "failure"},
         {set: "result", text: "order が、注文1002を指すように変わった", tone: "failure"},
@@ -187,7 +187,7 @@
     ],
     steps: [
       {caption: "既定値は、関数を定義したときに作られます。", events: [
-        {run: "code0", text: "def add_item(item, items=[]):"},
+        {run: "code0"},
         {together: [
           {set: "listName", text: "既定値のlist"},
           {set: "list", text: "[]", tone: "request"},
@@ -197,7 +197,7 @@
       {caption: "1回目の呼び出しで、listに「本」が入ります。", events: [
         {together: [{set: "name1", text: "注文1001"}, {set: "call1", text: "add_item(\"本\")"}]},
         {together: [{point: ["call1", "list"]}, {set: "note", text: "itemsを省いたので\n既定値のlistを使う"}]},
-        {run: "code1", text: "items.append(item)"},
+        {run: "code1"},
         {set: "list", text: "[\"本\"]", tone: "response"},
       ]},
       {caption: "次の呼び出しも、同じlistに追加します。", events: [
@@ -220,7 +220,7 @@
         {set: "fixed3", text: "    items.append(item)"},
         {set: "fixed4", text: "    return items"},
         {together: [{set: "fixedName1", text: "注文1001"}, {set: "fixedCall1", text: "add_item(\"本\")"}]},
-        {run: "fixed2", text: "items = []"},
+        {run: "fixed2"},
         {together: [{point: ["fixedCall1", "fixedList1"], tone: "response"}, {set: "fixedList1", text: "[\"本\"]", tone: "response"}]},
         {together: [{set: "fixedName2", text: "注文1002"}, {set: "fixedCall2", text: "add_item(\"ペン\")"}]},
         {together: [{point: ["fixedCall2", "fixedList2"], tone: "response"}, {set: "fixedList2", text: "[\"ペン\"]", tone: "response"}]},
@@ -259,7 +259,7 @@
     steps: [
       {caption: "浅いコピーで新しくなるのは、外側の1段だけです。", startsNewPage: true, events: [
         {point: ["order1", "items"]},
-        {run: "code0", text: "const copy = { ...order };"},
+        {run: "code0"},
         {together: [
           {link: ["order", "copy"], tone: "request", label: "外側だけコピー"},
           {set: "copyName", text: "コピーした注文 copy"},
@@ -270,12 +270,12 @@
         {together: [{point: ["copy1", "items"]}, {set: "note", text: "明細はコピーされず\n同じ配列を指す"}]},
       ]},
       {caption: "外側の項目は、別々に変えられます。", events: [
-        {run: "code1", text: "copy.status = \"returned\";"},
+        {run: "code1"},
         {set: "copy0", text: "status: returned", tone: "response"},
         {together: [{mark: ["order0"], tone: "response"}, {set: "note", text: "元の注文は\npaid のまま", tone: "response"}]},
       ]},
       {caption: "中の明細を変えると、元の注文も変わります。", events: [
-        {run: "code2", text: "copy.items[0].quantity = 2;"},
+        {run: "code2"},
         {together: [{point: ["copy1", "items"], tone: "failure"}, {set: "items0", text: "本 2個", tone: "failure"}]},
         {together: [{point: ["order1", "items"], tone: "failure"}, {set: "note", text: "元の注文の「本」も\n2個に変わった", tone: "failure"}]},
       ]},
@@ -285,7 +285,7 @@
         {set: "code1", text: "  structuredClone(order);"},
         {set: "code2", text: "copy.items[0].quantity = 2;"},
         {point: ["order1", "items"]},
-        {run: "code1", text: "structuredClone(order);"},
+        {run: "code1"},
         {together: [
           {link: ["order", "copy"], tone: "request", label: "中までコピー"},
           {set: "copyName", text: "コピーした注文 copy"},
@@ -300,7 +300,7 @@
           {set: "newItems0", text: "本 1個"},
           {set: "newItems1", text: "ペン 2個"},
         ]},
-        {run: "code2", text: "copy.items[0].quantity = 2;"},
+        {run: "code2"},
         {set: "newItems0", text: "本 2個", tone: "response"},
         {together: [{mark: ["items0"], tone: "response"}, {set: "result", text: "元の注文の「本」は、1個のまま", tone: "response"}]},
       ]},
@@ -407,11 +407,11 @@
     steps: [
       {caption: "push は、同じ配列の中身を変えます。", startsNewPage: true, events: [
         {point: ["previous", "array"]},
-        {run: "code0", text: "orders.push(order);"},
+        {run: "code0"},
         {together: [{set: "array1", text: "注文1002", tone: "request"}, {set: "note", text: "配列はAのまま\n中身だけ2件になる", tone: "request"}]},
       ]},
       {caption: "同じ配列なので、Reactは変わっていないと判断します。", events: [
-        {run: "code1", text: "setOrders(orders);"},
+        {run: "code1"},
         {set: "next", text: "新しい値"},
         {together: [{point: ["next", "array"], tone: "failure"}, {point: ["previous", "array"], tone: "failure"}]},
         {set: "judge", text: "同じものか（Object.is）\n→ true：変更なし", tone: "failure"},
@@ -424,14 +424,14 @@
         {set: "code0", text: "const next = [...orders, order];"},
         {set: "code1", text: "setOrders(next);"},
         {point: ["previous", "array"]},
-        {run: "code0", text: "const next = [...orders, order];"},
+        {run: "code0"},
         {together: [
           {set: "newName", text: "配列B（新しい配列）"},
           {set: "new", text: " ", tone: "request"},
           {set: "new0", text: "注文1001"},
           {set: "new1", text: "注文1002"},
         ]},
-        {run: "code1", text: "setOrders(next);"},
+        {run: "code1"},
         {set: "next", text: "新しい値"},
         {together: [{point: ["next", "new"], tone: "response"}, {point: ["previous", "array"], tone: "response"}]},
         {set: "judge", text: "同じものか（Object.is）\n→ false：変更あり", tone: "response"},
@@ -465,7 +465,7 @@
     steps: [
       {caption: "sort() は、元の配列の並びも変えます。", startsNewPage: true, events: [
         {point: ["orders", "array"]},
-        {run: "code0", text: "const sorted = orders.sort(byAmount);"},
+        {run: "code0"},
         {together: [
           {set: "array0", text: "1002：2,000円", tone: "failure"},
           {set: "array1", text: "1001：3,000円", tone: "failure"},
@@ -479,7 +479,7 @@
         {set: "title", text: "toSorted()：並べ替えた新しい配列を返す"},
         {set: "code0", text: "const sorted = orders.toSorted(byAmount);"},
         {point: ["orders", "array"]},
-        {run: "code0", text: "const sorted = orders.toSorted(byAmount);"},
+        {run: "code0"},
         {together: [{set: "new", text: " ", tone: "request"}, {set: "new0", text: "1002：2,000円"}, {set: "new1", text: "1001：3,000円"}]},
         {set: "sorted", text: "sorted"},
         {point: ["sorted", "new"], tone: "request"},
@@ -490,7 +490,7 @@
         {set: "code0", text: "result = orders.sort(key=by_amount)"},
         {set: "key", text: "by_amount＝金額を返す関数"},
         {point: ["orders", "array"]},
-        {run: "code0", text: "result = orders.sort(key=by_amount)"},
+        {run: "code0"},
         {together: [
           {set: "array0", text: "1002：2,000円", tone: "request"},
           {set: "array1", text: "1001：3,000円", tone: "request"},

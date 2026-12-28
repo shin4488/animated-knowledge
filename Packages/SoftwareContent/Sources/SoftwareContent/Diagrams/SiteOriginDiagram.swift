@@ -202,7 +202,7 @@ private struct SiteOriginDiagramView: View {
 
 extension SiteOriginDiagram: DiagramSetting {
     init(_ field: SettingFields) throws {
-        try self.init(base: field("base"), steps: field("steps"), conclusion: field("conclusion"))
+        try self.init(base: field("base"), steps: field.list("steps"), conclusion: field("conclusion"))
     }
 }
 

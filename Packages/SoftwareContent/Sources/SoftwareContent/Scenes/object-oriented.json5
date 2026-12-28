@@ -70,7 +70,7 @@
       {id: "title", text: "クラスに、持つ値と操作を書く", x: 0, width: 1, y: 0, style: "label"},
       {id: "value", text: "持つ値：在庫の数", x: 0.02, width: 0.46, y: 54},
       {id: "sell", text: "操作：sell（売る）", x: 0.52, width: 0.46, y: 54},
-      // クラスの枠の下端から矢印を出すための、見えない四角
+      // クラスの枠の下端から矢印を出すための、表示しない四角
       {id: "umbrellaStart", text: " ", x: 0, width: 0.46, y: 60, style: "label"},
       {id: "bookStart", text: " ", x: 0.54, width: 0.46, y: 60, style: "label"},
       {id: "umbrella", text: "", x: 0, width: 0.46, y: 138, lines: 2},

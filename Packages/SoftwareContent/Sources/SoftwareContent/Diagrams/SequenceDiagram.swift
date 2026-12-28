@@ -6,9 +6,9 @@ import SwiftUI
 struct SequenceDiagram {
     enum Event {
         /// `detail` は矢印の下に書く補足で、改行できる。`isLost` は途中で失われたメッセージ
-        case message(from: Int, to: Int, String, detail: String? = nil, tone: DiagramTone, isLost: Bool = false)
+        case message(from: Int, to: Int, String, detail: String?, tone: DiagramTone, isLost: Bool)
         /// 参加者の側で起きたこと
-        case note(at: Int, String, tone: DiagramTone = .note)
+        case note(at: Int, String, tone: DiagramTone)
         /// 区切りの線と、その時点の名前
         case marker(String)
 
@@ -282,21 +282,20 @@ private struct Line: Shape {
 
 extension SequenceDiagram: DiagramSetting {
     init(_ field: SettingFields) throws {
-        try self.init(participants: field("participants"), steps: field("steps"))
+        try self.init(participants: field.list("participants"), steps: field.list("steps"))
         for event in steps.flatMap(\.events) {
-            let indices = switch event {
-            case .message(let from, let to, _, _, _, _): [from, to]
-            case .note(let index, _, _): [index]
-            case .marker: [Int]()
+            switch event {
+            case .message(let from, let to, _, _, _, _): try field.check("message", [from, to], in: participants.indices)
+            case .note(let index, _, _): try field.check("note", [index], in: participants.indices)
+            case .marker: break
             }
-            guard indices.allSatisfy(participants.indices.contains) else { throw field.error("参加者の番号が、0〜\(participants.count - 1)の外にあります：\(event)") }
         }
     }
 }
 
 extension SequenceDiagram.Step: SettingValue {
     init(_ field: SettingFields) throws {
-        try self.init(caption: field("caption"), events: field("events"))
+        try self.init(caption: field("caption"), events: field.list("events"))
         try field.update(&startsNewPage, "startsNewPage")
     }
 }

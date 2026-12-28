@@ -346,7 +346,7 @@
       {id: "request", text: "", x: 0, width: 1, y: 240, lines: 2},
       {id: "requestNote", text: "", x: 0, width: 1, y: 286, style: "note"},
       {id: "script", text: "", x: 0, width: 1, y: 26, lines: 2},
-      // 矢印を縦に引くため、文字のない四角を矢印の根元にする
+      // 矢印を縦に引くため、表示しない四角を矢印の根元にする
       {id: "scriptLeft", text: "", x: 0.24, width: 0.02, y: 26, lines: 2},
       {id: "scriptRight", text: "", x: 0.74, width: 0.02, y: 26, lines: 2},
       {id: "ownNote", text: "", x: 0.02, width: 0.46, y: 180, style: "note", lines: 2},

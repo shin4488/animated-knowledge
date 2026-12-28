@@ -6,9 +6,9 @@ import SwiftUI
 struct BlockDiagram {
     struct Block {
         /// `note` は、近くの四角や矢印の意味を書く吹き出し。`line` は、ほかの四角に重ねて左ぞろえで並べる、コードやデータの1行
-        enum Style: String, Decodable { case box, label, note, line }
+        enum Style: String, SettingChoice { case box, label, note, line }
         var id: String
-        /// 空のときは表示しない。後の段階で文字が入ると現れる
+        /// 空のときは表示しない。後の段階で文字が入ると現れる。空白1つにすると、文字のない四角を表示する
         var text: String
         /// 左端の位置と幅。図の幅を 1 とする
         var x: Double
@@ -204,7 +204,7 @@ struct BlockDiagram {
     }
 
     /// `frameTitles` は、段階の始めに現れる、図の外側の文字
-    func scene(id: String, frameTitles: (_ step: Int) -> [String] = { _ in [] }) -> KnowledgeScene {
+    func scene(id: String, frameTitles: (_ step: Int) -> [String]) -> KnowledgeScene {
         KnowledgeScene(
             id: id,
             height: height,
@@ -486,8 +486,22 @@ extension BlockDiagram: DiagramSetting {
     init(_ field: SettingFields) throws {
         var lines: [[String]] = []
         try field.update(&lines, "lines")
-        try self.init(blocks: field("blocks"), lines: lines.map { try field.pair($0, at: "lines") }, steps: field("steps"))
+        try self.init(blocks: field.list("blocks"), lines: lines.map { try field.pair($0, at: "lines") }, steps: field.list("steps"))
+        try field.checkUnique(blocks.map(\.id))
         try field.check(steps.flatMap(\.events).flatMap(\.blockIDs) + lines.joined(), in: blocks.map(\.id))
+        readRunningLines()
+    }
+
+    /// 実行する行の文字を、そのとき四角に出ている文字にする
+    private mutating func readRunningLines() {
+        for step in steps.indices {
+            let page = steps[...step].lastIndex(where: \.startsNewPage) ?? 0
+            for (index, event) in steps[step].events.enumerated() {
+                guard case .run(let id, _) = event, let block = blocks.first(where: { $0.id == id }) else { continue }
+                let earlier = steps[page ..< step].flatMap(\.events) + steps[step].events[..<index]
+                steps[step].events[index] = .run(id, text: text(of: block, after: earlier.flatMap(\.parts)).trimmingCharacters(in: .whitespaces))
+            }
+        }
     }
 
     func scene(id: String) -> KnowledgeScene { scene(id: id, frameTitles: { _ in [] }) }
@@ -525,12 +539,12 @@ extension BlockDiagram.Event: SettingValue {
             try field.update(&tone, "tone")
             self = .point(from: ends.from, to: ends.to, tone)
         case "run":
-            self = try .run(field("run"), text: field("text"))
+            self = try .run(field("run"), text: "")
         case "set":
             try field.update(&tone, "tone")
             self = try .text(field("set"), field("text"), tone)
         default:
-            self = try .together(field("together"))
+            self = try .together(field.list("together"))
         }
     }
 }

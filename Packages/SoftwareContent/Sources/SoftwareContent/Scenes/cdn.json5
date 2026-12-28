@@ -34,7 +34,7 @@
       {id: "e0", text: "", x: 0, width: 0.3, y: 138, lines: 2},
       {id: "e1", text: "", x: 0.35, width: 0.3, y: 138, lines: 2},
       {id: "e2", text: "", x: 0.7, width: 0.3, y: 138, lines: 2},
-      // 上下に並べた四角の間で、行きと帰りの矢印が重ならないよう、矢印の端にする見えない四角。id の末尾が down の四角は下へ向かう矢印、up の四角は上へ向かう矢印に使う
+      // 上下に並べた四角の間で、行きと帰りの矢印が重ならないよう、矢印の端にする表示しない四角。id の末尾が down の四角は下へ向かう矢印、up の四角は上へ向かう矢印に使う
       {id: "u0-down", text: "", x: 0.05, width: 0.1, y: 46, lines: 2},
       {id: "u0-up", text: "", x: 0.195, width: 0.1, y: 46, lines: 2},
       {id: "u1-down", text: "", x: 0.4, width: 0.1, y: 46, lines: 2},
@@ -150,7 +150,7 @@
       {id: "e0", text: "東京の拠点\n保存なし", x: 0, width: 0.3, y: 28, lines: 2},
       {id: "e1", text: "ロンドンの拠点\n保存なし", x: 0.35, width: 0.3, y: 28, lines: 2},
       {id: "e2", text: "米国の拠点\n保存なし", x: 0.7, width: 0.3, y: 28, lines: 2},
-      // 上下に並べた四角の間で、行きと帰りの矢印が重ならないよう、矢印の端にする見えない四角。id の末尾が down の四角は下へ向かう矢印、up の四角は上へ向かう矢印に使う
+      // 上下に並べた四角の間で、行きと帰りの矢印が重ならないよう、矢印の端にする表示しない四角。id の末尾が down の四角は下へ向かう矢印、up の四角は上へ向かう矢印に使う
       {id: "e0-down", text: "", x: 0.05, width: 0.1, y: 28, lines: 2},
       {id: "e0-up", text: "", x: 0.195, width: 0.1, y: 28, lines: 2},
       {id: "e1-down", text: "", x: 0.4, width: 0.1, y: 28, lines: 2},
@@ -166,9 +166,7 @@
       {id: "origin0-down", text: "", x: 0.05, width: 0.1, y: 212, lines: 2},
       {id: "origin0-up", text: "", x: 0.195, width: 0.1, y: 212, lines: 2},
       {id: "origin1-down", text: "", x: 0.4, width: 0.1, y: 212, lines: 2},
-      {id: "origin1-up", text: "", x: 0.545, width: 0.1, y: 212, lines: 2},
       {id: "origin2-down", text: "", x: 0.75, width: 0.1, y: 212, lines: 2},
-      {id: "origin2-up", text: "", x: 0.895, width: 0.1, y: 212, lines: 2},
       {id: "mid", text: "", x: 0, width: 1, y: 120, lines: 2},
       {id: "origin", text: "オリジン\n応答を作る元のサーバー", x: 0, width: 1, y: 212, lines: 2},
       {id: "result", text: "", x: 0, width: 1, y: 262, style: "note", lines: 2},
@@ -366,7 +364,7 @@
       {id: "origin", text: "古い内容", x: 0, width: 0.25, y: 124, lines: 2},
       {id: "edge", text: " ", x: 0.375, width: 0.25, y: 124, lines: 2},
       {id: "browser", text: " ", x: 0.75, width: 0.25, y: 124, lines: 2},
-      // 確認と応答の矢印が重ならないよう、矢印の端にする見えない四角
+      // 確認と応答の矢印が重ならないよう、矢印の端にする表示しない四角
       {id: "edge-in", text: "", x: 0.375, width: 0.25, y: 121},
       {id: "edge-out", text: "", x: 0.375, width: 0.25, y: 147},
       {id: "browser-out", text: "", x: 0.75, width: 0.25, y: 121},

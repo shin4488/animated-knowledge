@@ -210,7 +210,7 @@ private struct RoundTrip: View {
 
 extension RoundTripDiagram: DiagramSetting {
     init(_ field: SettingFields) throws {
-        try self.init(user: field("user"), routes: field("routes"), end: field("end"), axisLabel: field("axisLabel"))
+        try self.init(user: field("user"), routes: field.list("routes"), end: field("end"), axisLabel: field("axisLabel"))
     }
 }
 
@@ -223,7 +223,7 @@ extension RoundTripDiagram.Route: SettingValue {
 
 extension RoundTripDiagram.Period: SettingValue {
     init(_ field: SettingFields) throws {
-        try self.init(milliseconds: field("milliseconds"), color: field("color", in: Color.diagramColors), trips: field("trips"), motion: field("motion"))
+        try self.init(milliseconds: field("milliseconds"), color: field("color", in: Color.diagramColors), trips: field("trips"), motion: field.motion())
         try field.update(&label, "label")
     }
 }

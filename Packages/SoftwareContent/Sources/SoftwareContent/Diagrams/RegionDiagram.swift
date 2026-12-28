@@ -98,7 +98,8 @@ private struct RegionsView: View {
 
 extension RegionDiagram: DiagramSetting {
     init(_ field: SettingFields) throws {
-        try self.init(regions: field("regions"), blocks: BlockDiagram(field))
+        try self.init(regions: field.list("regions"), blocks: BlockDiagram(field))
+        try field.check("regions の steps と tones", regions.flatMap { [$0.steps?.lowerBound, $0.steps?.upperBound].compactMap(\.self) + $0.tones.keys }, in: blocks.steps.indices)
     }
 }
 

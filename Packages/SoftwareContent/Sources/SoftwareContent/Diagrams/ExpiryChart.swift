@@ -130,7 +130,8 @@ private struct ExpiryChartView: View {
 
 extension ExpiryChart: DiagramSetting {
     init(_ field: SettingFields) throws {
-        try self.init(heading: field("heading"), series: field("series"), steps: field("steps"), range: field("range"))
+        try self.init(heading: field("heading"), series: field("series"), steps: field.list("steps"), range: field("range"))
+        try field.check("steps", steps, matches: "series", series)
     }
 }
 

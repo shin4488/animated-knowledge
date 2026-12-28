@@ -156,7 +156,8 @@ private struct OriginLoadChartView: View {
 
 extension OriginLoadChart: DiagramSetting {
     init(_ field: SettingFields) throws {
-        try self.init(heading: field("heading"), series: field("series"), secondsBefore: field("secondsBefore"), steps: field("steps"))
+        try self.init(heading: field("heading"), series: field("series"), secondsBefore: field("secondsBefore"), steps: field.list("steps"))
+        try field.check("series", steps.map(\.series), in: series.indices)
     }
 }
 
@@ -168,6 +169,6 @@ extension OriginLoadChart.Series: SettingValue {
 
 extension OriginLoadChart.Step: SettingValue {
     init(_ field: SettingFields) throws {
-        try self.init(caption: field("caption"), series: field("series"), until: field("until"), motion: field("motion"), note: field("note"))
+        try self.init(caption: field("caption"), series: field("series"), until: field("until"), motion: field.motion(), note: field("note"))
     }
 }

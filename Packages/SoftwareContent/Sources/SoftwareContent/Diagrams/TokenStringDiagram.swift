@@ -170,7 +170,8 @@ private struct TokenStringDiagramView: View {
 
 extension TokenStringDiagram: DiagramSetting {
     init(_ field: SettingFields) throws {
-        try self.init(parts: field("parts"), steps: field("steps"))
+        try self.init(parts: field("parts"), steps: field.list("steps"))
+        try field.check("part", steps.flatMap { step in ([step.part] + step.lines.map(\.part)).compactMap(\.self) }, in: parts.indices)
     }
 }
 

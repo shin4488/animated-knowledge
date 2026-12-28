@@ -2,7 +2,7 @@ import KnowledgeCore
 import SwiftUI
 
 /// 図の色。同じ意味のものを、どの図でも同じ色で示す
-enum DiagramTone: String, Decodable {
+enum DiagramTone: String, SettingChoice {
     case request, response, failure, note, waiting
 
     var color: Color {
@@ -116,11 +116,34 @@ extension SettingFields {
         return (values[0], values[1])
     }
 
-    /// 図に置いていないものを指していないかを確かめる
+    /// 動きの秒数。0 では、進み具合を計算できない
+    func motion() throws -> TimeInterval {
+        let seconds: TimeInterval = try self("motion")
+        guard seconds > 0 else { throw error("0 より大きい秒数にします", at: "motion") }
+        return seconds
+    }
+
+    /// 図に置いたものの id を指しているかを確かめる
     func check(_ ids: some Sequence<String>, in known: [String]) throws {
         let missing = Set(ids).subtracting(known).sorted()
-        guard missing.isEmpty else { throw error("図にない id を指しています：\(missing.joined(separator: "、"))") }
-        let repeated = Dictionary(grouping: known, by: \.self).filter { $0.value.count > 1 }.keys.sorted()
+        guard missing.isEmpty else { throw error("指せない id があります：\(missing.joined(separator: "、"))") }
+    }
+
+    func checkUnique(_ ids: [String]) throws {
+        let repeated = Dictionary(grouping: ids, by: \.self).filter { $0.value.count > 1 }.keys.sorted()
         guard repeated.isEmpty else { throw error("同じ id が2つあります：\(repeated.joined(separator: "、"))") }
+    }
+
+    /// 何番目かで指す `name` の値が、範囲の中にあるかを確かめる。番号は 0 から数える
+    func check(_ name: String, _ numbers: some Sequence<Int>, in range: Range<Int>) throws {
+        let outside = Set(numbers).filter { !range.contains($0) }.sorted()
+        guard outside.isEmpty else {
+            throw error("\(name) の \(outside.map(String.init).joined(separator: "、")) は使えません。使えるのは \(range.lowerBound)〜\(range.upperBound - 1)")
+        }
+    }
+
+    /// 順に対応させる `name` と `other` の数が、同じかを確かめる
+    func check(_ name: String, _ values: some Collection, matches other: String, _ others: some Collection) throws {
+        guard values.count == others.count else { throw error("\(name) は \(other) と同じ \(others.count) 個にします。今は \(values.count) 個です") }
     }
 }

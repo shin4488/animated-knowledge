@@ -99,8 +99,10 @@
     steps: [
       {caption: "そのまま保存すると、漏れたときに読まれます。", events: [
         {together: [
-          {together: [{link: ["passwordA", "valueA"], tone: "failure", label: "そのまま"}, {set: "valueA", text: "sakura123", tone: "failure"}]},
-          {together: [{link: ["passwordB", "valueB"], tone: "failure", label: "そのまま"}, {set: "valueB", text: "sakura123", tone: "failure"}]},
+          {link: ["passwordA", "valueA"], tone: "failure", label: "そのまま"},
+          {set: "valueA", text: "sakura123", tone: "failure"},
+          {link: ["passwordB", "valueB"], tone: "failure", label: "そのまま"},
+          {set: "valueB", text: "sakura123", tone: "failure"},
         ]},
         {set: "leakHead", text: "データベースが漏れると"},
         {set: "leak", text: "全員のパスワードが\n読まれる", tone: "failure"},
@@ -109,8 +111,10 @@
         {set: "title", text: "SHA-256（速く計算できるハッシュ）で保存する場合"},
         {set: "valueHead", text: "保存するハッシュ\n元に戻せない値"},
         {together: [
-          {together: [{link: ["passwordA", "valueA"], tone: "failure", label: "SHA-256"}, {set: "valueA", text: "0ae74d2c72af…", tone: "failure"}]},
-          {together: [{link: ["passwordB", "valueB"], tone: "failure", label: "SHA-256"}, {set: "valueB", text: "0ae74d2c72af…", tone: "failure"}]},
+          {link: ["passwordA", "valueA"], tone: "failure", label: "SHA-256"},
+          {set: "valueA", text: "0ae74d2c72af…", tone: "failure"},
+          {link: ["passwordB", "valueB"], tone: "failure", label: "SHA-256"},
+          {set: "valueB", text: "0ae74d2c72af…", tone: "failure"},
         ]},
         {set: "valueNote", text: "同じ値なので、同じパスワードだと分かる", tone: "failure"},
         {set: "leakHead", text: "データベースが漏れると"},
@@ -126,14 +130,10 @@
           {set: "valueNote", text: "ソルト：利用者ごとに変える乱数", tone: "request"},
         ]},
         {together: [
-          {together: [
-            {link: ["passwordA", "valueA"], tone: "response", label: "Argon2id"},
-            {set: "valueA", text: "b371588d…\n＋ソルトA", tone: "response"},
-          ]},
-          {together: [
-            {link: ["passwordB", "valueB"], tone: "response", label: "Argon2id"},
-            {set: "valueB", text: "2db72564…\n＋ソルトB", tone: "response"},
-          ]},
+          {link: ["passwordA", "valueA"], tone: "response", label: "Argon2id"},
+          {set: "valueA", text: "b371588d…\n＋ソルトA", tone: "response"},
+          {link: ["passwordB", "valueB"], tone: "response", label: "Argon2id"},
+          {set: "valueB", text: "2db72564…\n＋ソルトB", tone: "response"},
         ]},
         {set: "valueNote", text: "同じパスワードでも、違う値", tone: "response"},
         {set: "leakHead", text: "データベースが漏れても"},

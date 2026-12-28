@@ -376,8 +376,12 @@
       ]},
       {caption: "圧縮すると、読む量はさらに減ります。", startsNewPage: true, events: [
         {together: [
-          {together: [{set: "rowName", text: "行ごと"}, {set: "rowBar", text: " ", tone: "waiting"}, {set: "rowValue", text: "72MB"}]},
-          {together: [{set: "columnName", text: "列ごと"}, {set: "columnBar", text: " ", tone: "waiting"}, {set: "columnValue", text: "8MB"}]},
+          {set: "rowName", text: "行ごと"},
+          {set: "rowBar", text: " ", tone: "waiting"},
+          {set: "rowValue", text: "72MB"},
+          {set: "columnName", text: "列ごと"},
+          {set: "columnBar", text: " ", tone: "waiting"},
+          {set: "columnValue", text: "8MB"},
         ]},
         {together: [{set: "rowZipName", text: "行ごと＋圧縮"}, {set: "rowZipBar", text: " ", tone: "failure"}, {set: "rowZipValue", text: "26MB"}]},
         {together: [

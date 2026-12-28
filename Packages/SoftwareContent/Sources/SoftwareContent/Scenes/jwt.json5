@@ -146,7 +146,6 @@
     id: "jwt-check-order", kind: "block",
     blocks: [
       {id: "token", text: "注文APIに届いたトークン", x: 0, width: 0.52, y: 0},
-      {id: "note0", text: "", x: 0.54, width: 0.46, y: 0, style: "label"},
       {id: "check0", text: "1 方式 alg", x: 0, width: 0.52, y: 46},
       {id: "note1", text: "", x: 0.54, width: 0.46, y: 46, style: "label"},
       {id: "check1", text: "2 鍵 kid", x: 0, width: 0.52, y: 92},
@@ -275,7 +274,7 @@
     ],
     steps: [
       {caption: "読むだけでは、どれも通ってしまいます。", events: [
-        {together: [{set: "cell0-0", text: "通る", tone: "response"}]},
+        {set: "cell0-0", text: "通る", tone: "response"},
         {together: [
           {set: "cell1-0", text: "通る", tone: "failure"},
           {set: "cell2-0", text: "通る", tone: "failure"},
@@ -287,7 +286,7 @@
         {set: "note", text: "赤＝断るべきなのに、通ってしまう\n不正なトークンが、6つとも通る", tone: "failure"},
       ]},
       {caption: "署名で断れるのは、2つだけです。", events: [
-        {together: [{set: "note", text: ""}, {together: [{set: "cell0-1", text: "通る", tone: "response"}]}]},
+        {together: [{set: "note", text: ""}, {set: "cell0-1", text: "通る", tone: "response"}]},
         {together: [{set: "cell1-1", text: "断る", tone: "response"}, {set: "cell2-1", text: "断る", tone: "response"}]},
         {together: [
           {set: "cell3-1", text: "通る", tone: "failure"},
@@ -298,7 +297,7 @@
         {set: "note", text: "署名が正しければ、同じ鍵を使う開発環境の\nトークンも、期限切れのトークンも通る", tone: "failure"},
       ]},
       {caption: "確かめる項目を、すべてそろえます。", events: [
-        {together: [{set: "note", text: ""}, {together: [{set: "cell0-2", text: "通る", tone: "response"}]}]},
+        {together: [{set: "note", text: ""}, {set: "cell0-2", text: "通る", tone: "response"}]},
         {together: [
           {set: "cell1-2", text: "断る", tone: "response"},
           {set: "cell2-2", text: "断る", tone: "response"},
