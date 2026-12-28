@@ -25,7 +25,7 @@ struct SoftwareCatalogTests {
     /// 登録を忘れたテーマは一覧に出ないだけで、ほかのテストでは見つからない
     @Test(arguments: ["Articles", "Scenes"]) func ファイルを置いたテーマはすべて一覧に登録してある(folder: String) throws {
         let directory = URL(filePath: #filePath).appending(path: "../../../Sources/SoftwareContent/\(folder)").standardized
-        let files = try FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)
+        let files = try FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil, options: .skipsHiddenFiles)
             .map { $0.deletingPathExtension().lastPathComponent }
         let unregistered = Set(files).subtracting(try SoftwareCatalog.load().topics.map(\.id))
         #expect(!files.isEmpty)
