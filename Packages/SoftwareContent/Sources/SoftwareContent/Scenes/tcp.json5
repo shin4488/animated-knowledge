@@ -1,0 +1,453 @@
+// 動作と数値は、Linux（カーネル 7.0）の初期設定で、往復100ミリ秒の遅延とパケットの破棄を再現して確かめたもの
+[
+  {
+    id: "tcp-order", kind: "block",
+    blocks: [
+      {id: "title", text: "パケット（小さく分けたデータ）を、4つ送る\nTCPを使わない場合", x: 0, width: 1, y: 0, style: "label", lines: 2},
+      {id: "sentName", text: "送る側の\nパケット", x: 0, width: 0.26, y: 41, style: "label", lines: 2},
+      {id: "heldName", text: "", x: 0, width: 0.26, y: 117, style: "label", lines: 2},
+      {id: "readName", text: "受け取る側の\nアプリ", x: 0, width: 0.26, y: 183, style: "label", lines: 2},
+      {id: "result", text: "", x: 0.28, width: 0.69, y: 224, style: "note"},
+      {id: "sent1", text: "1", x: 0.28, width: 0.15, y: 48},
+      {id: "sent2", text: "2", x: 0.46, width: 0.15, y: 48},
+      {id: "sent3", text: "3", x: 0.64, width: 0.15, y: 48},
+      {id: "sent4", text: "4", x: 0.82, width: 0.15, y: 48},
+      {id: "held1", text: "", x: 0.28, width: 0.15, y: 124},
+      {id: "held2", text: "", x: 0.46, width: 0.15, y: 124},
+      {id: "held3", text: "", x: 0.64, width: 0.15, y: 124},
+      {id: "held4", text: "", x: 0.82, width: 0.15, y: 124},
+      {id: "read1", text: " ", x: 0.28, width: 0.15, y: 190},
+      {id: "read2", text: " ", x: 0.46, width: 0.15, y: 190},
+      {id: "read3", text: " ", x: 0.64, width: 0.15, y: 190},
+      {id: "read4", text: " ", x: 0.82, width: 0.15, y: 190},
+    ],
+    steps: [
+      {caption: "途中で消えたり、順序が変わったりします。", events: [
+        {link: ["sent1", "read1"], tone: "request"},
+        {set: "read1", text: "1", tone: "request"},
+        {link: ["sent2", "read2"], tone: "failure", label: "消える", isBlocked: true},
+        {link: ["sent4", "read2"], tone: "request"},
+        {set: "read2", text: "4", tone: "failure"},
+        {link: ["sent3", "read3"], tone: "request"},
+        {set: "read3", text: "3", tone: "failure"},
+        {set: "result", text: "2が抜け、4が3より先に届いた", tone: "failure"},
+      ]},
+      {caption: "TCPは、抜けた所より先をアプリに渡しません。", startsNewPage: true, events: [
+        {set: "title", text: "パケット（小さく分けたデータ）を、4つ送る\nTCPを使う場合"},
+        {set: "heldName", text: "受け取る側の\nOS"},
+        {set: "held1", text: " "},
+        {set: "held2", text: " "},
+        {set: "held3", text: " "},
+        {set: "held4", text: " "},
+        {together: [{link: ["sent1", "held1"], tone: "request"}, {set: "held1", text: "1", tone: "request"}]},
+        {together: [{link: ["held1", "read1"], tone: "response"}, {set: "read1", text: "1", tone: "response"}]},
+        {link: ["sent2", "held2"], tone: "failure", label: "消える", isBlocked: true},
+        {together: [{link: ["sent4", "held4"], tone: "request"}, {set: "held4", text: "4", tone: "note"}]},
+        {together: [{link: ["sent3", "held3"], tone: "request"}, {set: "held3", text: "3", tone: "note"}]},
+        {set: "result", text: "3と4は、2が届くまでOSで待つ", tone: "note"},
+      ]},
+      {caption: "送り直しが届くと、順番どおりに渡します。", events: [
+        {together: [{link: ["sent2", "held2"], tone: "request", label: "もう一度送る"}, {set: "held2", text: "2", tone: "request"}]},
+        {together: [{link: ["held2", "read2"], tone: "response"}, {set: "read2", text: "2", tone: "response"}, {set: "result", text: ""}]},
+        {together: [{link: ["held3", "read3"], tone: "response"}, {set: "read3", text: "3", tone: "response"}]},
+        {together: [{link: ["held4", "read4"], tone: "response"}, {set: "read4", text: "4", tone: "response"}]},
+        {set: "result", text: "アプリは、1から4を順番どおりに読める", tone: "response"},
+      ]},
+    ],
+  },
+
+  {
+    id: "tcp-stream", kind: "block",
+    blocks: [
+      {id: "sendName", text: "送る側：2件を別々に送る", x: 0, width: 1, y: 0, style: "label"},
+      {id: "send1", text: "{\"id\":1}", x: 0.06, width: 0.42, y: 28},
+      {id: "send2", text: "{\"id\":2}", x: 0.52, width: 0.42, y: 28},
+      {id: "bytes", text: "TCPが運ぶバイトの並び\n ", x: 0.06, width: 0.88, y: 92, lines: 2},
+      {id: "bytesNote", text: "", x: 0.06, width: 0.88, y: 138, style: "note"},
+      {id: "receiveName", text: "", x: 0, width: 0.26, y: 166, style: "label"},
+      {id: "receive1", text: "", x: 0.06, width: 0.52, y: 200},
+      {id: "receive2", text: "", x: 0.62, width: 0.32, y: 200},
+      {id: "receive1Note", text: "", x: 0.06, width: 0.52, y: 232, style: "note", lines: 2},
+      {id: "receive2Note", text: "", x: 0.62, width: 0.32, y: 232, style: "note", lines: 2},
+    ],
+    steps: [
+      {caption: "どこまでが1件かを、TCPは伝えません。", events: [
+        {together: [{link: ["send1", "bytes"], tone: "request"}, {set: "bytes", text: "TCPが運ぶバイトの並び\n{\"id\":1}", tone: "request"}]},
+        {together: [
+          {link: ["send2", "bytes"], tone: "request"},
+          {set: "bytes", text: "TCPが運ぶバイトの並び\n{\"id\":1}{\"id\":2}", tone: "request"},
+        ]},
+        {set: "bytesNote", text: "つながって、2件の区切りが残らない"},
+      ]},
+      {caption: "受け取る側は、届いた分だけを読みます。", events: [
+        {together: [{set: "bytesNote", text: ""}, {set: "receiveName", text: "受け取る側"}]},
+        {together: [
+          {link: ["bytes", "receive1"], tone: "request", label: "届いた分を読む"},
+          {set: "receive1", text: "{\"id\":1}{\"i", tone: "failure"},
+        ]},
+        {set: "receive1Note", text: "2件目の途中まで\n読んでしまう", tone: "failure"},
+        {together: [{link: ["bytes", "receive2"], tone: "request"}, {set: "receive2", text: "d\":2}", tone: "failure"}]},
+        {set: "receive2Note", text: "続きだけでは\n解析できない", tone: "failure"},
+      ]},
+      {caption: "区切りは、アプリが決めて付けます。", startsNewPage: true, events: [
+        {set: "send1", text: "{\"id\":1}\\n"},
+        {set: "send2", text: "{\"id\":2}\\n"},
+        {set: "sendName", text: "送る側：1件の終わりに改行(\\n)を付ける"},
+        {mark: ["send1", "send2"], tone: "request"},
+        {together: [
+          {link: ["send1", "bytes"], tone: "request"},
+          {link: ["send2", "bytes"], tone: "request"},
+          {set: "bytes", text: "TCPが運ぶバイトの並び\n{\"id\":1}\\n{\"id\":2}\\n", tone: "request"},
+        ]},
+        {set: "receiveName", text: "受け取る側"},
+        {together: [
+          {link: ["bytes", "receive1"], tone: "response", label: "改行までためて読む"},
+          {set: "receive1", text: "{\"id\":1}", tone: "response"},
+        ]},
+        {together: [{link: ["bytes", "receive2"], tone: "response"}, {set: "receive2", text: "{\"id\":2}", tone: "response"}]},
+        {set: "receive1Note", text: "どこで切れても\n1件ずつ読める", tone: "response"},
+      ]},
+    ],
+  },
+
+  {
+    id: "tcp-handshake", kind: "sequence",
+    participants: ["クライアント", "OS\nサーバー側", "アプリ\nサーバー側"],
+    steps: [
+      {caption: "接続したいことを、相手に伝えます。", events: [
+        {message: [0, 1], text: "SYN", detail: "接続したい\n順番を示す\n番号は1000から", tone: "request"},
+      ]},
+      {caption: "サーバーのOSが、受け入れます。", events: [
+        {message: [1, 0], text: "SYN-ACK", detail: "受け入れる\n順番を示す\n番号は5000から", tone: "response"},
+      ]},
+      {caption: "3回目の合図で、接続が完成します。", events: [
+        {message: [0, 1], text: "ACK", detail: "確認した", tone: "request"},
+        {note: 1, text: "接続が完成\n待ち行列に入れる", tone: "response"},
+        {message: [1, 2], text: "accept", detail: "接続を順に渡す", tone: "response"},
+      ]},
+      {caption: "アプリの処理が止まっていても、接続できます。", startsNewPage: true, events: [
+        {marker: "アプリの処理が止まっている場合"},
+        {note: 2, text: "待ち受けたまま\n処理が進まない", tone: "failure"},
+        {message: [0, 1], text: "SYN", tone: "request"},
+        {message: [1, 0], text: "SYN-ACK", tone: "response"},
+        {message: [0, 1], text: "ACK", tone: "request"},
+        {note: 1, text: "OSだけで接続が完成", tone: "response"},
+        {message: [0, 1], text: "データ", tone: "request"},
+        {note: 1, text: "アプリが読まない", tone: "failure"},
+        {note: 0, text: "応答がないまま待つ", tone: "waiting"},
+      ]},
+    ],
+  },
+
+  {
+    id: "tcp-connect-errors", kind: "sequence",
+    participants: ["クライアント", "途中の機器\nファイアウォール", "サーバー"],
+    steps: [
+      {caption: "断られると、すぐに失敗します。", events: [
+        {marker: "断られる場合"},
+        {message: [0, 2], text: "SYN", detail: "接続したい", tone: "request"},
+        {note: 2, text: "このポートで待つ\nプログラムがない", tone: "failure"},
+        {message: [2, 0], text: "RST", detail: "拒否", tone: "failure"},
+        {note: 0, text: "Connection refused\n（すぐに失敗）", tone: "failure"},
+      ]},
+      {caption: "途中で捨てられると、返事が来ません。", startsNewPage: true, events: [
+        {marker: "返事がない場合（サーバー停止中にも起こる）"},
+        {message: [0, 1], text: "SYN", detail: "接続したい", tone: "request"},
+        {note: 1, text: "通さずに捨てる", tone: "failure"},
+        {note: 0, text: "返事を待つ", tone: "waiting"},
+        {marker: "約1秒後"},
+        {message: [0, 1], text: "SYN", detail: "もう一度送る", tone: "request"},
+        {note: 1, text: "また捨てる", tone: "failure"},
+      ]},
+      {caption: "あきらめるまでに、2分以上かかります。", events: [
+        {marker: "送り直しを繰り返し、131秒後（Linux）"},
+        {note: 0, text: "Connection timed out\n（待たされて失敗）", tone: "failure"},
+      ]},
+    ],
+  },
+
+  {
+    id: "tcp-retransmit", kind: "sequence",
+    participants: ["送る側", "受け取る側"],
+    steps: [
+      {caption: "受け取ると、次に欲しい番号を返します。", events: [
+        {message: [0, 1], text: "1〜1000番のデータ", detail: "番号は1バイトごとに付ける\n（図では、1番から）", tone: "request"},
+        {message: [1, 0], text: "ACK 1001", detail: "届いた知らせ（確認応答）\n次は1001番が欲しい", tone: "response"},
+      ]},
+      {caption: "途中が失われると、同じ番号を返し続けます。", startsNewPage: true, events: [
+        {message: [0, 1], text: "1001番から", tone: "request", isLost: true},
+        {message: [0, 1], text: "2001番から", tone: "request"},
+        {message: [1, 0], text: "ACK 1001", detail: "まだ1001番が欲しい", tone: "note"},
+        {message: [0, 1], text: "3001番から、4001番から", tone: "request"},
+        {message: [1, 0], text: "ACK 1001 を2回", detail: "まだ1001番が欲しい", tone: "note"},
+      ]},
+      {caption: "失われた分だけを送り直します。", events: [
+        {note: 0, text: "同じACKが3回続いた\n→ 1001番が失われた"},
+        {message: [0, 1], text: "1001番から", detail: "再送", tone: "request"},
+        {message: [1, 0], text: "ACK 5001", detail: "5000番まで全部そろった", tone: "response"},
+      ]},
+      {caption: "最後が失われると、待ってから送り直します。", startsNewPage: true, events: [
+        {message: [0, 1], text: "最後のデータ", tone: "request", isLost: true},
+        {note: 1, text: "後に続くデータがなく\n失われたと気付けない", tone: "waiting"},
+        {note: 0, text: "ACKが来ない\n往復の時間から決めた分だけ待つ", tone: "waiting"},
+        {marker: "0.3秒後（Linuxで、往復0.1秒の場合）"},
+        {message: [0, 1], text: "最後のデータ", detail: "再送", tone: "request"},
+        {message: [1, 0], text: "ACK", detail: "届いた", tone: "response"},
+      ]},
+    ],
+  },
+
+  {
+    id: "tcp-flow-control", kind: "block",
+    blocks: [
+      {id: "senderName", text: "送る側", x: 0, width: 0.24, y: 0, style: "label"},
+      {id: "bufferName", text: "受け取る側のOSの\n一時置き場(バッファ)", x: 0.3, width: 0.44, y: 0, style: "label", lines: 2},
+      {id: "appName", text: "受け取る側の\nアプリ", x: 0.77, width: 0.23, y: 0, style: "label", lines: 2},
+      {id: "sender", text: "送る", x: 0, width: 0.24, y: 46},
+      {id: "app", text: "読む", x: 0.8, width: 0.2, y: 46},
+      {id: "window", text: "空き 4", x: 0.34, width: 0.36, y: 118},
+      {id: "result", text: "", x: 0, width: 1, y: 160, style: "note"},
+      {id: "cell0", text: " ", x: 0.34, width: 0.0825, y: 46},
+      {id: "cell1", text: " ", x: 0.4325, width: 0.0825, y: 46},
+      {id: "cell2", text: " ", x: 0.525, width: 0.0825, y: 46},
+      {id: "cell3", text: " ", x: 0.6175, width: 0.0825, y: 46},
+    ],
+    steps: [
+      {caption: "残りの空きは、ACKと一緒に知らせます。", events: [
+        {together: [{link: ["sender", "cell0"], tone: "request"}, {set: "cell3", text: "■", tone: "request"}]},
+        {set: "cell2", text: "■", tone: "request"},
+        {set: "result", text: "■（届いたデータ）は、読まれるまで残る", tone: "request"},
+        {set: "window", text: "空き 2", tone: "note"},
+        {link: ["window", "sender"], tone: "response", label: "あと2つ送れる"},
+      ]},
+      {caption: "アプリが遅いと、空きがなくなります。", startsNewPage: true, events: [
+        {set: "window", text: "空き 2"},
+        {set: "cell3", text: "■"},
+        {set: "cell2", text: "■"},
+        {set: "app", text: "遅い", tone: "failure"},
+        {together: [{link: ["sender", "cell0"], tone: "request"}, {set: "cell1", text: "■", tone: "request"}]},
+        {set: "cell0", text: "■", tone: "request"},
+        {set: "window", text: "空き 0", tone: "failure"},
+        {link: ["window", "sender"], tone: "failure", label: "もう送れない"},
+        {set: "sender", text: "止まる", tone: "waiting"},
+        {set: "result", text: "回線が速くても、送る側は止まる", tone: "failure"},
+      ]},
+      {caption: "アプリが読むと、送る側が再開します。", startsNewPage: true, events: [
+        {set: "window", text: "空き 0"},
+        {set: "sender", text: "止まる"},
+        {set: "cell0", text: "■"},
+        {set: "cell1", text: "■"},
+        {set: "cell2", text: "■"},
+        {set: "cell3", text: "■"},
+        {together: [{link: ["cell3", "app"], tone: "response"}, {set: "app", text: "読む", tone: "response"}, {set: "cell3", text: " "}]},
+        {set: "cell2", text: " "},
+        {set: "window", text: "空き 2", tone: "response"},
+        {link: ["window", "sender"], tone: "response", label: "あと2つ送れる"},
+        {set: "sender", text: "送る", tone: "request"},
+        {set: "result", text: "速くするには、読むアプリを直す", tone: "response"},
+      ]},
+    ],
+  },
+
+  // windows は、往復100ミリ秒で送り続け、5往復目に1つだけ捨てたときの輻輳ウィンドウ（TCP_INFO の snd_cwnd）
+  {
+    id: "tcp-congestion", kind: "congestion",
+    windows: [10, 20, 40, 80, 160, 112, 114, 119, 120, 123, 126, 129],
+    lostAt: 4,
+    steps: [
+      {caption: "新しい接続は、少ない量から送り始めます。", note: "1往復ごとに\n2倍に増やす", until: 5},
+      {caption: "送りすぎて、混雑がひどくなるのを防ぎます。", note: "1つ失われた\n→ 混雑と判断し、7割に減らす", until: 6},
+      {caption: "減らした量は、すぐには戻りません。", note: "少しずつ増やす\n→ 7往復しても160に戻らない", until: 12},
+    ],
+  },
+
+  {
+    id: "tcp-close", kind: "sequence",
+    participants: ["先に閉じる側", "閉じられる側"],
+    steps: [
+      {caption: "片方が、もう送らないことを伝えます。", events: [
+        {note: 0, text: "アプリがcloseを呼ぶ", tone: "request"},
+        {message: [0, 1], text: "FIN", detail: "もう送らない\n（この向きだけを閉じる）", tone: "request"},
+        {message: [1, 0], text: "ACK", detail: "分かった", tone: "response"},
+        {note: 1, text: "CLOSE_WAIT\n自分のcloseを待つ状態"},
+      ]},
+      {caption: "もう片方も閉じると、終わります。", events: [
+        {note: 1, text: "アプリがcloseを呼ぶ", tone: "request"},
+        {message: [1, 0], text: "FIN", detail: "逆の向きも閉じる", tone: "request"},
+        {message: [0, 1], text: "ACK", detail: "分かった", tone: "response"},
+        {note: 1, text: "終了", tone: "response"},
+      ]},
+      {caption: "先に閉じた側だけ、しばらく残ります。", startsNewPage: true, events: [
+        {marker: "両方が閉じた後"},
+        {note: 1, text: "何も残らない", tone: "response"},
+        {note: 0, text: "TIME_WAIT\n遅れて届くデータが次の接続に\n混ざらないよう、待つ状態"},
+        {marker: "60秒（Linux）"},
+        {note: 0, text: "終了", tone: "response"},
+      ]},
+    ],
+  },
+
+  {
+    id: "tcp-remaining-states", kind: "timeline",
+    groups: [
+      {title: "先に閉じた側：多いだけなら、異常ではない", lanes: [
+        {name: "接続1", segments: [
+          {start: 0, end: 16, label: "使用中", color: "blue"},
+          {start: 16, end: 76, label: "TIME_WAIT", color: "orange"},
+          {start: 76, end: 120, label: "消える", color: "green", style: "text"},
+        ]},
+        {name: "接続2", segments: [
+          {start: 14, end: 30, label: "使用中", color: "blue"},
+          {start: 30, end: 90, label: "TIME_WAIT", color: "orange"},
+          {start: 90, end: 120, label: "消える", color: "green", style: "text"},
+        ]},
+        {name: "接続3", segments: [
+          {start: 28, end: 44, label: "使用中", color: "blue"},
+          {start: 44, end: 104, label: "TIME_WAIT", color: "orange"},
+          {start: 104, end: 120, label: "消える", color: "green", style: "text"},
+        ]},
+      ]},
+      {title: "閉じられた後、closeを忘れた側", lanes: [
+        {name: "接続1", segments: [
+          {start: 0, end: 16, label: "使用中", color: "blue"},
+          {start: 16, end: 120, label: "CLOSE_WAIT のまま消えない", color: "red"},
+        ]},
+        {name: "接続2", segments: [
+          {start: 14, end: 30, label: "使用中", color: "blue"},
+          {start: 30, end: 120, label: "CLOSE_WAIT のまま消えない", color: "red"},
+        ]},
+        {name: "接続3", segments: [
+          {start: 28, end: 44, label: "使用中", color: "blue"},
+          {start: 44, end: 120, label: "CLOSE_WAIT のまま消えない", color: "red"},
+        ]},
+        {name: "次の接続", segments: [{start: 30, end: 120, label: "プロセスの接続数が上限で、受け取れない", color: "red", style: "text"}]},
+      ]},
+    ],
+    steps: [
+      {caption: "TIME_WAITは、60秒で自然に消えます。", group: 0, until: 120},
+      {caption: "CLOSE_WAITは、接続するたびに増えます。", group: 1, until: 120},
+    ],
+    end: 120,
+    axisLabel: "経過時間（右端は120秒）",
+  },
+
+  {
+    id: "tcp-pool", kind: "block",
+    blocks: [
+      {id: "workName", text: "処理", x: 0, width: 0.24, y: 0, style: "label"},
+      {id: "poolName", text: "コネクションプール\n作った接続の置き場", x: 0.33, width: 0.38, y: 0, style: "label", lines: 2},
+      {id: "work1", text: "処理1", x: 0, width: 0.24, y: 48},
+      {id: "work2", text: "処理2", x: 0, width: 0.24, y: 92},
+      {id: "work3", text: "処理3", x: 0, width: 0.24, y: 136},
+      {id: "a", text: "接続A", x: 0.42, width: 0.2, y: 70},
+      {id: "b", text: "接続B", x: 0.42, width: 0.2, y: 114},
+      {id: "database", text: "データベース", x: 0.72, width: 0.28, y: 92},
+      {id: "result", text: "", x: 0, width: 1, y: 178, style: "note"},
+    ],
+    lines: [["a", "database"], ["b", "database"]],
+    steps: [
+      {caption: "処理は、空いている接続を借ります。", events: [
+        {set: "result", text: "データベースとは、つないだままにしておく"},
+        {together: [{link: ["work1", "a"], tone: "request", label: "借りる"}, {set: "a", text: "使用中", tone: "request"}]},
+        {together: [{link: ["work2", "b"], tone: "request", label: "借りる"}, {set: "b", text: "使用中", tone: "request"}]},
+        {set: "work3", text: "空きを待つ", tone: "waiting"},
+        {set: "result", text: "上限の2本までなので、接続が増えすぎない", tone: "response"},
+      ]},
+      {caption: "返された接続を、次の処理が使います。", startsNewPage: true, events: [
+        {set: "b", text: "使用中"},
+        {set: "a", text: "使用中"},
+        {set: "work3", text: "空きを待つ"},
+        {set: "work1", text: "終わった", tone: "response"},
+        {together: [{link: ["work1", "a"], tone: "response", label: "返す"}, {set: "a", text: "接続A", tone: "response"}]},
+        {together: [
+          {link: ["work3", "a"], tone: "request", label: "借りる"},
+          {set: "a", text: "使用中", tone: "request"},
+          {set: "work3", text: "処理3"},
+        ]},
+        {set: "result", text: "つなぎ直さないので、すぐに使える", tone: "response"},
+      ]},
+      {caption: "使える接続がなくなり、全体が止まります。", startsNewPage: true, events: [
+        {set: "a", text: "使用中"},
+        {set: "b", text: "使用中"},
+        {set: "work1", text: "エラーで終了", tone: "failure"},
+        {set: "a", text: "返却なし", tone: "failure"},
+        {set: "work2", text: "エラーで終了", tone: "failure"},
+        {set: "b", text: "返却なし", tone: "failure"},
+        {set: "work3", text: "空きを待つ", tone: "waiting"},
+        {set: "result", text: "接続を返し忘れると、空きをずっと待つ", tone: "failure"},
+      ]},
+    ],
+  },
+
+  {
+    id: "tcp-idle", kind: "sequence",
+    participants: ["アプリ", "途中の機器\nNATなど", "データベース"],
+    steps: [
+      {caption: "途中の機器は、通す接続を記録しています。", events: [
+        {message: [0, 2], text: "SQL", tone: "request"},
+        {note: 1, text: "NATは、アドレスを\n書き換えるため\n接続を記録する", tone: "response"},
+        {message: [2, 0], text: "結果", tone: "response"},
+        {marker: "通信のない時間が続く"},
+        {note: 1, text: "使っていないとみなし\n記録を消す", tone: "failure"},
+      ]},
+      {caption: "記録がないので、次の通信が失敗します。", startsNewPage: true, events: [
+        {marker: "記録が消えた後"},
+        {message: [0, 1], text: "SQL", tone: "request"},
+        {note: 1, text: "知らない接続", tone: "failure"},
+        {message: [1, 0], text: "RST", detail: "拒否", tone: "failure"},
+        {note: 0, text: "Connection reset by peer\n（接続が切れた）", tone: "failure"},
+        {marker: "返事をせずに捨てる機器の場合"},
+        {message: [0, 1], text: "SQL", tone: "request", isLost: true},
+        {note: 0, text: "返事がないまま待つ", tone: "waiting"},
+      ]},
+      {caption: "確認の通信を続けると、記録が残ります。", startsNewPage: true, events: [
+        {marker: "keepaliveを有効にした場合"},
+        {message: [0, 2], text: "SQL", tone: "request"},
+        {message: [2, 0], text: "結果", tone: "response"},
+        {marker: "SQLを送らない間も、OSが送る"},
+        {message: [0, 2], text: "keepalive", detail: "記録が消える前に、接続を確認", tone: "request"},
+        {message: [2, 0], text: "ACK", tone: "response"},
+        {note: 1, text: "使っている\n→ 記録を残す", tone: "response"},
+        {message: [0, 2], text: "SQL", detail: "そのまま使える", tone: "request"},
+      ]},
+    ],
+  },
+
+  {
+    id: "tcp-diagnosis", kind: "block",
+    blocks: [
+      {id: "start", text: "1. 接続だけを試す", x: 0.25, width: 0.5, y: 0},
+      {id: "refused", text: "すぐ拒否", x: 0, width: 0.3, y: 58},
+      {id: "connected", text: "つながる", x: 0.35, width: 0.3, y: 58},
+      {id: "timedOut", text: "返事がない", x: 0.7, width: 0.3, y: 58},
+      {id: "refusedNext", text: "", x: 0, width: 0.3, y: 90, style: "note", lines: 3},
+      {id: "timedOutNext", text: "", x: 0.7, width: 0.3, y: 90, style: "note", lines: 4},
+      {id: "request", text: "", x: 0.25, width: 0.5, y: 172},
+      {id: "reset", text: "", x: 0, width: 0.31, y: 230},
+      {id: "silent", text: "", x: 0.345, width: 0.31, y: 230},
+      {id: "slow", text: "", x: 0.69, width: 0.31, y: 230},
+      {id: "resetNext", text: "", x: 0, width: 0.31, y: 262, style: "note", lines: 3},
+      {id: "silentNext", text: "", x: 0.345, width: 0.31, y: 262, style: "note", lines: 3},
+      {id: "slowNext", text: "", x: 0.69, width: 0.31, y: 262, style: "note", lines: 3},
+    ],
+    steps: [
+      {caption: "どこまで進むかで、調べる場所を絞ります。", events: [
+        {mark: ["start"], tone: "request"},
+        {together: [{link: ["start", "refused"], tone: "failure"}, {mark: ["refused"], tone: "failure"}]},
+        {set: "refusedNext", text: "相手には届いた\nプロセスと\nポートを見る", tone: "failure"},
+        {together: [{link: ["start", "timedOut"], tone: "failure"}, {mark: ["timedOut"], tone: "failure"}]},
+        {set: "timedOutNext", text: "途中で消えたか\n相手が停止中\n宛先と経路と\n許可を見る", tone: "failure"},
+        {together: [{link: ["start", "connected"], tone: "response"}, {mark: ["connected"], tone: "response"}]},
+      ]},
+      {caption: "つながるなら、その後の動きで分けます。", events: [
+        {together: [{link: ["connected", "request"], tone: "response"}, {set: "request", text: "2. データを送る", tone: "request"}]},
+        {together: [{link: ["request", "reset"], tone: "failure"}, {set: "reset", text: "途中で切れる", tone: "failure"}]},
+        {set: "resetNext", text: "相手か途中の機器\n相手のログと\n制限時間を見る", tone: "failure"},
+        {together: [{link: ["request", "silent"], tone: "failure"}, {set: "silent", text: "応答がない", tone: "failure"}]},
+        {set: "silentNext", text: "接続はできている\n相手のアプリの\n処理を見る", tone: "failure"},
+        {together: [{link: ["request", "slow"], tone: "note"}, {set: "slow", text: "遅い", tone: "note"}]},
+        {set: "slowNext", text: "届いてはいる\n距離と再送の\n数を見る", tone: "note"},
+      ]},
+    ],
+  },
+]

@@ -1,0 +1,455 @@
+// 動作は PostgreSQL 16 の READ COMMITTED で確かめたもの
+[
+  {
+    id: "tx-atomicity", kind: "block",
+    blocks: [
+      {id: "title", text: "トランザクションを使わない場合", x: 0, width: 1, y: 0, style: "label"},
+      {id: "appName", text: "アプリ", x: 0, width: 0.26, y: 28, style: "label"},
+      {id: "databaseName", text: "データベース", x: 0.64, width: 0.36, y: 28, style: "label"},
+      {id: "app", text: "300円を\n送金する", x: 0, width: 0.26, y: 56, lines: 6},
+      // 2本の矢印を、口座と同じ高さから出すための、表示しない四角
+      {id: "app1", text: "", x: 0, width: 0.26, y: 56},
+      {id: "app2", text: "", x: 0, width: 0.26, y: 126},
+      {id: "account1", text: "口座1：1,000円", x: 0.64, width: 0.36, y: 56},
+      {id: "accountNote", text: "", x: 0.64, width: 0.36, y: 91, style: "note"},
+      {id: "account2", text: "口座2：0円", x: 0.64, width: 0.36, y: 126},
+      {id: "result", text: "", x: 0, width: 1, y: 164, style: "note", lines: 2},
+    ],
+    steps: [
+      {caption: "途中で止まると、片方だけが更新されます。", events: [
+        {together: [{link: ["app1", "account1"], tone: "request", label: "300円を引く"}, {set: "account1", text: "口座1：700円", tone: "request"}]},
+        {set: "app", text: "途中で\n停止", tone: "failure"},
+        {link: ["app2", "account2"], tone: "failure", label: "300円を足す", isBlocked: true},
+        {set: "result", text: "300円が、どちらの口座にもない", tone: "failure"},
+      ]},
+      {caption: "確定の前に止まると、全部が取り消されます。", startsNewPage: true, events: [
+        {set: "title", text: "トランザクションにまとめ、途中で止まった場合"},
+        {set: "app", text: "BEGIN\nまとめ始める", tone: "request"},
+        {together: [{link: ["app1", "account1"], tone: "request", label: "300円を引く"}, {set: "account1", text: "口座1：700円", tone: "note"}]},
+        {set: "accountNote", text: "まだ確定していない", tone: "note"},
+        {set: "app", text: "途中で\n停止", tone: "failure"},
+        {together: [{set: "account1", text: "口座1：1,000円", tone: "response"}, {set: "accountNote", text: "取り消して戻す", tone: "response"}]},
+        {set: "result", text: "どちらの口座も、始める前のまま\n（切断や、エラー後に取り消すROLLBACKでも同じ）", tone: "response"},
+      ]},
+      {caption: "最後まで進むと、2つが同時に確定します。", startsNewPage: true, events: [
+        {set: "title", text: "トランザクションにまとめ、最後まで進んだ場合"},
+        {set: "app", text: "BEGIN\nまとめ始める", tone: "request"},
+        {together: [{link: ["app1", "account1"], tone: "request", label: "300円を引く"}, {set: "account1", text: "口座1：700円", tone: "note"}]},
+        {together: [{link: ["app2", "account2"], tone: "request", label: "300円を足す"}, {set: "account2", text: "口座2：300円", tone: "note"}]},
+        {set: "accountNote", text: "まだ確定していない", tone: "note"},
+        {set: "app", text: "COMMIT\n確定する", tone: "response"},
+        {together: [{mark: ["account1", "account2"], tone: "response"}, {set: "accountNote", text: "2つとも確定", tone: "response"}]},
+        {set: "result", text: "全部行うか、1つも行わないかのどちらか（原子性）\n直後にサーバーが落ちても、失われない", tone: "response"},
+      ]},
+    ],
+  },
+
+  {
+    id: "tx-isolation", kind: "sequence",
+    participants: ["処理A\n在庫を2回読む", "データベース", "処理B\n在庫を変える"],
+    steps: [
+      {caption: "1つのトランザクションの中で、2回読みます。", events: [
+        {marker: "分離レベル（見える範囲の設定）：READ COMMITTED"},
+        {note: 0, text: "トランザクションを始める"},
+        {message: [0, 1], text: "在庫を読む", tone: "request"},
+        {message: [1, 0], text: "10個", tone: "response"},
+      ]},
+      {caption: "間に確定した変更が、途中で見えます。", events: [
+        {message: [2, 1], text: "3個に変える", detail: "COMMITで確定", tone: "request"},
+        {message: [0, 1], text: "もう一度読む", tone: "request"},
+        {message: [1, 0], text: "3個", detail: "いま確定している値", tone: "note"},
+        {note: 0, text: "途中で値が変わった"},
+      ]},
+      {caption: "分離レベルを変えて、同じことをします。", startsNewPage: true, events: [
+        {marker: "分離レベル（見える範囲の設定）：REPEATABLE READ"},
+        {note: 0, text: "トランザクションを始める"},
+        {message: [0, 1], text: "在庫を読む", tone: "request"},
+        {message: [1, 0], text: "10個", tone: "response"},
+      ]},
+      {caption: "最初に読んだ時点の値を、見続けます。", events: [
+        {message: [2, 1], text: "3個に変える", detail: "COMMITで確定", tone: "request"},
+        {message: [0, 1], text: "もう一度読む", tone: "request"},
+        {message: [1, 0], text: "10個", detail: "最初に読んだ時点", tone: "response"},
+        {note: 0, text: "終わるまで値が変わらない", tone: "response"},
+      ]},
+    ],
+  },
+
+  {
+    id: "tx-lost-update", kind: "block",
+    blocks: [
+      {id: "title", text: "トランザクションを使い、同時に1個ずつ売る場合", x: 0, width: 1, y: 0, style: "label"},
+      {id: "result", text: "", x: 0, width: 1, y: 136, style: "note", lines: 2},
+      {id: "aName", text: "処理A\n1個売る", x: 0, width: 0.28, y: 26, style: "label", lines: 2},
+      {id: "a", text: " ", x: 0, width: 0.28, y: 72, lines: 3},
+      // 矢印の両端にする、表示しない四角。id の末尾が Top の四角は上の矢印（読む）、Bottom の四角は下の矢印（書く）に使う
+      {id: "aTop", text: "", x: 0, width: 0.28, y: 73},
+      {id: "aBottom", text: "", x: 0, width: 0.28, y: 99},
+      {id: "stockName", text: "データベース", x: 0.38, width: 0.24, y: 26, style: "label", lines: 2},
+      {id: "stock", text: "在庫\n10個", x: 0.38, width: 0.24, y: 72, lines: 3},
+      {id: "stockTop", text: "", x: 0.38, width: 0.24, y: 73},
+      {id: "stockBottom", text: "", x: 0.38, width: 0.24, y: 99},
+      {id: "bName", text: "処理B\n1個売る", x: 0.72, width: 0.28, y: 26, style: "label", lines: 2},
+      {id: "b", text: " ", x: 0.72, width: 0.28, y: 72, lines: 3},
+      {id: "bTop", text: "", x: 0.72, width: 0.28, y: 73},
+      {id: "bBottom", text: "", x: 0.72, width: 0.28, y: 99},
+    ],
+    steps: [
+      {caption: "書く前に、もう1つの処理が割り込みます。", events: [
+        {together: [{link: ["stockTop", "aTop"], tone: "response", label: "読む"}, {set: "a", text: "10個", tone: "response"}]},
+        {together: [{link: ["stockTop", "bTop"], tone: "response", label: "読む"}, {set: "b", text: "10個", tone: "response"}]},
+      ]},
+      {caption: "それぞれが計算して、書き戻します。", events: [
+        {set: "a", text: "10個\n10 − 1 = 9", tone: "request"},
+        {together: [{link: ["aBottom", "stockBottom"], tone: "request", label: "書く"}, {set: "stock", text: "在庫\n9個", tone: "request"}]},
+        {set: "b", text: "10個\n10 − 1 = 9", tone: "request"},
+        {together: [{link: ["bBottom", "stockBottom"], tone: "failure", label: "書く"}, {set: "stock", text: "在庫\n9個", tone: "failure"}]},
+        {set: "result", text: "Aの9個を、Bの9個で上書きした\nAが売った1個分が消える", tone: "failure"},
+      ]},
+      {caption: "2個売れたのに、1個しか減っていません。", events: [
+        {set: "stock", text: "在庫\n9個\n正しくは8個", tone: "failure"},
+        {set: "result", text: "これが、更新の消失（ロストアップデート）\n初期設定の分離レベルでは、エラーも出ない", tone: "failure"},
+      ]},
+    ],
+  },
+
+  {
+    id: "tx-single-update", kind: "block",
+    blocks: [
+      {id: "title", text: "計算と更新を、1つのUPDATEで行う場合", x: 0, width: 1, y: 0, style: "label"},
+      {id: "result", text: "", x: 0, width: 1, y: 136, style: "note", lines: 2},
+      {id: "aName", text: "処理A\n1個売る", x: 0, width: 0.28, y: 26, style: "label", lines: 2},
+      {id: "a", text: " ", x: 0, width: 0.28, y: 72, lines: 3},
+      // 矢印の両端にする、表示しない四角。id の末尾が Top の四角は上の矢印（実行）、Bottom の四角は下の矢印（結果）に使う
+      {id: "aTop", text: "", x: 0, width: 0.28, y: 73},
+      {id: "aBottom", text: "", x: 0, width: 0.28, y: 99},
+      {id: "stockName", text: "データベース", x: 0.38, width: 0.24, y: 26, style: "label", lines: 2},
+      {id: "stock", text: "在庫\n10個", x: 0.38, width: 0.24, y: 72, lines: 3},
+      {id: "stockTop", text: "", x: 0.38, width: 0.24, y: 73},
+      {id: "stockBottom", text: "", x: 0.38, width: 0.24, y: 99},
+      {id: "bName", text: "処理B\n1個売る", x: 0.72, width: 0.28, y: 26, style: "label", lines: 2},
+      {id: "b", text: " ", x: 0.72, width: 0.28, y: 72, lines: 3},
+      {id: "bTop", text: "", x: 0.72, width: 0.28, y: 73},
+      {id: "bBottom", text: "", x: 0.72, width: 0.28, y: 99},
+    ],
+    steps: [
+      {caption: "計算は、データベースの中で行います。", events: [
+        {set: "a", text: "1個減らす\nUPDATE", tone: "request"},
+        {together: [
+          {link: ["aTop", "stockTop"], tone: "request", label: "実行"},
+          {set: "stock", text: "在庫\n10 − 1 = 9\nAがロック中", tone: "request"},
+        ]},
+      ]},
+      {caption: "後のSQLは、先のSQLの確定を待ちます。", events: [
+        {set: "b", text: "1個減らす\nUPDATE", tone: "request"},
+        {link: ["bTop", "stockTop"], tone: "failure", label: "実行", isBlocked: true},
+        {set: "b", text: "1個減らす\nUPDATE\nAを待つ", tone: "waiting"},
+      ]},
+      {caption: "待った後に、更新後の値から計算します。", startsNewPage: true, events: [
+        {set: "a", text: "1個減らす\nUPDATE"},
+        {set: "stock", text: "在庫\n10 − 1 = 9\nAがロック中"},
+        {set: "b", text: "1個減らす\nUPDATE\nAを待つ"},
+        {together: [{set: "a", text: "COMMIT\n確定", tone: "response"}, {set: "stock", text: "在庫\n9個\nロックが外れた", tone: "response"}]},
+        {together: [
+          {link: ["bTop", "stockTop"], tone: "request", label: "実行"},
+          {set: "stock", text: "在庫\n9 − 1 = 8", tone: "response"},
+          {set: "b", text: "1個減らす\nUPDATE", tone: "request"},
+        ]},
+        {set: "result", text: "2個売れて、2個減った", tone: "response"},
+      ]},
+      {caption: "更新した件数で、在庫切れが分かります。", startsNewPage: true, events: [
+        {set: "title", text: "在庫がないときに、同じUPDATEを行う場合"},
+        {set: "stock", text: "在庫\n0個"},
+        {set: "bName", text: ""},
+        {set: "b", text: ""},
+        {set: "a", text: "1個減らす\nUPDATE", tone: "request"},
+        {together: [{link: ["aTop", "stockTop"], tone: "request", label: "実行"}, {set: "stock", text: "在庫\n0個\n変えない", tone: "failure"}]},
+        {together: [{link: ["stockBottom", "aBottom"], tone: "failure", label: "0件"}, {set: "a", text: "在庫切れと\n判断する", tone: "failure"}]},
+        {set: "result", text: "条件の stock > 0 を満たす行がない\n→ 更新した件数が、0件になる", tone: "note"},
+      ]},
+    ],
+  },
+
+  {
+    id: "tx-row-lock", kind: "block",
+    blocks: [
+      {id: "title", text: "悲観的ロック：FOR UPDATEで、行をロックして読む", x: 0, width: 1, y: 0, style: "label"},
+      {id: "result", text: "", x: 0, width: 1, y: 136, style: "note", lines: 2},
+      {id: "aName", text: "処理A\n1個売る", x: 0, width: 0.28, y: 26, style: "label", lines: 2},
+      {id: "a", text: " ", x: 0, width: 0.28, y: 72, lines: 3},
+      // 矢印の両端にする、表示しない四角。id の末尾が Top の四角は上の矢印（読む）、Bottom の四角は下の矢印（書く）に使う
+      {id: "aTop", text: "", x: 0, width: 0.28, y: 73},
+      {id: "aBottom", text: "", x: 0, width: 0.28, y: 99},
+      {id: "stockName", text: "データベース", x: 0.38, width: 0.24, y: 26, style: "label", lines: 2},
+      {id: "stock", text: "在庫\n10個", x: 0.38, width: 0.24, y: 72, lines: 3},
+      {id: "stockTop", text: "", x: 0.38, width: 0.24, y: 73},
+      {id: "stockBottom", text: "", x: 0.38, width: 0.24, y: 99},
+      {id: "bName", text: "処理B\n1個売る", x: 0.72, width: 0.28, y: 26, style: "label", lines: 2},
+      {id: "b", text: " ", x: 0.72, width: 0.28, y: 72, lines: 3},
+      {id: "bTop", text: "", x: 0.72, width: 0.28, y: 73},
+      {id: "bBottom", text: "", x: 0.72, width: 0.28, y: 99},
+    ],
+    steps: [
+      {caption: "先に来た処理が、行をロックして読みます。", events: [
+        {set: "a", text: "ロックして\n読みたい", tone: "request"},
+        {set: "stock", text: "在庫\n10個\nAがロック中", tone: "note"},
+        {together: [{link: ["stockTop", "aTop"], tone: "response", label: "読む"}, {set: "a", text: "10個", tone: "response"}]},
+      ]},
+      {caption: "後から来た処理は、先の処理の終了を待ちます。", events: [
+        {set: "b", text: "ロックして\n読みたい", tone: "request"},
+        {link: ["bTop", "stockTop"], tone: "failure", label: "読む", isBlocked: true},
+        {set: "b", text: "ロックして\n読みたい\nAを待つ", tone: "waiting"},
+        {set: "result", text: "Aが終わるまで、ほかの処理は\n更新もロックもできない"},
+      ]},
+      {caption: "確定すると、ロックが外れます。", startsNewPage: true, events: [
+        {set: "stock", text: "在庫\n10個\nAがロック中"},
+        {set: "a", text: "10個"},
+        {set: "b", text: "ロックして\n読みたい\nAを待つ"},
+        {set: "a", text: "10個\n10 − 1 = 9", tone: "request"},
+        {together: [
+          {link: ["aBottom", "stockBottom"], tone: "request", label: "書く"},
+          {set: "stock", text: "在庫\n9個\nAがロック中", tone: "request"},
+        ]},
+        {together: [{set: "a", text: "COMMIT\n確定", tone: "response"}, {set: "stock", text: "在庫\n9個\nロックが外れた", tone: "response"}]},
+      ]},
+      {caption: "待っていた処理は、更新後の値を読みます。", events: [
+        {together: [
+          {link: ["stockTop", "bTop"], tone: "response", label: "読む"},
+          {set: "b", text: "9個", tone: "response"},
+          {set: "stock", text: "在庫\n9個\nBがロック中", tone: "note"},
+        ]},
+        {set: "b", text: "9個\n9 − 1 = 8", tone: "request"},
+        {together: [{link: ["bBottom", "stockBottom"], tone: "request", label: "書く"}, {set: "stock", text: "在庫\n8個", tone: "response"}]},
+        {set: "result", text: "2個売れて、2個減った", tone: "response"},
+      ]},
+    ],
+  },
+
+  {
+    id: "tx-optimistic", kind: "sequence",
+    participants: ["担当者A\n商品を編集する", "データベース\n商品の行", "担当者B\n商品を編集する"],
+    steps: [
+      {caption: "内容と一緒に、番号も画面に持たせます。", events: [
+        {marker: "楽観的ロック：保存するときに、競合を調べる"},
+        {message: [1, 0], text: "商品の内容", detail: "バージョン番号 1", tone: "response"},
+        {message: [1, 2], text: "商品の内容", detail: "バージョン番号 1", tone: "response"},
+        {note: 1, text: "人が編集する間は長いので\n行をロックしない", tone: "waiting"},
+      ]},
+      {caption: "読んだときのままなら、保存できます。", events: [
+        {message: [0, 1], text: "保存", detail: "番号が1なら", tone: "request"},
+        {note: 1, text: "番号が1なので保存し、2に進める", tone: "response"},
+      ]},
+      {caption: "変わっていたら、保存せずに知らせます。", startsNewPage: true, events: [
+        {marker: "Bも、番号1の画面から保存する"},
+        {message: [2, 1], text: "保存", detail: "番号が1なら", tone: "request"},
+        {note: 1, text: "もう2なので、保存しない\nAの変更は、消されずに残る"},
+        {message: [1, 2], text: "更新 0件", tone: "failure"},
+        {note: 2, text: "アプリが競合と判断し\n先に変更されたと知らせる", tone: "failure"},
+      ]},
+    ],
+  },
+
+  {
+    id: "tx-uniqueness", kind: "sequence",
+    participants: ["処理A\n1回目のボタン", "データベース\n配ったクーポン", "処理B\n2回目のボタン"],
+    steps: [
+      {caption: "2つの処理が、同時に確認します。", events: [
+        {note: 1, text: "クーポンは1人1枚\n同じ利用者がボタンを2回押した"},
+        {marker: "持っていないか確認してから、追加する場合"},
+        {message: [0, 1], text: "持っている?", tone: "request"},
+        {message: [1, 0], text: "まだない", tone: "response"},
+        {message: [2, 1], text: "持っている?", tone: "request"},
+        {message: [1, 2], text: "まだない", tone: "response"},
+      ]},
+      {caption: "どちらも、追加に進んでしまいます。", events: [
+        {message: [0, 1], text: "1枚追加", tone: "request"},
+        {message: [2, 1], text: "1枚追加", tone: "request"},
+        {note: 1, text: "1人1枚のはずが、2枚になった\nまだない行は、ロックできない", tone: "failure"},
+      ]},
+      {caption: "データベースが、2枚目を断ります。", startsNewPage: true, events: [
+        {marker: "一意制約（同じ値の登録を断る設定）を付ける場合"},
+        {message: [0, 1], text: "1枚追加", tone: "request"},
+        {note: 1, text: "1枚目を登録", tone: "response"},
+        {message: [2, 1], text: "1枚追加", tone: "request"},
+        {note: 1, text: "同じ利用者の行がもうある", tone: "failure"},
+        {message: [1, 2], text: "重複エラー", tone: "failure"},
+        {note: 1, text: "同時に追加しても、1枚のまま", tone: "response"},
+      ]},
+    ],
+  },
+
+  {
+    id: "tx-deadlock", kind: "block",
+    blocks: [
+      {id: "title", text: "2つの処理が、逆の順にロックする場合", x: 0, width: 1, y: 0, style: "label"},
+      {id: "account1", text: "口座1\n空き", x: 0.37, width: 0.26, y: 30, lines: 2},
+      {id: "a", text: "処理A\n1から2へ送金", x: 0, width: 0.27, y: 106, lines: 2},
+      {id: "center", text: "", x: 0.33, width: 0.34, y: 106, style: "note", lines: 2},
+      {id: "b", text: "処理B\n2から1へ送金", x: 0.73, width: 0.27, y: 106, lines: 2},
+      {id: "account2", text: "口座2\n空き", x: 0.37, width: 0.26, y: 182, lines: 2},
+      {id: "result", text: "", x: 0, width: 1, y: 232, style: "note"},
+      // 途中で止まる矢印の文字が処理の四角に重ならないよう、処理Aの下の辺と処理Bの上の辺から引くための、表示しない四角
+      {id: "aBottom", text: "", x: 0.2, width: 0, y: 134},
+      {id: "bTop", text: "", x: 0.8, width: 0, y: 92},
+      // 右の処理の矢印を、左の処理の矢印と対称に引くための、表示しない四角
+      {id: "bLeft", text: "", x: 0.73, width: 0, y: 106, lines: 2},
+      {id: "account1Right", text: "", x: 0.63, width: 0, y: 30, lines: 2},
+      {id: "account2Right", text: "", x: 0.63, width: 0, y: 182, lines: 2},
+    ],
+    steps: [
+      {caption: "それぞれが、最初の口座をロックします。", events: [
+        {together: [{link: ["a", "account1"], tone: "request", label: "更新"}, {set: "account1", text: "口座1\nAがロック中", tone: "request"}]},
+        {together: [{link: ["bLeft", "account2Right"], tone: "note", label: "更新"}, {set: "account2", text: "口座2\nBがロック中", tone: "note"}]},
+        {set: "result", text: "ロック中の口座は、ほかの処理が更新できない"},
+      ]},
+      {caption: "次に、相手がロックした口座が必要です。", events: [
+        {together: [
+          {link: ["aBottom", "account2"], tone: "failure", label: "更新", isBlocked: true},
+          {set: "a", text: "処理A\nBを待つ", tone: "waiting"},
+        ]},
+        {together: [
+          {link: ["bTop", "account1Right"], tone: "failure", label: "更新", isBlocked: true},
+          {set: "b", text: "処理B\nAを待つ", tone: "waiting"},
+        ]},
+        {set: "center", text: "互いに待ち\n先に進めない", tone: "failure"},
+        {set: "result", text: "この状態を、デッドロックと呼ぶ", tone: "failure"},
+      ]},
+      {caption: "データベースが、片方を失敗させます。", startsNewPage: true, events: [
+        {set: "account1", text: "口座1\nAがロック中"},
+        {set: "account2", text: "口座2\nBがロック中"},
+        {set: "a", text: "処理A\nBを待つ"},
+        {set: "b", text: "処理B\nAを待つ"},
+        {set: "center", text: "データベースが\n検出し、Aを止める", tone: "note"},
+        {together: [{set: "a", text: "処理A\nエラーで終了", tone: "failure"}, {set: "account1", text: "口座1\n空き"}]},
+        {together: [
+          {link: ["bLeft", "account1Right"], tone: "response", label: "更新"},
+          {set: "account1", text: "口座1\nBがロック中", tone: "response"},
+          {mark: ["account2"], tone: "response"},
+          {set: "b", text: "処理B\n先へ進む", tone: "response"},
+        ]},
+        {set: "result", text: "Aのロックが外れたので、Bは進める", tone: "response"},
+      ]},
+    ],
+  },
+
+  {
+    id: "tx-deadlock-prevention", kind: "block",
+    blocks: [
+      {id: "title", text: "どの処理も、番号の小さい順にロックする場合", x: 0, width: 1, y: 0, style: "label"},
+      {id: "account1", text: "口座1\n空き", x: 0.37, width: 0.26, y: 30, lines: 2},
+      {id: "a", text: "処理A\n1から2へ送金", x: 0, width: 0.27, y: 106, lines: 2},
+      {id: "center", text: "", x: 0.33, width: 0.34, y: 106, style: "note", lines: 2},
+      {id: "b", text: "処理B\n2から1へ送金", x: 0.73, width: 0.27, y: 106, lines: 2},
+      {id: "account2", text: "口座2\n空き", x: 0.37, width: 0.26, y: 182, lines: 2},
+      {id: "result", text: "", x: 0, width: 1, y: 232, style: "note"},
+      {id: "aBottom", text: "", x: 0.2, width: 0, y: 134},
+      // 途中で止まる矢印の文字が処理の四角に重ならないよう、処理Bの上の辺から引くための、表示しない四角
+      {id: "bTop", text: "", x: 0.8, width: 0, y: 92},
+      // 右の処理の矢印を、左の処理の矢印と対称に引くための、表示しない四角
+      {id: "bLeft", text: "", x: 0.73, width: 0, y: 106, lines: 2},
+      {id: "account1Right", text: "", x: 0.63, width: 0, y: 30, lines: 2},
+      {id: "account2Right", text: "", x: 0.63, width: 0, y: 182, lines: 2},
+    ],
+    steps: [
+      {caption: "先に来た処理が、口座1をロックします。", events: [
+        {together: [{link: ["a", "account1"], tone: "request", label: "ロック"}, {set: "account1", text: "口座1\nAがロック中", tone: "request"}]},
+      ]},
+      {caption: "逆向きの送金でも、口座1から始めます。", events: [
+        {together: [
+          {link: ["bTop", "account1Right"], tone: "failure", label: "ロック", isBlocked: true},
+          {set: "b", text: "処理B\nAを待つ", tone: "waiting"},
+        ]},
+        {set: "result", text: "Bは口座2をロックしていないので、Aは待たない"},
+      ]},
+      {caption: "先の処理は、待たずに最後まで進めます。", events: [
+        {together: [{link: ["a", "account2"], tone: "request", label: "ロック"}, {set: "account2", text: "口座2\nAがロック中", tone: "request"}]},
+        {together: [
+          {set: "a", text: "処理A\n送金を確定", tone: "response"},
+          {set: "account1", text: "口座1\nロックが外れた", tone: "response"},
+          {set: "account2", text: "口座2\nロックが外れた", tone: "response"},
+          {set: "result", text: ""},
+        ]},
+      ]},
+      {caption: "終わると、待っていた処理が進みます。", startsNewPage: true, events: [
+        {set: "a", text: "処理A\n送金を確定"},
+        {set: "b", text: "処理B\nAを待つ"},
+        {together: [{link: ["bLeft", "account1Right"], tone: "note", label: "ロック"}, {set: "account1", text: "口座1\nBがロック中", tone: "note"}]},
+        {together: [{link: ["bLeft", "account2Right"], tone: "note", label: "ロック"}, {set: "account2", text: "口座2\nBがロック中", tone: "note"}]},
+        {set: "b", text: "処理B\n続きを実行", tone: "response"},
+        {set: "result", text: "待つのはBだけで、互いに待つことはない", tone: "response"},
+      ]},
+    ],
+  },
+
+  // 左側に行の名前を書き、帯の横の位置と長さは時刻に合わせる。x は 0.24 ＋ 0.76 × 時刻 ÷ 86、width は 0.76 × 時刻の差 ÷ 86 − 0.004
+  {
+    id: "tx-long", kind: "block",
+    blocks: [
+      {id: "title", text: "トランザクションの中で、APIを呼ぶ場合", x: 0, width: 1, y: 0, style: "label"},
+      {id: "apiName", text: "決済API\n外部のサービス", x: 0, width: 0.23, y: 28, style: "label", lines: 2},
+      {id: "aName", text: "処理A\n注文を決済する", x: 0, width: 0.23, y: 92, style: "label", lines: 2},
+      {id: "rowName", text: "データベース\n注文の行", x: 0, width: 0.23, y: 141, style: "label", lines: 2},
+      {id: "bName", text: "処理B\n同じ行を使う", x: 0, width: 0.23, y: 213, style: "label", lines: 2},
+      {id: "api", text: "", x: 0.363721, width: 0.402512, y: 35},
+      {id: "aStart", text: "", x: 0.24, width: 0.119721, y: 92, lines: 2},
+      {id: "aWait", text: "", x: 0.363721, width: 0.402512, y: 92, lines: 2},
+      {id: "aEnd", text: "", x: 0.770233, width: 0.119721, y: 92, lines: 2},
+      {id: "locked", text: "", x: 0.24, width: 0.649953, y: 148},
+      {id: "lockedStart", text: "", x: 0.24, width: 0.119721, y: 148},
+      {id: "unlocked", text: "", x: 0.363721, width: 0.402512, y: 148},
+      {id: "lockedEnd", text: "", x: 0.770233, width: 0.119721, y: 148},
+      {id: "bWait", text: "", x: 0.416744, width: 0.473209, y: 220},
+      {id: "bLate", text: "", x: 0.893953, width: 0.102047, y: 220},
+      {id: "bEarly", text: "", x: 0.416744, width: 0.119721, y: 220},
+      {id: "bNote", text: "", x: 0.55814, width: 0.43786, y: 220, style: "note"},
+      // 決まった時刻から矢印を引くための、表示しない四角
+      {id: "a14", text: "", x: 0.362558, width: 0.02, y: 92, lines: 2},
+      {id: "api14", text: "", x: 0.362558, width: 0.02, y: 35},
+      {id: "a60", text: "", x: 0.751395, width: 0.02, y: 92, lines: 2},
+      {id: "api60", text: "", x: 0.751395, width: 0.02, y: 35},
+      {id: "b20", text: "", x: 0.468605, width: 0.02, y: 220},
+      {id: "row20", text: "", x: 0.468605, width: 0.02, y: 148},
+      {id: "row74", text: "", x: 0.901628, width: 0.02, y: 148},
+      {id: "b74", text: "", x: 0.901628, width: 0.02, y: 220},
+      {id: "axis", text: "→ 時間", x: 0, width: 0.23, y: 256, style: "label"},
+      {id: "result", text: "", x: 0.24, width: 0.76, y: 256, style: "note"},
+    ],
+    steps: [
+      {caption: "応答を待つ間も、行のロックが続きます。", events: [
+        {together: [{set: "aStart", text: "更新", tone: "note"}, {set: "locked", text: "確定するまで、ロックしたまま", tone: "note"}]},
+        {together: [
+          {link: ["a14", "api14"], tone: "request", label: "呼ぶ"},
+          {set: "api", text: "決済する", tone: "request"},
+          {set: "aWait", text: "応答を待つ", tone: "waiting"},
+        ]},
+        {together: [
+          {link: ["b20", "row20"], tone: "failure", label: "更新したい", isBlocked: true},
+          {set: "bWait", text: "ロックが外れるまで待つ", tone: "waiting"},
+        ]},
+      ]},
+      {caption: "確定するまで、ほかの処理は進めません。", events: [
+        {together: [{link: ["api60", "a60"], tone: "response", label: "応答"}, {set: "aEnd", text: "確定", tone: "response"}]},
+        {together: [{link: ["row74", "b74"], tone: "response", label: "外れる"}, {set: "bLate", text: "更新", tone: "response"}]},
+        {set: "result", text: "APIが遅いほど、Bも長く待つ", tone: "failure"},
+      ]},
+      {caption: "先に確定すると、ロックは短く済みます。", startsNewPage: true, events: [
+        {set: "title", text: "先に確定してから、APIを呼ぶ場合"},
+        {together: [{set: "aStart", text: "受付\n確定", tone: "response"}, {set: "lockedStart", text: "ロック", tone: "note"}]},
+        {together: [
+          {link: ["a14", "api14"], tone: "request", label: "呼ぶ"},
+          {set: "api", text: "決済する", tone: "request"},
+          {set: "aWait", text: "応答を待つ", tone: "waiting"},
+          {set: "unlocked", text: "ロックしていない", tone: "response"},
+        ]},
+        {together: [{link: ["b20", "row20"], tone: "response"}, {set: "bEarly", text: "更新", tone: "response"}]},
+        {set: "bNote", text: "待たずに終わる", tone: "response"},
+        {together: [
+          {link: ["api60", "a60"], tone: "response", label: "応答"},
+          {set: "aEnd", text: "結果\n保存", tone: "response"},
+          {set: "lockedEnd", text: "ロック", tone: "note"},
+        ]},
+        {set: "result", text: "APIが遅くても、Bは待たない", tone: "response"},
+      ]},
+    ],
+  },
+]

@@ -132,3 +132,28 @@ private struct MessageDiagramView: View {
         .overlay(alignment: .leading) { part.color.frame(width: 3).opacity(progress.part(0, 0.3)) }
     }
 }
+
+extension MessageDiagram: DiagramSetting {
+    init(_ field: SettingFields) throws {
+        try self.init(messages: field("messages"), steps: field("steps"))
+    }
+}
+
+extension MessageDiagram.Message: SettingValue {
+    init(_ field: SettingFields) throws {
+        try self.init(title: field("title"), parts: field("parts"))
+    }
+}
+
+extension MessageDiagram.Part: SettingValue {
+    init(_ field: SettingFields) throws {
+        try self.init(name: field("name"), lines: field("lines"), color: field("color", in: Color.diagramColors))
+        try field.update(&note, "note")
+    }
+}
+
+extension MessageDiagram.Step: SettingValue {
+    init(_ field: SettingFields) throws {
+        try self.init(caption: field("caption"), message: field("message"), parts: field("parts"))
+    }
+}

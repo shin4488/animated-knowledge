@@ -1,0 +1,463 @@
+// 動作と数値は、Docker 29.8.1 と Node.js 24 で動かして確かめたもの
+[
+  {
+    id: "docker-why", kind: "region",
+    regions: [
+      {title: "自分のPC", x: 0, width: 0.44, y: 30, height: 126},
+      {title: "サーバー", x: 0.56, width: 0.44, y: 30, height: 126},
+      {title: "イメージ", x: 0.02, width: 0.4, y: 52, height: 98, steps: [1, 2], tones: {"1": "request", "2": "request"}},
+      {title: "同じイメージ", x: 0.58, width: 0.4, y: 52, height: 98, steps: [2, 2], tones: {"2": "response"}},
+    ],
+    blocks: [
+      {id: "title", text: "", x: 0, width: 1, y: 0, style: "label"},
+      {id: "state1", text: "", x: 0.04, width: 0.36, y: 50, style: "label"},
+      {id: "code1", text: "アプリのコード", x: 0.04, width: 0.36, y: 76},
+      {id: "node1", text: "実行環境\nNode.js 24", x: 0.04, width: 0.36, y: 106, lines: 2},
+      {id: "state2", text: "", x: 0.6, width: 0.36, y: 50, style: "label"},
+      {id: "code2", text: "", x: 0.6, width: 0.36, y: 76},
+      {id: "node2", text: "", x: 0.6, width: 0.36, y: 106, lines: 2},
+      // イメージの枠どうしを矢印で結ぶための、見えない四角
+      {id: "image1", text: "", x: 0.02, width: 0.4, y: 88},
+      {id: "image2", text: "", x: 0.58, width: 0.4, y: 88},
+      {id: "result", text: "", x: 0, width: 1, y: 164, style: "note", lines: 2},
+    ],
+    steps: [
+      {caption: "コードが同じでも、動かないことがあります。", startsNewPage: true, events: [
+        {set: "title", text: "コードだけを渡す場合"},
+        {set: "node2", text: "実行環境\nNode.js 22"},
+        {together: [{mark: ["code1", "node1"], tone: "response"}, {set: "state1", text: "動く", tone: "response"}]},
+        {together: [{link: ["code1", "code2"], tone: "request", label: "渡す"}, {set: "code2", text: "アプリのコード", tone: "request"}]},
+        {together: [{mark: ["node2"], tone: "failure"}, {set: "state2", text: "エラー", tone: "failure"}]},
+        {set: "result", text: "サーバーのNode.jsが古く、使った関数がない\nRegExp.escape is not a function", tone: "failure"},
+      ]},
+      {caption: "動かすのに必要なものを、まとめて用意します。", startsNewPage: true, events: [
+        {set: "title", text: "イメージで渡す場合"},
+        {mark: ["code1", "node1"], tone: "request"},
+        {set: "result", text: "コード、実行環境、ライブラリ、OSのファイルを\n1つのイメージにまとめる", tone: "request"},
+      ]},
+      {caption: "渡した先でも、同じ環境で動きます。", events: [
+        {together: [
+          {link: ["image1", "image2"], tone: "request", label: "渡す"},
+          {set: "code2", text: "アプリのコード", tone: "response"},
+          {set: "node2", text: "実行環境\nNode.js 24", tone: "response"},
+        ]},
+        {set: "result", text: "PCと同じように動く\n（サーバーに、Node.jsを入れなくてよい）", tone: "response"},
+      ]},
+    ],
+  },
+
+  {
+    id: "docker-image", kind: "region",
+    regions: [
+      {title: "イメージ（起動の元）", x: 0, width: 0.56, y: 0, height: 116},
+      {title: "コンテナ1", x: 0, width: 0.47, y: 160, height: 146, steps: [1, 2]},
+      {title: "コンテナ2", x: 0.53, width: 0.47, y: 160, height: 146, steps: [2, 2]},
+    ],
+    blocks: [
+      {id: "app", text: "", x: 0.03, width: 0.5, y: 24},
+      {id: "node", text: "", x: 0.03, width: 0.5, y: 53},
+      {id: "os", text: "", x: 0.03, width: 0.5, y: 82},
+      {id: "imageNote", text: "", x: 0.6, width: 0.4, y: 37, style: "note", lines: 3},
+      {id: "from1", text: "", x: 0.1, width: 0.27, y: 90},
+      {id: "to1", text: "", x: 0.1, width: 0.27, y: 160},
+      {id: "from2", text: "", x: 0.3, width: 0.24, y: 90},
+      // 矢印の先が「コンテナ2」の文字に重ならないよう、右へ広げた見えない四角
+      {id: "to2", text: "", x: 0.53, width: 0.6, y: 160},
+      {id: "result", text: "", x: 0, width: 1, y: 314, style: "note", lines: 2},
+      {id: "process1", text: "", x: 0.03, width: 0.41, y: 184},
+      {id: "layer1", text: "", x: 0.03, width: 0.41, y: 244},
+      {id: "shared1", text: "", x: 0.03, width: 0.41, y: 273},
+      {id: "process2", text: "", x: 0.56, width: 0.41, y: 184},
+      {id: "layer2", text: "", x: 0.56, width: 0.41, y: 244},
+      {id: "shared2", text: "", x: 0.56, width: 0.41, y: 273},
+    ],
+    steps: [
+      {caption: "イメージは、必要なファイルのまとまりです。", events: [
+        {set: "os", text: "OSのファイル", tone: "request"},
+        {set: "node", text: "Node.js", tone: "request"},
+        {set: "app", text: "アプリ", tone: "request"},
+        {set: "imageNote", text: "3つの層を\n下から重ねたもの\n後から変更できない"},
+      ]},
+      {caption: "書き込めるのは、コンテナごとの層だけです。", events: [
+        {together: [
+          {link: ["from1", "to1"], tone: "request", label: "起動"},
+          {set: "process1", text: "動いているアプリ", tone: "response"},
+          {set: "shared1", text: "イメージの層"},
+        ]},
+        {set: "layer1", text: "書き込み層：空", tone: "note"},
+        {together: [{link: ["process1", "layer1"], tone: "note", label: "log.txtを書く"}, {set: "layer1", text: "書き込み層：log.txt", tone: "note"}]},
+      ]},
+      {caption: "同じイメージから、いくつでも起動できます。", events: [
+        {together: [
+          {link: ["from2", "to2"], tone: "request", label: "起動"},
+          {set: "process2", text: "動いているアプリ", tone: "response"},
+          {set: "shared2", text: "イメージの層"},
+        ]},
+        {set: "layer2", text: "書き込み層：空", tone: "note"},
+        {set: "result", text: "コンテナ1が書いたlog.txtは\nイメージにも、コンテナ2にもない"},
+      ]},
+    ],
+  },
+
+  {
+    id: "docker-process", kind: "region",
+    regions: [
+      {title: "ホスト（コンテナを動かすLinuxのマシン）", x: 0, width: 1, y: 0, height: 222},
+      {title: "コンテナ1", x: 0.03, width: 0.455, y: 26, height: 86, tones: {"2": "failure"}},
+      {title: "コンテナ2", x: 0.515, width: 0.455, y: 26, height: 86, tones: {"2": "response"}},
+    ],
+    blocks: [
+      {id: "p1", text: "node server.js", x: 0.06, width: 0.395, y: 50},
+      {id: "in1", text: "", x: 0.04, width: 0.435, y: 80, style: "label"},
+      {id: "from1", text: "", x: 0.07, width: 0.02, y: 86},
+      {id: "to1", text: "", x: 0.07, width: 0.02, y: 186},
+      {id: "out1", text: "", x: 0.11, width: 0.375, y: 128, style: "label", lines: 2},
+      {id: "p2", text: "postgres", x: 0.545, width: 0.395, y: 50},
+      {id: "in2", text: "", x: 0.525, width: 0.435, y: 80, style: "label"},
+      {id: "from2", text: "", x: 0.555, width: 0.02, y: 86},
+      {id: "to2", text: "", x: 0.555, width: 0.02, y: 186},
+      {id: "out2", text: "", x: 0.595, width: 0.375, y: 128, style: "label", lines: 2},
+      {id: "kernel", text: "カーネル（OSの中核）", x: 0.03, width: 0.94, y: 186},
+      {id: "result", text: "", x: 0, width: 1, y: 230, style: "note", lines: 2},
+    ],
+    steps: [
+      {caption: "コンテナは、ホストの中で動くプロセスです。", events: [
+        {together: [
+          {mark: ["p1", "p2"], tone: "response"},
+          {set: "in1", text: "ホストのプロセス", tone: "response"},
+          {set: "in2", text: "ホストのプロセス", tone: "response"},
+        ]},
+        {together: [
+          {link: ["from1", "to1"], tone: "request"},
+          {link: ["from2", "to2"], tone: "request"},
+          {set: "kernel", text: "1つのカーネル（OSの中核）を、一緒に使う", tone: "request"},
+        ]},
+        {set: "result", text: "OSごと動かす仮想マシンと違い\nホストのカーネルをそのまま使う", tone: "request"},
+      ]},
+      {caption: "ただし、見える範囲は分けられています。", events: [
+        {set: "out1", text: "ホストから見ると\nPID 10032"},
+        {set: "in1", text: "中から見ると PID 1", tone: "note"},
+        {set: "out2", text: "ホストから見ると\nPID 9955"},
+        {set: "in2", text: "中から見ると PID 1", tone: "note"},
+        {set: "result", text: "PID（プロセスの番号）も、ファイルも\nネットワークも、コンテナごとに別", tone: "note"},
+      ]},
+      {caption: "コンテナは、PID 1と一緒に止まります。", events: [
+        {together: [{mark: ["p1"], tone: "failure"}, {set: "in1", text: "PID 1 が終了", tone: "failure"}]},
+        {set: "out1", text: "→ コンテナ1も\n止まる", tone: "failure"},
+        {together: [{mark: ["p2"], tone: "response"}, {set: "in2", text: "動き続ける", tone: "response"}]},
+        {set: "result", text: "PID 1が動いている間だけ\nコンテナも動く", tone: "note"},
+      ]},
+    ],
+  },
+
+  {
+    id: "docker-cache", kind: "block",
+    blocks: [
+      {id: "title", text: "", x: 0, width: 1, y: 0, style: "label", lines: 2},
+      {id: "resultA", text: "", x: 0, width: 1, y: 188, style: "note"},
+      {id: "resultB", text: "", x: 0, width: 1, y: 234, style: "note"},
+      {id: "line0", text: "", x: 0, width: 0.56, y: 48, lines: 2},
+      {id: "status0", text: "", x: 0.57, width: 0.43, y: 48, style: "label", lines: 2},
+      {id: "line1", text: "", x: 0, width: 0.56, y: 94, lines: 2},
+      {id: "status1", text: "", x: 0.57, width: 0.43, y: 94, style: "label", lines: 2},
+      {id: "line2", text: "", x: 0, width: 0.56, y: 140, lines: 2},
+      {id: "status2", text: "", x: 0.57, width: 0.43, y: 140, style: "label", lines: 2},
+      {id: "line3", text: "", x: 0, width: 0.56, y: 186, lines: 2},
+      {id: "status3", text: "", x: 0.57, width: 0.43, y: 186, style: "label", lines: 2},
+    ],
+    steps: [
+      {caption: "上から順に実行し、結果を1行ごとに残します。", startsNewPage: true, events: [
+        {set: "title", text: "先にコードをコピーするDockerfile（作る手順）\n1回目のビルド（イメージを作る）"},
+        {set: "line0", text: "FROM node:24-slim\n元にするイメージ"},
+        {set: "line1", text: "COPY . .\nコードを全部コピー"},
+        {set: "line2", text: "RUN npm ci\nパッケージを入れる"},
+        {together: [{mark: ["line0"], tone: "request"}, {set: "status0", text: "実行した結果を\n層として残す", tone: "request"}]},
+        {together: [{mark: ["line1"], tone: "request"}, {set: "status1", text: "実行した結果を\n層として残す", tone: "request"}]},
+        {together: [{mark: ["line2"], tone: "request"}, {set: "status2", text: "実行した結果を\n層として残す", tone: "request"}]},
+      ]},
+      {caption: "変わった行から下は、全部やり直しです。", startsNewPage: true, events: [
+        {set: "title", text: "先にコードをコピーするDockerfile（作る手順）\nコードを1行直して、もう一度ビルド"},
+        {set: "line0", text: "FROM node:24-slim\n元にするイメージ"},
+        {set: "line1", text: "COPY . .\nコードを全部コピー"},
+        {set: "line2", text: "RUN npm ci\nパッケージを入れる"},
+        {together: [{mark: ["line0"], tone: "response"}, {set: "status0", text: "前回の結果を使う\n（キャッシュ）", tone: "response"}]},
+        {together: [{mark: ["line1"], tone: "failure"}, {set: "status1", text: "コードが変わった\n→ やり直し", tone: "failure"}]},
+        {together: [{mark: ["line2"], tone: "failure"}, {set: "status2", text: "上が変わったので\nここもやり直し", tone: "failure"}]},
+        {set: "resultA", text: "直すたびに、パッケージを全部入れ直す", tone: "failure"},
+      ]},
+      {caption: "よく変わるコードを、最後にコピーします。", startsNewPage: true, events: [
+        {set: "title", text: "コードを最後にコピーするDockerfile（作る手順）\n1回目のビルド（イメージを作る）"},
+        {set: "line0", text: "FROM node:24-slim\n元にするイメージ"},
+        {set: "line1", text: "COPY package*.json ./\nパッケージの一覧だけ"},
+        {set: "line2", text: "RUN npm ci\nパッケージを入れる"},
+        {set: "line3", text: "COPY . .\nコードを全部コピー"},
+        {together: [
+          {together: [{mark: ["line0"], tone: "request"}, {set: "status0", text: "実行した結果を\n層として残す", tone: "request"}]},
+          {together: [{mark: ["line1"], tone: "request"}, {set: "status1", text: "実行した結果を\n層として残す", tone: "request"}]},
+          {together: [{mark: ["line2"], tone: "request"}, {set: "status2", text: "実行した結果を\n層として残す", tone: "request"}]},
+          {together: [{mark: ["line3"], tone: "request"}, {set: "status3", text: "実行した結果を\n層として残す", tone: "request"}]},
+        ]},
+      ]},
+      {caption: "変わった行が下にあるので、やり直しが減ります。", startsNewPage: true, events: [
+        {set: "title", text: "コードを最後にコピーするDockerfile（作る手順）\nコードを1行直して、もう一度ビルド"},
+        {set: "line0", text: "FROM node:24-slim\n元にするイメージ"},
+        {set: "line1", text: "COPY package*.json ./\nパッケージの一覧だけ"},
+        {set: "line2", text: "RUN npm ci\nパッケージを入れる"},
+        {set: "line3", text: "COPY . .\nコードを全部コピー"},
+        {together: [{mark: ["line0"], tone: "response"}, {set: "status0", text: "前回の結果を使う", tone: "response"}]},
+        {together: [{mark: ["line1"], tone: "response"}, {set: "status1", text: "一覧は同じ\n→ 前回の結果を使う", tone: "response"}]},
+        {together: [{mark: ["line2"], tone: "response"}, {set: "status2", text: "上も同じ\n→ 前回の結果を使う", tone: "response"}]},
+        {together: [{mark: ["line3"], tone: "request"}, {set: "status3", text: "コードが変わった\n→ やり直し", tone: "request"}]},
+        {set: "resultB", text: "最後のコピーだけで終わる", tone: "response"},
+      ]},
+    ],
+  },
+
+  {
+    id: "docker-publish", kind: "region",
+    regions: [{title: "ホスト（自分のPC）", x: 0, width: 0.43, y: 30, height: 140}, {title: "コンテナ", x: 0.57, width: 0.43, y: 30, height: 140}],
+    blocks: [
+      {id: "title", text: "", x: 0, width: 1, y: 0, style: "label"},
+      {id: "browser", text: "ブラウザ", x: 0.02, width: 0.39, y: 54},
+      {id: "hostPort", text: "", x: 0.02, width: 0.39, y: 124, lines: 2},
+      {id: "containerPort", text: "", x: 0.59, width: 0.39, y: 124, lines: 2},
+      {id: "app", text: "", x: 0.59, width: 0.39, y: 54, lines: 2},
+      {id: "result", text: "", x: 0, width: 1, y: 178, style: "note", lines: 2},
+    ],
+    steps: [
+      {caption: "コンテナのネットワークは、ホストと別です。", startsNewPage: true, events: [
+        {set: "title", text: "ポートを公開しない場合"},
+        {set: "app", text: "アプリ\n3000番で待つ"},
+        {set: "hostPort", text: "localhost\n3000番"},
+        {set: "containerPort", text: "コンテナの\n3000番"},
+        {mark: ["app"], tone: "response"},
+        {together: [{link: ["browser", "hostPort"], tone: "request", label: "開く"}, {mark: ["hostPort"], tone: "request"}]},
+        {link: ["hostPort", "containerPort"], tone: "failure", isBlocked: true},
+        {set: "result", text: "ネットワークが別なので、コンテナに届かない\nConnection refused（接続を拒否）", tone: "failure"},
+      ]},
+      {caption: "公開すると、ホストのポートから転送されます。", startsNewPage: true, events: [
+        {set: "title", text: "-p 8080:3000 を付けて起動した場合"},
+        {set: "app", text: "アプリ\n3000番で待つ"},
+        {set: "hostPort", text: "localhost\n8080番"},
+        {set: "containerPort", text: "コンテナの\n3000番"},
+        {together: [{link: ["browser", "hostPort"], tone: "request", label: "開く"}, {mark: ["hostPort"], tone: "request"}]},
+        {together: [{link: ["hostPort", "containerPort"], tone: "request", label: "転送"}, {mark: ["containerPort"], tone: "request"}]},
+        {together: [{link: ["containerPort", "app"], tone: "response"}, {mark: ["app"], tone: "response"}]},
+        {set: "result", text: "接続できる\n-p は「ホストの番号:コンテナの番号」の順", tone: "response"},
+      ]},
+      {caption: "転送は届いても、アプリが受け取れません。", startsNewPage: true, events: [
+        {set: "title", text: "アプリが127.0.0.1で待っている場合"},
+        {set: "app", text: "アプリ\n127.0.0.1で待つ"},
+        {set: "hostPort", text: "localhost\n8080番"},
+        {set: "containerPort", text: "コンテナのIP\n172.17.0.2:3000"},
+        {link: ["browser", "hostPort"], tone: "request", label: "開く"},
+        {together: [{link: ["hostPort", "containerPort"], tone: "request", label: "転送"}, {mark: ["containerPort"], tone: "request"}]},
+        {together: [{link: ["containerPort", "app"], tone: "failure", isBlocked: true}, {mark: ["app"], tone: "failure"}]},
+        {set: "result", text: "127.0.0.1は、コンテナの中からしか届かない\nConnection reset by peer（切断）", tone: "failure"},
+      ]},
+      {caption: "0.0.0.0は、すべてのアドレスで待つ指定です。", startsNewPage: true, events: [
+        {set: "title", text: "アプリが0.0.0.0で待っている場合"},
+        {set: "app", text: "アプリ\n0.0.0.0で待つ"},
+        {set: "hostPort", text: "localhost\n8080番"},
+        {set: "containerPort", text: "コンテナのIP\n172.17.0.2:3000"},
+        {link: ["browser", "hostPort"], tone: "request", label: "開く"},
+        {link: ["hostPort", "containerPort"], tone: "request", label: "転送"},
+        {together: [{link: ["containerPort", "app"], tone: "response"}, {mark: ["app"], tone: "response"}]},
+        {set: "result", text: "どのアドレスに届いた通信も受け取り\n接続できる", tone: "response"},
+      ]},
+    ],
+  },
+
+  {
+    id: "docker-localhost", kind: "region",
+    regions: [
+      {title: "作ったネットワーク（初期設定とは別）", x: 0, width: 1, y: 28, height: 172, steps: [0, 2]},
+      {title: "初期設定のネットワーク", x: 0, width: 1, y: 28, height: 172, steps: [3, 3], tones: {"3": "failure"}},
+      {title: "appコンテナ", x: 0.02, width: 0.42, y: 52, height: 142},
+      {title: "dbコンテナ", x: 0.56, width: 0.42, y: 52, height: 142},
+    ],
+    blocks: [
+      {id: "title", text: "", x: 0, width: 1, y: 0, style: "label"},
+      {id: "app", text: "アプリ", x: 0.04, width: 0.38, y: 76, lines: 2},
+      {id: "self", text: "", x: 0.04, width: 0.38, y: 148, lines: 2},
+      {id: "db", text: "PostgreSQL\n5432番で待つ", x: 0.58, width: 0.38, y: 76, lines: 2},
+      {id: "docker", text: "", x: 0.02, width: 0.42, y: 218, lines: 2},
+      {id: "dockerNote", text: "", x: 0.47, width: 0.53, y: 218, style: "note", lines: 2},
+      {id: "resultA", text: "", x: 0, width: 1, y: 208, style: "note", lines: 2},
+      {id: "resultB", text: "", x: 0, width: 1, y: 266, style: "note", lines: 2},
+    ],
+    steps: [
+      {caption: "localhostは、アプリがいるコンテナを指します。", startsNewPage: true, events: [
+        {set: "title", text: "localhostにつなぐ場合"},
+        {set: "app", text: "アプリ\n接続先はlocalhost"},
+        {set: "self", text: "自分の\n5432番"},
+        {mark: ["db"], tone: "response"},
+        {link: ["app", "self"], tone: "request", label: "自分につなぐ"},
+        {set: "self", text: "5432番で\n待つものがない", tone: "failure"},
+        {set: "resultA", text: "自分の中を探すので、dbコンテナに届かない\nECONNREFUSED（接続を拒否）", tone: "failure"},
+      ]},
+      {caption: "コンテナの名前を、接続先に書きます。", startsNewPage: true, events: [
+        {set: "title", text: "名前 db でつなぐ場合"},
+        {set: "app", text: "アプリ\n接続先はdb"},
+        {together: [{link: ["app", "docker"], tone: "request", label: "dbはどこ？"}, {set: "docker", text: "Docker", tone: "request"}]},
+        {together: [
+          {set: "docker", text: "Docker\ndb → 172.23.0.2", tone: "response"},
+          {set: "dockerNote", text: "このネットワークでは\n名前をIPアドレスに変える", tone: "response"},
+        ]},
+        {together: [{link: ["app", "db"], tone: "response", label: "接続"}, {mark: ["db"], tone: "response"}]},
+      ]},
+      {caption: "ポートの公開は、ホストから使うときだけです。", events: [
+        {set: "resultB", text: "同じネットワークのコンテナどうしなら\n-p（ポートの公開）は要らない", tone: "response"},
+      ]},
+      {caption: "初期設定のままでは、名前を使えません。", startsNewPage: true, events: [
+        {set: "title", text: "docker runで、別々に起動した場合"},
+        {set: "app", text: "アプリ\n接続先はdb"},
+        {together: [{link: ["app", "docker"], tone: "request", label: "dbはどこ？"}, {set: "docker", text: "Docker", tone: "request"}]},
+        {together: [
+          {set: "docker", text: "Docker\n分からない", tone: "failure"},
+          {set: "dockerNote", text: "初期設定のネットワークは\n名前を扱わない", tone: "failure"},
+        ]},
+        {set: "resultB", text: "docker network createで作ったネットワークを\n両方のコンテナに指定すると、名前を使える", tone: "response"},
+      ]},
+    ],
+  },
+
+  {
+    id: "docker-volume", kind: "region",
+    regions: [
+      {title: "コンテナ", x: 0, width: 0.45, y: 30, height: 126, steps: [0, 0]},
+      {title: "古いコンテナ", x: 0, width: 0.45, y: 30, height: 126, steps: [1, 1], tones: {"1": "failure"}},
+      {title: "新しいコンテナ", x: 0.55, width: 0.45, y: 30, height: 126, steps: [1, 1]},
+      {title: "コンテナ", x: 0, width: 0.45, y: 30, height: 56, steps: [2, 2]},
+      {title: "古いコンテナ", x: 0, width: 0.45, y: 30, height: 56, steps: [3, 3], tones: {"3": "failure"}},
+      {title: "新しいコンテナ", x: 0.55, width: 0.45, y: 30, height: 56, steps: [3, 3], tones: {"3": "response"}},
+      {title: "ボリューム（コンテナの外の保存場所）", x: 0, width: 1, y: 126, height: 60, steps: [2, 3], isTitleAtBottom: true},
+    ],
+    blocks: [
+      {id: "title", text: "", x: 0, width: 1, y: 0, style: "label"},
+      {id: "db1", text: "", x: 0.03, width: 0.39, y: 54},
+      {id: "layer1", text: "", x: 0.03, width: 0.39, y: 110, lines: 2},
+      {id: "db2", text: "", x: 0.58, width: 0.39, y: 54},
+      {id: "layer2", text: "", x: 0.58, width: 0.39, y: 110, lines: 2},
+      {id: "data", text: "", x: 0.03, width: 0.94, y: 134},
+      {id: "slot1", text: "", x: 0.03, width: 0.39, y: 134},
+      {id: "slot2", text: "", x: 0.58, width: 0.39, y: 134},
+      {id: "result", text: "", x: 0, width: 1, y: 194, style: "note", lines: 2},
+    ],
+    steps: [
+      {caption: "データは、コンテナの書き込み層に入ります。", startsNewPage: true, events: [
+        {set: "title", text: "コンテナの中に保存する場合"},
+        {set: "db1", text: "アプリ"},
+        {set: "layer1", text: "書き込み層\n空"},
+        {together: [{link: ["db1", "layer1"], tone: "request", label: "保存する"}, {set: "layer1", text: "書き込み層\n注文100件", tone: "note"}]},
+        {set: "result", text: "止めて、もう一度起動しても残る", tone: "response"},
+      ]},
+      {caption: "コンテナを作り直すと、データは消えます。", startsNewPage: true, events: [
+        {set: "title", text: "新しいバージョンのコンテナに作り直すと"},
+        {set: "db1", text: "アプリ"},
+        {set: "layer1", text: "書き込み層\n注文100件"},
+        {together: [{set: "db1", text: "削除", tone: "failure"}, {set: "layer1", text: "書き込み層\n一緒に消える", tone: "failure"}]},
+        {together: [{set: "db2", text: "アプリ", tone: "request"}, {set: "layer2", text: "書き込み層\n空", tone: "failure"}]},
+        {set: "result", text: "注文100件がなくなる", tone: "failure"},
+      ]},
+      {caption: "データの保存先を、コンテナの外にします。", startsNewPage: true, events: [
+        {set: "title", text: "ボリュームに保存する場合"},
+        {set: "db1", text: "アプリ"},
+        {set: "data", text: " "},
+        {together: [{link: ["db1", "slot1"], tone: "request", label: "保存する"}, {set: "data", text: "注文100件", tone: "note"}]},
+      ]},
+      {caption: "作り直しても、続きから使えます。", startsNewPage: true, events: [
+        {set: "title", text: "新しいバージョンのコンテナに作り直しても"},
+        {set: "db1", text: "アプリ"},
+        {set: "data", text: "注文100件"},
+        {set: "db1", text: "削除", tone: "failure"},
+        {set: "data", text: "注文100件（残る）", tone: "response"},
+        {together: [{link: ["slot2", "db2"], tone: "response", label: "同じものを割り当てる"}, {set: "db2", text: "アプリ", tone: "response"}]},
+        {set: "result", text: "注文100件を、そのまま使える", tone: "response"},
+      ]},
+    ],
+  },
+
+  // 書き方によって、SIGTERM を受け取るプロセスが変わるため、参加者の違う2つの図を続けて見せる
+  {
+    id: "docker-stop", kind: "joined",
+    scenes: [
+      {kind: "sequence", participants: ["docker stop\n止めるコマンド", "シェル（PID 1）\nコマンドを動かす", "アプリ\nリクエストを処理中"], steps: [
+        {caption: "シェルは、終了の通知をアプリに伝えません。", events: [
+          {marker: "CMD node server.js と書いた場合"},
+          {note: 1, text: "シェルが先に動き\nアプリを起動する"},
+          {message: [0, 1], text: "SIGTERM", detail: "終了してほしい", tone: "request"},
+          {note: 1, text: "アプリに伝えない", tone: "failure"},
+          {note: 2, text: "知らずに動き続ける", tone: "waiting"},
+        ]},
+        {caption: "待っても終わらないので、強制的に止められます。", events: [
+          {marker: "10秒（初期値）待っても終わらない"},
+          {message: [0, 1], text: "SIGKILL", detail: "強制終了", tone: "failure"},
+          {note: 2, text: "一緒に強制終了\n処理中のリクエストが切れる", tone: "failure"},
+          {note: 1, text: "終了コード 137", tone: "failure"},
+        ]},
+      ]},
+      {kind: "sequence", participants: ["docker stop\n止めるコマンド", "アプリ（PID 1）\nリクエストを処理中"], steps: [
+        {caption: "通知が届くので、アプリが自分で終われます。", events: [
+          {marker: "CMD [\"node\", \"server.js\"] と書いた場合"},
+          {note: 1, text: "シェルを通さず、直接動く\nSIGTERMの処理を書いてある"},
+          {message: [0, 1], text: "SIGTERM", detail: "終了してほしい", tone: "request"},
+          {note: 1, text: "新しい接続を断り\n処理中のリクエストを終える", tone: "response"},
+          {note: 1, text: "自分で終了\n終了コード 0", tone: "response"},
+        ]},
+      ]},
+    ],
+  },
+
+  // コンテナのメモリ使用量は、1秒に20MBずつ確保するプログラムを、上限200MB・スワップなしで動かしたときのもの
+  {
+    id: "docker-memory", kind: "block",
+    blocks: [
+      {
+        id: "title", text: "docker run -m 200m --memory-swap 200m\n上限200MB、ディスクでの代用（スワップ）なし\nアプリの使用量は、1秒に20MBずつ増える",
+        x: 0, width: 1, y: 0, style: "label", lines: 3,
+      },
+      {id: "head", text: "メモリの使用量", x: 0, width: 0.36, y: 60, style: "label"},
+      {id: "limit", text: "上限 200MB", x: 0.67, width: 0.3, y: 60, style: "label"},
+      {id: "limitEnd", text: "", x: 0.67, width: 0.3, y: 244},
+      {id: "result", text: "", x: 0, width: 1, y: 246, style: "note", lines: 3},
+      {id: "name4", text: "", x: 0, width: 0.31, y: 216, style: "label"},
+      {id: "bar4", text: "", x: 0.32, width: 0.5, y: 216},
+      {id: "name0", text: "", x: 0, width: 0.31, y: 88, style: "label"},
+      {id: "bar0", text: "", x: 0.32, width: 0.08, y: 88},
+      {id: "name1", text: "", x: 0, width: 0.31, y: 120, style: "label"},
+      {id: "bar1", text: "", x: 0.32, width: 0.2325, y: 120},
+      {id: "name2", text: "", x: 0, width: 0.31, y: 152, style: "label"},
+      {id: "bar2", text: "", x: 0.32, width: 0.3825, y: 152},
+      {id: "name3", text: "", x: 0, width: 0.31, y: 184, style: "label"},
+      {id: "bar3", text: "", x: 0.32, width: 0.4825, y: 184},
+    ],
+    lines: [["limit", "limitEnd"]],
+    steps: [
+      {caption: "コンテナが使えるメモリに、上限を付けました。", events: [
+        {together: [
+          {mark: ["limit"], tone: "note"},
+          {set: "result", text: "上限がないと、1つがメモリを使い切って\nほかを止めることがある", tone: "note"},
+        ]},
+        {together: [{set: "name0", text: "1秒後 32MB"}, {set: "bar0", text: " ", tone: "request"}]},
+        {together: [{set: "name1", text: "4秒後 93MB"}, {set: "bar1", text: " ", tone: "request"}]},
+      ]},
+      {caption: "上限に近づいても、アプリは気付きません。", events: [
+        {together: [{set: "name2", text: "7秒後 153MB"}, {set: "bar2", text: " ", tone: "request"}]},
+        {together: [{set: "name3", text: "9秒後 193MB"}, {set: "bar3", text: " ", tone: "request"}]},
+        {set: "result", text: "アプリのログには、まだ異常が出ない"},
+      ]},
+      {caption: "上限を超えようとすると、カーネルが止めます。", events: [
+        {together: [
+          {set: "name4", text: "10秒後", tone: "failure"},
+          {set: "bar4", text: "カーネルがSIGKILLで止める", tone: "failure"},
+          {mark: ["limit"], tone: "failure"},
+        ]},
+        {
+          set: "result", text: "エラーの記録も、後始末もできない\n終了コード 137（128＋SIGKILLの番号9）\nOOMKilled = true（メモリ不足で停止）",
+          tone: "failure",
+        },
+      ]},
+    ],
+  },
+]

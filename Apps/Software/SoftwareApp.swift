@@ -5,11 +5,11 @@ import SwiftUI
 @main
 struct SoftwareApp: App {
     @Environment(\.scenePhase) private var scenePhase
-    private let topics: [KnowledgeTopic]
+    private let catalog: KnowledgeCatalog
 
     init() {
         do {
-            topics = try SoftwareCatalog.topics()
+            catalog = try SoftwareCatalog.load()
         } catch {
             // 記事はアプリに同梱しているため、読めないのは記事の書き間違いのとき。SoftwareContent のテストで検出する
             fatalError("記事を読み込めませんでした: \(error)")
@@ -19,7 +19,7 @@ struct SoftwareApp: App {
 
     var body: some Scene {
         WindowGroup {
-            KnowledgeRootView(title: AppInfo.name, topics: topics, tags: SoftwareCatalog.tags) { event in
+            KnowledgeRootView(title: AppInfo.name, topics: catalog.topics, tags: catalog.tags) { event in
                 AppAnalytics.shared.log(event)
             } beforeOpeningTopic: {
                 await InterstitialAds.shared.presentIfDue()

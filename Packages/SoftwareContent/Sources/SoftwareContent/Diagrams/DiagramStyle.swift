@@ -2,7 +2,7 @@ import KnowledgeCore
 import SwiftUI
 
 /// 図の色。同じ意味のものを、どの図でも同じ色で示す
-enum DiagramTone {
+enum DiagramTone: String, Decodable {
     case request, response, failure, note, waiting
 
     var color: Color {
@@ -94,5 +94,33 @@ extension String {
     /// 狭い四角に1文字ずつ縦に並べた語を、説明文と読み上げのために1つの語に戻す
     var joiningVerticalText: String {
         components(separatedBy: "\n").allSatisfy { $0.count == 1 } ? replacing("\n", with: "") : self
+    }
+}
+
+extension Color {
+    /// 設定ファイルで使う色の名前
+    static let diagramColors: [String: Color] = [
+        "blue": .blue, "brown": .brown, "gray": .gray, "green": .green, "indigo": .indigo,
+        "orange": .orange, "primary": .primary, "purple": .purple, "red": .red, "teal": .teal,
+    ]
+}
+
+extension SettingFields {
+    /// `["from", "to"]` のように、2つを並べて書いた値
+    func pair<Value: Decodable>(_ name: String) throws -> (from: Value, to: Value) {
+        try pair(self(name), at: name)
+    }
+
+    func pair<Value>(_ values: [Value], at name: String) throws -> (from: Value, to: Value) {
+        guard values.count == 2 else { throw error("2つ並べて書きます", at: name) }
+        return (values[0], values[1])
+    }
+
+    /// 図に置いていないものを指していないかを確かめる
+    func check(_ ids: some Sequence<String>, in known: [String]) throws {
+        let missing = Set(ids).subtracting(known).sorted()
+        guard missing.isEmpty else { throw error("図にない id を指しています：\(missing.joined(separator: "、"))") }
+        let repeated = Dictionary(grouping: known, by: \.self).filter { $0.value.count > 1 }.keys.sorted()
+        guard repeated.isEmpty else { throw error("同じ id が2つあります：\(repeated.joined(separator: "、"))") }
     }
 }

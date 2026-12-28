@@ -1,0 +1,481 @@
+// ハッシュと JWT の値は、実際に計算したもの
+[
+  {
+    id: "auth-two-checks", kind: "block",
+    blocks: [
+      {id: "title", text: "ログインしていない人が、注文を開く", x: 0, width: 1, y: 0, style: "label"},
+      {id: "request", text: "注文1002を見せて\nGET /orders/1002", x: 0, width: 0.52, y: 32, lines: 2},
+      {id: "requestNote", text: "", x: 0.56, width: 0.44, y: 32, style: "label", lines: 2},
+      {id: "authentication", text: "1 認証\nだれかを確かめる", x: 0, width: 0.52, y: 98, lines: 2},
+      {id: "authenticationNote", text: "", x: 0.56, width: 0.44, y: 91, style: "note", lines: 3},
+      {id: "authorization", text: "2 認可\nしてよいかを確かめる", x: 0, width: 0.52, y: 164, lines: 2},
+      {id: "authorizationNote", text: "", x: 0.56, width: 0.44, y: 157, style: "note", lines: 3},
+      {id: "order", text: "注文1002\n持ち主は利用者77", x: 0, width: 0.52, y: 230, lines: 2},
+      {id: "orderNote", text: "", x: 0.56, width: 0.44, y: 230, style: "note", lines: 2},
+    ],
+    steps: [
+      {caption: "だれか分からなければ、認証で止めます。", events: [
+        {set: "requestNote", text: "ログインを示す\nCookieがない", tone: "failure"},
+        {link: ["request", "authentication"], tone: "request"},
+        {mark: ["authentication"], tone: "failure"},
+        {together: [
+          {link: ["authentication", "authorization"], tone: "failure", isBlocked: true},
+          {set: "authenticationNote", text: "だれか分からない\n→ 401を返す\n（ログインが必要）", tone: "failure"},
+        ]},
+      ]},
+      {caption: "認証だけでは、他人の注文が見えます。", startsNewPage: true, events: [
+        {set: "title", text: "認可がない場合：利用者42が、他人の注文を開く"},
+        {set: "requestNote", text: "利用者42の\nCookie付き"},
+        {set: "authorization", text: "2 認可がない\n何も確かめない"},
+        {link: ["request", "authentication"], tone: "request"},
+        {together: [
+          {mark: ["authentication"], tone: "response"},
+          {set: "authenticationNote", text: "Cookieから\n利用者42だと分かる", tone: "response"},
+        ]},
+        {link: ["authentication", "authorization"], tone: "request"},
+        {mark: ["authorization"], tone: "failure"},
+        {together: [
+          {link: ["authorization", "order"], tone: "failure"},
+          {mark: ["order"], tone: "failure"},
+          {set: "orderNote", text: "他人の注文が\n表示される", tone: "failure"},
+        ]},
+      ]},
+      {caption: "認可で、注文の持ち主を確かめます。", startsNewPage: true, events: [
+        {set: "title", text: "認可がある場合：利用者42が、他人の注文を開く"},
+        {set: "requestNote", text: "利用者42の\nCookie付き"},
+        {link: ["request", "authentication"], tone: "request"},
+        {together: [
+          {mark: ["authentication"], tone: "response"},
+          {set: "authenticationNote", text: "Cookieから\n利用者42だと分かる", tone: "response"},
+        ]},
+        {link: ["authentication", "authorization"], tone: "request"},
+        {mark: ["authorization"], tone: "failure"},
+        {together: [
+          {link: ["authorization", "order"], tone: "failure", isBlocked: true},
+          {set: "authorizationNote", text: "持ち主は77で\n42ではない\n→ 404を返す", tone: "failure"},
+        ]},
+      ]},
+      {caption: "自分の注文なら、両方の確認を通ります。", startsNewPage: true, events: [
+        {set: "title", text: "認可がある場合：利用者42が、自分の注文を開く"},
+        {set: "request", text: "注文1001を見せて\nGET /orders/1001"},
+        {set: "requestNote", text: "利用者42の\nCookie付き"},
+        {set: "order", text: "注文1001\n持ち主は利用者42"},
+        {link: ["request", "authentication"], tone: "request"},
+        {together: [
+          {mark: ["authentication"], tone: "response"},
+          {set: "authenticationNote", text: "Cookieから\n利用者42だと分かる", tone: "response"},
+        ]},
+        {link: ["authentication", "authorization"], tone: "request"},
+        {together: [{mark: ["authorization"], tone: "response"}, {set: "authorizationNote", text: "持ち主も42\n→ 見せてよい", tone: "response"}]},
+        {together: [
+          {link: ["authorization", "order"], tone: "response"},
+          {mark: ["order"], tone: "response"},
+          {set: "orderNote", text: "200\n注文を返す", tone: "response"},
+        ]},
+      ]},
+    ],
+  },
+
+  {
+    id: "auth-password", kind: "block",
+    blocks: [
+      {id: "title", text: "そのまま保存する場合", x: 0, width: 1, y: 0, style: "label"},
+      {id: "nameHead", text: "利用者", x: 0, width: 0.14, y: 34, style: "label"},
+      {id: "passwordHead", text: "利用者が決めた\nパスワード", x: 0.15, width: 0.32, y: 26, style: "label", lines: 2},
+      {id: "valueHead", text: "データベースに\n保存する値", x: 0.62, width: 0.38, y: 26, style: "label", lines: 2},
+      {id: "nameA", text: "A", x: 0.02, width: 0.1, y: 79},
+      {id: "passwordA", text: "sakura123", x: 0.15, width: 0.3, y: 72, lines: 2},
+      {id: "valueA", text: "", x: 0.64, width: 0.36, y: 72, lines: 2},
+      {id: "nameB", text: "B", x: 0.02, width: 0.1, y: 125},
+      {id: "passwordB", text: "sakura123", x: 0.15, width: 0.3, y: 118, lines: 2},
+      {id: "valueB", text: "", x: 0.64, width: 0.36, y: 118, lines: 2},
+      {id: "valueNote", text: "", x: 0, width: 1, y: 166, style: "note"},
+      {id: "leakHead", text: "", x: 0, width: 1, y: 200, style: "label"},
+      {id: "leak", text: "", x: 0, width: 1, y: 226, lines: 2},
+      {id: "savedHead", text: "", x: 0, width: 0.58, y: 146, style: "label"},
+      {id: "saved", text: "", x: 0.64, width: 0.36, y: 146},
+      {id: "savedNote", text: "", x: 0, width: 1, y: 186, style: "note"},
+    ],
+    steps: [
+      {caption: "そのまま保存すると、漏れたときに読まれます。", events: [
+        {together: [
+          {together: [{link: ["passwordA", "valueA"], tone: "failure", label: "そのまま"}, {set: "valueA", text: "sakura123", tone: "failure"}]},
+          {together: [{link: ["passwordB", "valueB"], tone: "failure", label: "そのまま"}, {set: "valueB", text: "sakura123", tone: "failure"}]},
+        ]},
+        {set: "leakHead", text: "データベースが漏れると"},
+        {set: "leak", text: "全員のパスワードが\n読まれる", tone: "failure"},
+      ]},
+      {caption: "速く計算できると、候補を次々に試せます。", startsNewPage: true, events: [
+        {set: "title", text: "SHA-256（速く計算できるハッシュ）で保存する場合"},
+        {set: "valueHead", text: "保存するハッシュ\n元に戻せない値"},
+        {together: [
+          {together: [{link: ["passwordA", "valueA"], tone: "failure", label: "SHA-256"}, {set: "valueA", text: "0ae74d2c72af…", tone: "failure"}]},
+          {together: [{link: ["passwordB", "valueB"], tone: "failure", label: "SHA-256"}, {set: "valueB", text: "0ae74d2c72af…", tone: "failure"}]},
+        ]},
+        {set: "valueNote", text: "同じ値なので、同じパスワードだと分かる", tone: "failure"},
+        {set: "leakHead", text: "データベースが漏れると"},
+        {set: "leak", text: "候補を1秒に約130万個計算して\n同じ値を探せる", tone: "failure"},
+      ]},
+      {caption: "時間のかかる計算と、乱数で守ります。", startsNewPage: true, events: [
+        {set: "title", text: "Argon2id（時間とメモリを使うハッシュ）で保存する場合"},
+        {set: "passwordHead", text: "パスワードと\nソルト（乱数）"},
+        {set: "valueHead", text: "ハッシュとソルト\nを保存する"},
+        {together: [
+          {set: "passwordA", text: "sakura123\n＋ソルトA", tone: "request"},
+          {set: "passwordB", text: "sakura123\n＋ソルトB", tone: "request"},
+          {set: "valueNote", text: "ソルト：利用者ごとに変える乱数", tone: "request"},
+        ]},
+        {together: [
+          {together: [
+            {link: ["passwordA", "valueA"], tone: "response", label: "Argon2id"},
+            {set: "valueA", text: "b371588d…\n＋ソルトA", tone: "response"},
+          ]},
+          {together: [
+            {link: ["passwordB", "valueB"], tone: "response", label: "Argon2id"},
+            {set: "valueB", text: "2db72564…\n＋ソルトB", tone: "response"},
+          ]},
+        ]},
+        {set: "valueNote", text: "同じパスワードでも、違う値", tone: "response"},
+        {set: "leakHead", text: "データベースが漏れても"},
+        {set: "leak", text: "候補を1秒に約65個しか計算できず\n探し当てにくい", tone: "response"},
+      ]},
+      {caption: "ログインでは、計算し直して比べます。", startsNewPage: true, events: [
+        {set: "title", text: "ログインのとき"},
+        {set: "passwordHead", text: "入力した値と\n保存したソルト"},
+        {set: "valueHead", text: "計算した値"},
+        {set: "nameB", text: ""},
+        {set: "passwordB", text: ""},
+        {set: "passwordA", text: "sakura123\n＋ソルトA", tone: "request"},
+        {together: [{link: ["passwordA", "valueA"], tone: "request", label: "Argon2id"}, {set: "valueA", text: "b371588d…", tone: "request"}]},
+        {set: "savedHead", text: "登録のときに保存した値"},
+        {together: [{link: ["valueA", "saved"], tone: "response", label: "比べる"}, {set: "saved", text: "b371588d…", tone: "response"}]},
+        {set: "savedNote", text: "同じ値なので、正しいパスワード", tone: "response"},
+      ]},
+    ],
+  },
+
+  {
+    id: "auth-session-token", kind: "sequence",
+    participants: ["利用者の側", "注文API", "在庫API", "共有ストア\nIDの対応表"],
+    steps: [
+      {caption: "セッションでは、IDを毎回検索します。", events: [
+        {marker: "セッション：IDだけを送る"},
+        {message: [0, 1], text: "ID k3v9", detail: "ログイン済み\nを示す値", tone: "request"},
+        {message: [1, 3], text: "k3v9はだれ？", tone: "request"},
+        {message: [3, 1], text: "利用者42", tone: "response"},
+        {note: 1, text: "利用者42だと分かる", tone: "response"},
+      ]},
+      {caption: "消したIDは、すぐに使えなくなります。", startsNewPage: true, events: [
+        {marker: "セッションで、ログアウトした後"},
+        {note: 3, text: "k3v9を消した"},
+        {message: [0, 1], text: "ID k3v9", tone: "request"},
+        {message: [1, 3], text: "k3v9はだれ？", tone: "request"},
+        {message: [3, 1], text: "ない", tone: "response"},
+        {message: [1, 0], text: "401", detail: "もう使えない", tone: "response"},
+      ]},
+      {caption: "トークンは、受け取ったAPIだけで確かめます。", startsNewPage: true, events: [
+        {marker: "トークン：利用者の番号と署名を送る"},
+        {message: [0, 1], text: "トークン", detail: "利用者42\n＋署名", tone: "request"},
+        {note: 1, text: "署名（発行元が作った証明）を\n公開鍵で確かめる → 利用者42", tone: "response"},
+        {message: [0, 2], text: "同じトークン", tone: "request"},
+        {note: 2, text: "公開鍵があれば、同じように確かめられる\n→ 共有ストアの検索は要らない", tone: "response"},
+      ]},
+      {caption: "トークンは、期限が切れるまで使えます。", startsNewPage: true, events: [
+        {marker: "トークンで、ログアウトした後"},
+        {message: [0, 1], text: "トークン", detail: "利用者42\n＋署名", tone: "request"},
+        {note: 1, text: "署名は正しく、期限も切れていない\n→ ログアウトしたことは分からない"},
+        {message: [1, 0], text: "200", detail: "まだ使える", tone: "failure"},
+        {note: 1, text: "セッションと違い\n消して無効にする場所がない", tone: "failure"},
+      ]},
+    ],
+  },
+
+  {
+    id: "auth-jwt", kind: "block",
+    blocks: [
+      {id: "title", text: "JWT：3つの部分を「.」でつないだ文字列", x: 0, width: 1, y: 0, style: "label"},
+      {id: "headerName", text: "ヘッダー", x: 0, width: 0.21, y: 44, style: "label"},
+      {id: "payloadName", text: "ペイロード", x: 0, width: 0.21, y: 130, style: "label"},
+      {id: "signatureName", text: "署名", x: 0, width: 0.21, y: 258, style: "label"},
+      {id: "alg", text: "\"alg\":\"ES256\"", x: 0.22, width: 0.56, y: 30},
+      {id: "kid", text: "\"kid\":\"k1\"", x: 0.22, width: 0.56, y: 58},
+      {id: "iss", text: "\"iss\":\"https://id.example\"", x: 0.22, width: 0.56, y: 96},
+      {id: "aud", text: "\"aud\":\"orders-api\"", x: 0.22, width: 0.56, y: 124},
+      {id: "sub", text: "\"sub\":\"42\"", x: 0.22, width: 0.56, y: 152},
+      {id: "exp", text: "\"exp\":1798031374", x: 0.22, width: 0.56, y: 180},
+      {id: "signature", text: "", x: 0.22, width: 0.56, y: 258},
+      {id: "algNote", text: "", x: 0.79, width: 0.21, y: 30, style: "label"},
+      {id: "kidNote", text: "", x: 0.79, width: 0.21, y: 58, style: "label"},
+      {id: "issNote", text: "", x: 0.79, width: 0.21, y: 96, style: "label"},
+      {id: "audNote", text: "", x: 0.79, width: 0.21, y: 124, style: "label"},
+      {id: "subNote", text: "", x: 0.79, width: 0.21, y: 152, style: "label"},
+      {id: "expNote", text: "", x: 0.79, width: 0.21, y: 180, style: "label"},
+      {id: "note", text: "", x: 0, width: 1, y: 292, style: "note", lines: 2},
+    ],
+    steps: [
+      {caption: "ヘッダーは、署名の確かめ方を示します。", events: [
+        {together: [{mark: ["alg"], tone: "note"}, {set: "algNote", text: "署名の方式", tone: "note"}]},
+        {together: [{mark: ["kid"], tone: "note"}, {set: "kidNote", text: "鍵の名前", tone: "note"}]},
+      ]},
+      {caption: "ペイロードに、利用者や期限が入ります。", events: [
+        {together: [{mark: ["iss"], tone: "request"}, {set: "issNote", text: "発行元", tone: "request"}]},
+        {together: [{mark: ["aud"], tone: "request"}, {set: "audNote", text: "宛先のAPI", tone: "request"}]},
+        {together: [{mark: ["sub"], tone: "request"}, {set: "subNote", text: "利用者", tone: "request"}]},
+        {together: [{mark: ["exp"], tone: "request"}, {set: "expNote", text: "期限", tone: "request"}]},
+        {set: "note", text: "暗号化していない\n→ 受け取った人は、だれでも読める"},
+      ]},
+      {caption: "署名は、上の2つの部分から計算します。", events: [
+        {together: [
+          {set: "note", text: ""},
+          {link: ["exp", "signature"], tone: "response", label: "ヘッダーとペイロードから\n発行元だけが持つ秘密鍵で計算"},
+          {set: "signature", text: "dtQq2XDyfRBif2C1…", tone: "response"},
+        ]},
+        {set: "note", text: "公開鍵で、内容と署名が合うかを確かめられる", tone: "response"},
+      ]},
+      {caption: "書き換えると、署名と合わなくなります。", events: [
+        {together: [
+          {set: "sub", text: "\"sub\":\"77\"", tone: "failure"},
+          {set: "subNote", text: "書き換え", tone: "failure"},
+          {set: "note", text: ""},
+        ]},
+        {together: [{link: ["exp", "signature"], tone: "failure", label: "合わない", isBlocked: true}, {mark: ["signature"], tone: "failure"}]},
+        {set: "note", text: "秘密鍵がないと、合う署名を作れない\n→ 書き換えたトークンは断られる", tone: "failure"},
+      ]},
+    ],
+  },
+
+  {
+    id: "auth-revocation", kind: "timeline",
+    groups: [
+      {title: "15分後にログアウトする利用者", lanes: [
+        {name: "利用者", segments: [
+          {start: 0, end: 15, label: "ログイン中", color: "blue"},
+          {start: 15, end: 60, label: "ログアウトした後", color: "gray", style: "text"},
+        ]},
+      ]},
+      {
+        title: "セッション",
+        lanes: [
+          {name: "状態", segments: [
+            {start: 0, end: 15, label: "使える", color: "green"},
+            {start: 15, end: 60, label: "共有ストアから消すと、もう使えない", color: "green", style: "text"},
+          ]},
+        ],
+        result: "ログアウト後 0分",
+      },
+      {
+        title: "期限が60分のトークン",
+        lanes: [
+          {name: "状態", segments: [
+            {start: 0, end: 15, label: "使える", color: "green"},
+            {start: 15, end: 60, label: "ログアウトの後も使える（盗まれた場合も）", color: "red"},
+          ]},
+        ],
+        result: "ログアウト後 45分",
+      },
+      {
+        title: "期限10分のトークンを取り直す場合",
+        lanes: [
+          {name: "1つ目", segments: [
+            {start: 0, end: 10, label: "有効", color: "green"},
+            {start: 10, end: 60, label: "期限切れ → 新しいものを取り直す", color: "gray", style: "text"},
+          ]},
+          {name: "2つ目", segments: [
+            {start: 10, end: 15, label: "有効", color: "green"},
+            {start: 15, end: 20, label: "5分", color: "red"},
+            {start: 20, end: 60, label: "ログアウトの後は、取り直しを断る", color: "green", style: "text"},
+          ]},
+        ],
+        result: "ログアウト後 5分",
+      },
+    ],
+    steps: [
+      {caption: "ログアウトの後も使えるかを、比べます。", group: 0, until: 60},
+      {caption: "セッションは、すぐに使えなくなります。", group: 1, until: 60},
+      {caption: "期限が長いトークンは、長く残ります。", group: 2, until: 60},
+      {caption: "期限を短くすると、残る時間が減ります。", group: 3, until: 60},
+    ],
+    end: 60,
+    axisLabel: "ログインからの時間（右端が60分）",
+  },
+
+  {
+    id: "auth-refresh-race", kind: "sequence",
+    participants: ["処理1\n同じアプリ", "認可サーバー\nトークンの発行元", "処理2\n同じアプリ"],
+    steps: [
+      {caption: "R1を使うと、次に使うR2が返ります。", events: [
+        {marker: "APIに送るアクセストークンの期限が切れた"},
+        {note: 0, text: "R1：新しいトークンをもらうための値\n（リフレッシュトークン）", tone: "request"},
+        {message: [0, 1], text: "R1", detail: "取り直したい", tone: "request"},
+        {note: 1, text: "R1は使用済みにする"},
+        {message: [1, 0], text: "新しいトークン", detail: "次に使うR2", tone: "response"},
+      ]},
+      {caption: "使用済みのR1は、盗まれたものとして扱います。", events: [
+        {message: [2, 1], text: "R1", detail: "処理2も取り直す", tone: "request"},
+        {note: 1, text: "使用済みのR1が、また来た\n→ 盗まれたとみなし、R2も無効にする", tone: "failure"},
+        {message: [1, 2], text: "invalid_grant", detail: "断る", tone: "failure"},
+      ]},
+      {caption: "正しい利用者も、ログアウトさせられます。", startsNewPage: true, events: [
+        {marker: "処理1が、次に取り直すとき"},
+        {message: [0, 1], text: "R2", detail: "取り直したい", tone: "request"},
+        {message: [1, 0], text: "invalid_grant", detail: "断る", tone: "failure"},
+        {note: 0, text: "どちらの処理も取り直せない\n→ ログイン画面に戻される", tone: "failure"},
+      ]},
+      {caption: "取り直す処理を、1つにまとめます。", startsNewPage: true, events: [
+        {marker: "アプリの中で、取り直しを1つにまとめた場合"},
+        {message: [0, 1], text: "R1", detail: "取り直したい", tone: "request"},
+        {note: 2, text: "R1を送らずに\n処理1を待つ", tone: "waiting"},
+        {message: [1, 0], text: "新しいトークン", detail: "次に使うR2", tone: "response"},
+        {message: [0, 2], text: "新しいトークン", detail: "処理2も、これを使う", tone: "response"},
+        {note: 1, text: "R1が2回届かないので\n無効にならない", tone: "response"},
+      ]},
+    ],
+  },
+
+  {
+    id: "auth-code-flow", kind: "sequence",
+    participants: ["ブラウザ", "自分のアプリ", "認可サーバー\n本人を確認する"],
+    steps: [
+      {caption: "パスワードは、認可サーバーにだけ入力します。", events: [
+        {message: [0, 1], text: "ログイン", tone: "request"},
+        {note: 1, text: "ランダムな値 x7f を作り\nこのブラウザ用に保存（state）"},
+        {message: [1, 0], text: "302", detail: "認可サーバーへ移動\nstate=x7f", tone: "response"},
+        {message: [0, 2], text: "GET /authorize", detail: "ログインしたい、state=x7f", tone: "request"},
+        {note: 2, text: "パスワードを受け取り、本人を確認\n（自分のアプリには渡さない）", tone: "response"},
+      ]},
+      {caption: "確認が済むと、アプリに戻ります。", startsNewPage: true, events: [
+        {message: [2, 0], text: "302", detail: "アプリへ戻る、state=x7f\ncode=Splx（1回だけ使える認可コード）", tone: "response"},
+        {message: [0, 1], text: "/callback", detail: "code=Splx\nstate=x7f", tone: "request"},
+        {note: 1, text: "このブラウザ用に保存したx7fと同じ\n→ 始めたのと同じブラウザ", tone: "response"},
+      ]},
+      {caption: "アプリのサーバーが、コードを交換します。", startsNewPage: true, events: [
+        {marker: "ブラウザを通さずに交換する"},
+        {message: [1, 2], text: "POST /token", detail: "code=Splx\nアプリの秘密の値", tone: "request"},
+        {message: [2, 1], text: "IDトークン", detail: "だれがログイン\nしたかの証明", tone: "response"},
+      ]},
+      {caption: "アプリが、自分のセッションを始めます。", events: [
+        {note: 1, text: "署名・発行元・宛先・期限を検証\n→ 利用者が分かる", tone: "response"},
+        {message: [1, 0], text: "Set-Cookie", detail: "ログイン済みの\nセッション", tone: "response"},
+      ]},
+    ],
+  },
+
+  {
+    id: "auth-ownership", kind: "block",
+    blocks: [
+      {id: "title", text: "番号だけで探す場合", x: 0, width: 1, y: 0, style: "label"},
+      {id: "request", text: "利用者42が、他人の注文を開く\nGET /orders/1002", x: 0, width: 1, y: 28, lines: 2},
+      {id: "sql1", text: "WHERE id = 1002", x: 0, width: 0.49, y: 112},
+      {id: "sql2", text: "", x: 0.51, width: 0.49, y: 112},
+      {id: "head0", text: "注文の番号\nid", x: 0, width: 0.32, y: 144, style: "label", lines: 2},
+      {id: "head1", text: "持ち主\nuser_id", x: 0.34, width: 0.32, y: 144, style: "label", lines: 2},
+      {id: "head2", text: "商品", x: 0.68, width: 0.32, y: 151, style: "label"},
+      {id: "result", text: "", x: 0, width: 1, y: 290, style: "note", lines: 2},
+      {id: "cell0-0", text: "1001", x: 0, width: 0.32, y: 188},
+      {id: "cell0-1", text: "42", x: 0.34, width: 0.32, y: 188},
+      {id: "cell0-2", text: "本", x: 0.68, width: 0.32, y: 188},
+      {id: "cell1-0", text: "1002", x: 0, width: 0.32, y: 220},
+      {id: "cell1-1", text: "77", x: 0.34, width: 0.32, y: 220},
+      {id: "cell1-2", text: "靴", x: 0.68, width: 0.32, y: 220},
+      {id: "cell2-0", text: "1003", x: 0, width: 0.32, y: 252},
+      {id: "cell2-1", text: "42", x: 0.34, width: 0.32, y: 252},
+      {id: "cell2-2", text: "鞄", x: 0.68, width: 0.32, y: 252},
+    ],
+    steps: [
+      {caption: "番号を変えるだけで、他人の注文を読めます。", events: [
+        {mark: ["request"], tone: "request"},
+        {together: [{link: ["request", "sql1"], tone: "request", label: "URLの番号で探す"}, {mark: ["sql1"], tone: "request"}]},
+        {mark: ["cell1-0"], tone: "request"},
+        {together: [
+          {mark: ["cell1-0", "cell1-1", "cell1-2"], tone: "failure"},
+          {set: "result", text: "持ち主を見ていないので、1件見つかる\n→ 利用者77の靴を表示してしまう（200）", tone: "failure"},
+        ]},
+      ]},
+      {caption: "条件に、ログイン中の利用者を加えます。", startsNewPage: true, events: [
+        {set: "title", text: "番号と持ち主で探す場合"},
+        {together: [{mark: ["request"], tone: "request"}, {link: ["request", "sql1"], tone: "request"}, {mark: ["sql1"], tone: "request"}]},
+        {together: [
+          {link: ["request", "sql2"], tone: "request", label: "ログイン中の利用者"},
+          {set: "sql2", text: "AND user_id = 42", tone: "request"},
+        ]},
+        {mark: ["cell1-0"], tone: "response"},
+        {mark: ["cell1-1"], tone: "failure"},
+        {set: "result", text: "番号は合うが、持ち主が違う → 0件\n→ 見つからない（404）と返す", tone: "response"},
+      ]},
+      {caption: "自分の注文は、同じSQLで読めます。", startsNewPage: true, events: [
+        {set: "title", text: "番号と持ち主で探す場合"},
+        {set: "request", text: "利用者42が、自分の注文を開く\nGET /orders/1001"},
+        {set: "sql1", text: "WHERE id = 1001"},
+        {set: "sql2", text: "AND user_id = 42"},
+        {together: [
+          {mark: ["request", "sql1", "sql2"], tone: "request"},
+          {link: ["request", "sql1"], tone: "request"},
+          {link: ["request", "sql2"], tone: "request"},
+        ]},
+        {together: [
+          {mark: ["cell0-0", "cell0-1", "cell0-2"], tone: "response"},
+          {set: "result", text: "番号も持ち主も合う → 自分の本を表示（200）", tone: "response"},
+        ]},
+        {set: "result", text: "更新と削除のSQLにも\n同じ「持ち主」の条件を付ける", tone: "note"},
+      ]},
+    ],
+  },
+
+  {
+    id: "auth-troubleshooting", kind: "block",
+    blocks: [
+      {id: "title", text: "401が返る：まず、送ったかを見る", x: 0, width: 1, y: 0, style: "label"},
+      {id: "request", text: "リクエスト", x: 0, width: 0.52, y: 32},
+      {id: "sent", text: "1 ログインを示す値がある\n（Cookie・トークン）", x: 0, width: 0.52, y: 84, lines: 2},
+      {id: "sentNote", text: "", x: 0.56, width: 0.44, y: 77, style: "note", lines: 3},
+      {id: "verified", text: "2 その値が正しい\n（期限・署名など）", x: 0, width: 0.52, y: 150, lines: 2},
+      {id: "verifiedNote", text: "", x: 0.56, width: 0.44, y: 136, style: "note", lines: 4},
+      {id: "allowed", text: "3 その人に許している\n（役割・持ち主）", x: 0, width: 0.52, y: 216, lines: 2},
+      {id: "allowedNote", text: "", x: 0.56, width: 0.44, y: 209, style: "note", lines: 3},
+      {id: "response", text: "データを返す", x: 0, width: 0.52, y: 282},
+      {id: "responseNote", text: "", x: 0.56, width: 0.44, y: 268, style: "note", lines: 3},
+      {id: "log", text: "", x: 0, width: 1, y: 330, style: "note", lines: 2},
+    ],
+    steps: [
+      {caption: "付いていなければ、送る側の問題です。", events: [
+        {link: ["request", "sent"], tone: "request"},
+        {together: [{mark: ["sent"], tone: "failure"}, {link: ["sent", "verified"], tone: "failure", isBlocked: true}]},
+        {set: "sentNote", text: "付いていない\n→ 送る側を調べる", tone: "failure"},
+      ]},
+      {caption: "付いているなら、検証で止まっています。", startsNewPage: true, events: [
+        {set: "title", text: "401が返る：値は付いていた"},
+        {together: [{link: ["request", "sent"], tone: "request"}, {link: ["sent", "verified"], tone: "request"}, {mark: ["sent"], tone: "response"}]},
+        {together: [{mark: ["verified"], tone: "failure"}, {link: ["verified", "allowed"], tone: "failure", isBlocked: true}]},
+        {set: "verifiedNote", text: "検証に失敗\n→ 期限、署名の鍵、\n宛先、セッションの\n有無を見る", tone: "failure"},
+      ]},
+      {caption: "403なら、本人の確認は済み、許可で止まっています。", startsNewPage: true, events: [
+        {set: "title", text: "403か404が返る"},
+        {together: [
+          {link: ["request", "sent"], tone: "request"},
+          {link: ["sent", "verified"], tone: "request"},
+          {link: ["verified", "allowed"], tone: "request"},
+          {mark: ["sent", "verified"], tone: "response"},
+        ]},
+        {together: [{mark: ["allowed"], tone: "failure"}, {link: ["allowed", "response"], tone: "failure", isBlocked: true}]},
+        {set: "allowedNote", text: "許していない\n→ 役割と、SQLの\n持ち主の条件を見る", tone: "failure"},
+        {set: "log", text: "404は、データがないときや\nURLが違うときにも返る", tone: "note"},
+      ]},
+      {caption: "ログの有無で、原因を分けます。", startsNewPage: true, events: [
+        {set: "title", text: "200なのに、他人のデータが返る"},
+        {together: [
+          {link: ["request", "sent"], tone: "request"},
+          {link: ["sent", "verified"], tone: "request"},
+          {link: ["verified", "allowed"], tone: "request"},
+          {link: ["allowed", "response"], tone: "request"},
+          {mark: ["sent", "verified", "allowed"], tone: "response"},
+        ]},
+        {together: [{mark: ["allowed"], tone: "failure"}, {set: "allowedNote", text: "原因A\n持ち主を確かめる\n条件がない", tone: "failure"}]},
+        {together: [
+          {mark: ["response"], tone: "failure"},
+          {set: "responseNote", text: "原因B\n途中のキャッシュが\n別の人への応答を返した", tone: "failure"},
+        ]},
+        {set: "log", text: "アプリのログに、そのリクエストがある → 原因A\nない → 原因B", tone: "note"},
+      ]},
+    ],
+  },
+]

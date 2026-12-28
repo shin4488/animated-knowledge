@@ -1,0 +1,249 @@
+// IP アドレスと時間は、説明のための例
+[
+  {
+    id: "proxy-types", kind: "region",
+    regions: [
+      {title: "社内のネットワーク", x: 0, width: 0.63, y: 28, height: 120},
+      {title: "インターネット", x: 0.69, width: 0.31, y: 28, height: 120},
+      {title: "インターネット", x: 0, width: 0.31, y: 220, height: 120},
+      {title: "サービスの内部", x: 0.37, width: 0.63, y: 220, height: 120},
+    ],
+    blocks: [
+      {id: "forwardTitle", text: "フォワードプロキシ：送る側に置く", x: 0, width: 1, y: 0, style: "label"},
+      {id: "pc1", text: "PC 1", x: 0.03, width: 0.17, y: 59},
+      {id: "pc2", text: "PC 2", x: 0.03, width: 0.17, y: 107},
+      {id: "forward", text: "プロキシ\n中継する", x: 0.35, width: 0.24, y: 76, lines: 2},
+      {id: "site1", text: "サイトA", x: 0.74, width: 0.21, y: 52, lines: 2},
+      {id: "site2", text: "サイトB", x: 0.74, width: 0.21, y: 100, lines: 2},
+      {id: "forwardNote", text: "", x: 0, width: 1, y: 154, style: "note"},
+      {id: "reverseTitle", text: "リバースプロキシ：受ける側に置く", x: 0, width: 1, y: 192, style: "label"},
+      {id: "user1", text: "利用者1", x: 0.03, width: 0.25, y: 244, lines: 2},
+      {id: "user2", text: "利用者2", x: 0.03, width: 0.25, y: 292, lines: 2},
+      {id: "reverse", text: "プロキシ\n振り分ける", x: 0.42, width: 0.25, y: 268, lines: 2},
+      {id: "app1", text: "アプリ", x: 0.79, width: 0.18, y: 251},
+      {id: "app2", text: "画像", x: 0.79, width: 0.18, y: 299},
+      {id: "reverseNote", text: "", x: 0, width: 1, y: 346, style: "note", lines: 2},
+    ],
+    steps: [
+      {caption: "社内からの通信を、まとめて中継します。", events: [
+        {link: ["pc1", "forward"], tone: "request"},
+        {together: [{link: ["forward", "site1"], tone: "response"}, {set: "site1", text: "サイトA\n許可", tone: "response"}]},
+        {link: ["pc2", "forward"], tone: "request"},
+        {together: [{link: ["forward", "site2"], tone: "failure", isBlocked: true}, {set: "site2", text: "サイトB\n禁止", tone: "failure"}]},
+        {set: "forwardNote", text: "外部への接続を、1か所で制限・記録する", tone: "note"},
+      ]},
+      {caption: "外からの通信を、内部へ振り分けます。", events: [
+        {together: [{link: ["user1", "reverse"], tone: "request"}, {set: "user1", text: "利用者1\n/orders", tone: "request"}]},
+        {together: [{link: ["reverse", "app1"], tone: "request"}, {mark: ["app1"], tone: "request"}]},
+        {together: [{link: ["user2", "reverse"], tone: "response"}, {set: "user2", text: "利用者2\n/logo.png", tone: "response"}]},
+        {together: [{link: ["reverse", "app2"], tone: "response"}, {mark: ["app2"], tone: "response"}]},
+        {set: "reverseNote", text: "URLなどを見て、送り先のサーバーを決める\n利用者には、プロキシだけが見える", tone: "note"},
+      ]},
+    ],
+  },
+
+  // 宛先と内容を別の四角に分け、ロードバランサーがどちらを読むかを比べる
+  {
+    id: "proxy-layers", kind: "block",
+    blocks: [
+      {id: "L4Title", text: "L4のロードバランサー：IPアドレスとポートを見る", x: 0, width: 1, y: 0, style: "label"},
+      {id: "L4Address", text: "IPアドレスとポート\n203.0.113.5:443", x: 0, width: 0.38, y: 28, lines: 2},
+      {id: "L4Path", text: "HTTPの内容\nGET /orders", x: 0, width: 0.38, y: 74, lines: 2},
+      {id: "L4", text: "L4\n送り先を選ぶ", x: 0.49, width: 0.24, y: 51, lines: 2},
+      {id: "L4Note", text: "", x: 0, width: 1, y: 122, style: "note", lines: 2},
+      {id: "L7Title", text: "L7のロードバランサー：HTTPの内容を見る", x: 0, width: 1, y: 180, style: "label"},
+      {id: "L7Address", text: "IPアドレスとポート\n203.0.113.5:443", x: 0, width: 0.38, y: 208, lines: 2},
+      {id: "L7Path", text: "HTTPの内容\nGET /orders", x: 0, width: 0.38, y: 254, lines: 2},
+      {id: "L7", text: "L7\n送り先を選ぶ", x: 0.49, width: 0.24, y: 231, lines: 2},
+      {id: "L7Note", text: "", x: 0, width: 1, y: 302, style: "note"},
+      {id: "a", text: "サーバーA", x: 0.8, width: 0.2, y: 28, lines: 2},
+      {id: "b", text: "サーバーB", x: 0.8, width: 0.2, y: 74, lines: 2},
+      {id: "orders", text: "注文用\n/orders", x: 0.8, width: 0.2, y: 208, lines: 2},
+      {id: "images", text: "画像用\n/images", x: 0.8, width: 0.2, y: 254, lines: 2},
+    ],
+    steps: [
+      {caption: "どのパスへのリクエストも、同じように分けます。", events: [
+        {together: [{link: ["L4Address", "L4"], tone: "request"}, {mark: ["L4Address"], tone: "request"}]},
+        {set: "L4Path", text: "HTTPの内容\n見ない", tone: "waiting"},
+        {together: [{link: ["L4", "a"], tone: "request"}, {set: "a", text: "サーバーA\n接続1", tone: "request"}]},
+        {together: [{link: ["L4", "b"], tone: "request"}, {set: "b", text: "サーバーB\n接続2", tone: "request"}]},
+        {set: "L4Note", text: "接続ごとに、同じ役割のサーバーへ分ける\nパスやホスト名では、送り先を変えられない", tone: "note"},
+      ]},
+      {caption: "注文のリクエストは、注文用のサーバーに送ります。", events: [
+        {together: [{link: ["L7Path", "L7"], tone: "request"}, {mark: ["L7Path"], tone: "request"}]},
+        {together: [{link: ["L7", "orders"], tone: "request"}, {mark: ["orders"], tone: "request"}]},
+        {set: "L7Note", text: "パスやホスト名で、送り先を変えられる", tone: "response"},
+      ]},
+    ],
+  },
+
+  {
+    id: "proxy-headers", kind: "sequence",
+    participants: ["利用者\n198.51.100.7", "プロキシ\n10.0.0.5", "アプリ\n接続元を見る"],
+    steps: [
+      {caption: "アプリに接続するのは、プロキシです。", events: [
+        {marker: "そのまま中継する場合"},
+        {message: [0, 1], text: "GET /", tone: "request"},
+        {message: [1, 2], text: "GET /", detail: "中継する", tone: "request"},
+        {note: 2, text: "だれが送っても\n接続元は10.0.0.5", tone: "failure"},
+      ]},
+      {caption: "利用者のIPアドレスを、ヘッダーで渡します。", startsNewPage: true, events: [
+        {marker: "プロキシが、接続元を書いて渡す場合"},
+        {message: [0, 1], text: "GET /", tone: "request"},
+        {note: 1, text: "X-Forwarded-Forヘッダーに\n接続元を書く"},
+        {message: [1, 2], text: "GET /", detail: "198.51.100.7", tone: "request"},
+        {note: 2, text: "利用者を区別できる", tone: "response"},
+      ]},
+      {caption: "多くのプロキシは、元の値を消しません。", startsNewPage: true, events: [
+        {marker: "利用者がX-Forwarded-Forに偽の値を書いた場合"},
+        {message: [0, 1], text: "GET /", detail: "1.2.3.4（偽）", tone: "failure"},
+        {note: 1, text: "届いた値は消さずに\n実際の接続元を右に足す"},
+        {message: [1, 2], text: "GET /", detail: "1.2.3.4,\n198.51.100.7", tone: "request"},
+        {note: 2, text: "左端は偽の値\n→ 信用できない", tone: "failure"},
+      ]},
+    ],
+  },
+
+  {
+    id: "proxy-balancing", kind: "block",
+    blocks: [
+      {id: "title", text: "ラウンドロビン：順番に送る", x: 0, width: 1, y: 0, style: "label"},
+      {id: "lb", text: "ロードバランサー\n送り先を決める", x: 0.24, width: 0.52, y: 28, lines: 2},
+      {id: "a", text: "サーバーA\n処理中 0件", x: 0, width: 0.3, y: 126, lines: 2},
+      {id: "b", text: "サーバーB\n処理中 0件", x: 0.35, width: 0.3, y: 126, lines: 2},
+      {id: "c", text: "サーバーC\n処理中 0件", x: 0.7, width: 0.3, y: 126, lines: 2},
+      {id: "result", text: "", x: 0, width: 1, y: 174, style: "note"},
+    ],
+    steps: [
+      {caption: "A、B、Cの順に、1件ずつ送ります。", events: [
+        {together: [{link: ["lb", "a"], tone: "request", label: "1件目"}, {set: "a", text: "サーバーA\n処理中 1件", tone: "request"}]},
+        {together: [{link: ["lb", "b"], tone: "request", label: "2件目"}, {set: "b", text: "サーバーB\n処理中 1件", tone: "request"}]},
+        {together: [{link: ["lb", "c"], tone: "request", label: "3件目"}, {set: "c", text: "サーバーC\n処理中 1件", tone: "request"}]},
+        {set: "result", text: "処理時間がそろっていれば、均等になる", tone: "response"},
+      ]},
+      {caption: "空いているかどうかは、見ていません。", startsNewPage: true, events: [
+        {set: "a", text: "サーバーA\n処理中 1件"},
+        {set: "b", text: "サーバーB\n処理中 1件"},
+        {set: "c", text: "サーバーC\n処理中 1件"},
+        {set: "a", text: "サーバーA\n重い処理中 1件", tone: "waiting"},
+        {together: [{set: "b", text: "サーバーB\n処理中 0件", tone: "response"}, {set: "c", text: "サーバーC\n処理中 0件", tone: "response"}]},
+        {together: [{link: ["lb", "a"], tone: "failure", label: "4件目"}, {set: "a", text: "サーバーA\n処理中 2件", tone: "failure"}]},
+        {set: "result", text: "BとCが空いていても、順番のAに送る", tone: "failure"},
+      ]},
+      {caption: "処理中の件数を見て、送り先を選びます。", startsNewPage: true, events: [
+        {set: "title", text: "最少接続：処理中が最も少ないサーバーに送る"},
+        {set: "a", text: "サーバーA\n重い処理中 1件"},
+        {mark: ["a"], tone: "waiting"},
+        {together: [{link: ["lb", "b"], tone: "request", label: "4件目"}, {set: "b", text: "サーバーB\n処理中 1件", tone: "request"}]},
+        {together: [{link: ["lb", "c"], tone: "request", label: "5件目"}, {set: "c", text: "サーバーC\n処理中 1件", tone: "request"}]},
+        {set: "result", text: "重い処理が残るAを避けられる", tone: "response"},
+      ]},
+    ],
+  },
+
+  {
+    id: "proxy-health-check", kind: "sequence",
+    participants: ["サーバーA\n処理する", "ロードバランサー\n送り先を決める", "サーバーB\n処理する"],
+    steps: [
+      {caption: "応答できるかを、定期的に確かめます。", events: [
+        {marker: "ヘルスチェック（10秒ごとに、確認用のURLへ送る）"},
+        {message: [1, 0], text: "/health", detail: "応答できるか", tone: "request"},
+        {message: [0, 1], text: "200", detail: "できる", tone: "response"},
+        {message: [1, 2], text: "/health", detail: "応答できるか", tone: "request"},
+        {message: [2, 1], text: "200", detail: "できる", tone: "response"},
+        {note: 1, text: "利用者のリクエストを\nAとBの両方に送る", tone: "response"},
+      ]},
+      {caption: "1回の失敗では、送り先から外しません。", startsNewPage: true, events: [
+        {note: 2, text: "停止", tone: "failure"},
+        {message: [1, 2], text: "/health", detail: "失敗1回目", tone: "request", isLost: true},
+        {note: 1, text: "まだBにも送る\n→ 失敗することがある"},
+        {message: [1, 2], text: "GET /", detail: "利用者から", tone: "failure", isLost: true},
+        {marker: "10秒後"},
+        {message: [1, 2], text: "/health", detail: "失敗2回目", tone: "request", isLost: true},
+        {note: 1, text: "2回続けて失敗 → Bを外す\n（停止から10〜20秒後）", tone: "failure"},
+      ]},
+      {caption: "Bに送らないので、失敗しなくなります。", events: [{message: [1, 0], text: "GET /", detail: "すべてAに送る", tone: "request"}]},
+      {caption: "復旧すると、自動で送り先に戻します。", startsNewPage: true, events: [
+        {marker: "外した後も、確認は続ける"},
+        {note: 2, text: "復旧", tone: "response"},
+        {message: [1, 2], text: "/health", detail: "応答できるか", tone: "request"},
+        {message: [2, 1], text: "200", detail: "できる", tone: "response"},
+        {note: 1, text: "決めた回数だけ成功\n→ Bを戻す", tone: "response"},
+      ]},
+    ],
+  },
+
+  {
+    id: "proxy-draining", kind: "timeline",
+    groups: [
+      {
+        title: "悪い例：デプロイで、処理中のAを停止",
+        lanes: [
+          {name: "送り先", segments: [{start: 0, end: 34, label: "AとB", color: "gray"}, {start: 34, end: 60, label: "Bだけ", color: "orange"}]},
+          {name: "サーバーA", segments: [
+            {start: 0, end: 14, label: "完了", color: "blue"},
+            {start: 16, end: 30, label: "処理中", color: "blue"},
+            {start: 30, end: 34, color: "red", style: "lost"},
+            {start: 34, end: 60, label: "停止", color: "gray", style: "waiting"},
+          ]},
+          {name: "サーバーB", segments: [{start: 8, end: 22, label: "完了", color: "blue"}, {start: 36, end: 50, label: "完了", color: "blue"}]},
+        ],
+        result: "エラーになる",
+      },
+      {
+        title: "良い例：先に、Aへ送るのをやめる",
+        lanes: [
+          {name: "送り先", segments: [{start: 0, end: 17, label: "AとB", color: "gray"}, {start: 17, end: 60, label: "Bだけ", color: "orange"}]},
+          {name: "SIGTERM", segments: [
+            {start: 26, end: 28, color: "orange"},
+            {start: 28, end: 43, label: "終了の合図", color: "orange", style: "text"},
+          ]},
+          {name: "サーバーA", segments: [
+            {start: 0, end: 14, label: "完了", color: "blue"},
+            {start: 16, end: 48, label: "最後まで処理して完了", color: "blue"},
+            {start: 50, end: 60, label: "停止", color: "gray", style: "waiting"},
+          ]},
+          {name: "サーバーB", segments: [{start: 4, end: 18, label: "完了", color: "blue"}, {start: 20, end: 34, label: "完了", color: "blue"}]},
+        ],
+        result: "エラーなし",
+      },
+    ],
+    steps: [
+      {caption: "停止で、処理中のリクエストが切れます。", group: 0, until: 60},
+      {caption: "新しいリクエストは、Bだけに送ります。", group: 1, until: 26},
+      {caption: "処理を終えてから停止するよう、Aに伝えます。", group: 1, until: 60},
+    ],
+    end: 60,
+    axisLabel: "経過時間（模式図、青はリクエスト）",
+  },
+
+  {
+    id: "proxy-timeout", kind: "sequence",
+    participants: ["ブラウザ\n注文する", "プロキシ\n60秒まで待つ", "アプリ\n処理に90秒かかる"],
+    steps: [
+      {caption: "プロキシだけが、先にあきらめます。", events: [
+        {marker: "アプリに制限時間がない場合"},
+        {message: [0, 1], text: "POST /orders", tone: "request"},
+        {message: [1, 2], text: "POST /orders", tone: "request"},
+        {marker: "60秒後"},
+        {message: [1, 0], text: "504", detail: "待つのをやめた", tone: "failure"},
+        {note: 2, text: "知らずに処理を続ける", tone: "failure"},
+      ]},
+      {caption: "利用者には、失敗に見えています。", events: [
+        {message: [0, 1], text: "POST /orders", detail: "もう一度送る", tone: "request"},
+        {message: [1, 2], text: "POST /orders", tone: "request"},
+        {note: 2, text: "前の処理も続いている\nどちらも登録される\n→ 注文が2件になる", tone: "failure"},
+      ]},
+      {caption: "アプリが、プロキシより先にやめます。", startsNewPage: true, events: [
+        {marker: "アプリの制限時間を50秒にした場合"},
+        {message: [0, 1], text: "POST /orders", tone: "request"},
+        {message: [1, 2], text: "POST /orders", tone: "request"},
+        {marker: "50秒後"},
+        {note: 2, text: "処理をやめて\n登録を取り消す"},
+        {message: [2, 1], text: "503", detail: "登録していない", tone: "failure"},
+        {message: [1, 0], text: "503", detail: "登録していない", tone: "failure"},
+        {note: 0, text: "送り直しても重複しない", tone: "response"},
+      ]},
+    ],
+  },
+]

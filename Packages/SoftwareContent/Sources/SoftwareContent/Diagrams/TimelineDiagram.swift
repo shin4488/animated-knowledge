@@ -6,7 +6,7 @@ import SwiftUI
 struct TimelineDiagram {
     struct Segment {
         /// `text` は、帯を描かずに、空いている時間の意味だけを書く
-        enum Style { case bar, waiting, lost, text }
+        enum Style: String, Decodable { case bar, waiting, lost, text }
         var start: Double
         var end: Double
         var label = ""
@@ -38,14 +38,15 @@ struct TimelineDiagram {
     /// 横軸の右端の時刻
     var end: Double
     var axisLabel: String
+    /// 1段階を描く秒数。細かい帯が多く、帯の数から決めると長くなりすぎるときに指定する
+    var motion: TimeInterval?
 
     static let titleHeight: CGFloat = 24
     static let laneHeight: CGFloat = 26
     static let groupSpacing: CGFloat = 14
     static let axisHeight: CGFloat = 20
 
-    /// `motion` は、1段階を描く秒数。細かい帯が多く、帯の数から決めると長くなりすぎるときに指定する
-    func scene(id: String, motion: TimeInterval? = nil) -> KnowledgeScene {
+    func scene(id: String) -> KnowledgeScene {
         let lanes = groups.reduce(0) { $0 + $1.lanes.count }
         return KnowledgeScene(
             id: id,
@@ -213,4 +214,38 @@ private struct TimelineDiagramView: View {
 private extension String {
     /// 帯の文字の幅の目安。全角と半角で分ける
     var estimatedWidth: CGFloat { reduce(0) { $0 + ($1.isASCII ? 6.5 : 10.6) } }
+}
+
+extension TimelineDiagram: DiagramSetting {
+    init(_ field: SettingFields) throws {
+        try self.init(groups: field("groups"), steps: field("steps"), end: field("end"), axisLabel: field("axisLabel"))
+        try field.update(&motion, "motion")
+    }
+}
+
+extension TimelineDiagram.Group: SettingValue {
+    init(_ field: SettingFields) throws {
+        try self.init(title: field("title"), lanes: field("lanes"))
+        try field.update(&result, "result")
+    }
+}
+
+extension TimelineDiagram.Lane: SettingValue {
+    init(_ field: SettingFields) throws {
+        try self.init(name: field("name"), segments: field("segments"))
+    }
+}
+
+extension TimelineDiagram.Segment: SettingValue {
+    init(_ field: SettingFields) throws {
+        try self.init(start: field("start"), end: field("end"), color: field("color", in: Color.diagramColors))
+        try field.update(&label, "label")
+        try field.update(&style, "style")
+    }
+}
+
+extension TimelineDiagram.Step: SettingValue {
+    init(_ field: SettingFields) throws {
+        try self.init(caption: field("caption"), group: field("group"), until: field("until"))
+    }
 }

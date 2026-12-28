@@ -1,0 +1,517 @@
+// 金額・行数・時間は、dbt が作る SQL と同じ内容の SQL を PostgreSQL 16 で動かして確かめた値
+[
+  {
+    id: "dbt-why", kind: "region",
+    regions: [{title: "元のテーブル orders：11月の注文", x: 0, width: 1, y: 0, height: 70}],
+    blocks: [
+      {id: "row0", text: "1001\n3,000円", x: 0.02, width: 0.31, y: 24, lines: 2},
+      {id: "row1", text: "1002\n2,000円", x: 0.345, width: 0.31, y: 24, lines: 2},
+      {id: "row2", text: "1003 返品\n2,000円", x: 0.67, width: 0.31, y: 24, lines: 2},
+      // テーブルの枠の下端から出る矢印の始点にする、表示しない四角
+      {id: "ordersLeft", text: "", x: 0, width: 0.46, y: 43},
+      {id: "ordersRight", text: "", x: 0.54, width: 0.46, y: 43},
+      {id: "ordersCenter", text: "", x: 0.2, width: 0.6, y: 43},
+      {id: "sales", text: "", x: 0.2, width: 0.6, y: 124, lines: 2},
+      {id: "boss", text: "経営者の画面", x: 0, width: 0.46, y: 212, lines: 2},
+      {id: "shop", text: "店長の画面", x: 0.54, width: 0.46, y: 212, lines: 2},
+      {id: "result", text: "", x: 0, width: 1, y: 262, style: "note"},
+    ],
+    steps: [
+      {caption: "画面ごとに、元のテーブルから売上を計算しています。", events: [
+        {together: [
+          {link: ["ordersLeft", "boss"], tone: "request", label: "すべての行を足す"},
+          {set: "boss", text: "経営者の画面\n7,000円", tone: "request"},
+        ]},
+        {together: [
+          {link: ["ordersRight", "shop"], tone: "request", label: "返品を除いて足す"},
+          {set: "shop", text: "店長の画面\n5,000円", tone: "request"},
+        ]},
+        {set: "result", text: "同じ11月の売上なのに、数字が違う", tone: "failure"},
+      ]},
+      {caption: "共通のテーブルを作るSQLに、計算を1回だけ書きます。", startsNewPage: true, events: [
+        {mark: ["row2"], tone: "waiting"},
+        {together: [
+          {link: ["ordersCenter", "sales"], tone: "request", label: "返品を除いて足す"},
+          {set: "sales", text: "monthly_sales\n11月 5,000円", tone: "response"},
+        ]},
+        {set: "result", text: "monthly_sales＝月ごとの売上を計算して入れるテーブル", tone: "response"},
+      ]},
+      {caption: "どちらの画面も、同じ数字になります。", events: [
+        {together: [
+          {link: ["sales", "boss"], tone: "response"},
+          {link: ["sales", "shop"], tone: "response"},
+          {set: "boss", text: "経営者の画面\n5,000円", tone: "response"},
+          {set: "shop", text: "店長の画面\n5,000円", tone: "response"},
+        ]},
+        {set: "result", text: "計算の条件を変えるときも、直すのは1か所", tone: "response"},
+      ]},
+    ],
+  },
+
+  {
+    id: "dbt-etl-elt", kind: "region",
+    regions: [
+      {title: "本番のDB", x: 0, width: 1, y: 22, height: 58},
+      {title: "変換用のサーバー", x: 0, width: 1, y: 128, height: 72, steps: [0, 1]},
+      {title: "分析用のDB", x: 0, width: 1, y: 248, height: 58, steps: [0, 1]},
+      {title: "分析用のDB", x: 0, width: 1, y: 128, height: 170, steps: [2, 3]},
+    ],
+    blocks: [
+      {id: "title", text: "ETL：集計した結果だけを入れる例", x: 0, width: 1, y: 0, style: "label"},
+      {id: "orders", text: "orders 注文", x: 0.03, width: 0.45, y: 46},
+      {id: "items", text: "order_items 明細", x: 0.52, width: 0.45, y: 46},
+      {id: "transform", text: "", x: 0.1, width: 0.8, y: 152, lines: 2},
+      {id: "total", text: "", x: 0.1, width: 0.8, y: 272},
+      // 枠の端どうしを矢印で結ぶための、表示しない四角
+      {id: "sourceEdge", text: "", x: 0.4, width: 0.2, y: 54},
+      {id: "middleTop", text: "", x: 0.4, width: 0.2, y: 129},
+      {id: "middleBottom", text: "", x: 0.4, width: 0.2, y: 174},
+      {id: "targetTop", text: "", x: 0.4, width: 0.2, y: 249},
+      {id: "etlResult", text: "", x: 0, width: 1, y: 314, style: "note", lines: 2},
+      {id: "rawOrders", text: "", x: 0.03, width: 0.45, y: 152},
+      {id: "rawItems", text: "", x: 0.52, width: 0.45, y: 152},
+      // 注文から、斜め下の商品ごとのテーブルへ向かう矢印の始点にする、表示しない四角
+      {id: "rawOrdersRight", text: "", x: 0.28, width: 0.26, y: 152},
+      {id: "monthly", text: "", x: 0.03, width: 0.45, y: 236, lines: 3},
+      {id: "product", text: "", x: 0.52, width: 0.45, y: 236, lines: 3},
+      {id: "eltResult", text: "", x: 0, width: 1, y: 306, style: "note", lines: 2},
+    ],
+    steps: [
+      {caption: "ETLは、変換してから入れます。", events: [
+        {together: [
+          {link: ["sourceEdge", "middleTop"], tone: "request", label: "E 取り出す（Extract）"},
+          {set: "transform", text: "T 変換する（Transform）\n返品を除き、月ごとに足す", tone: "request"},
+        ]},
+        {together: [
+          {link: ["middleBottom", "targetTop"], tone: "request", label: "L 入れる（Load）"},
+          {set: "total", text: "11月の売上 5,000円", tone: "request"},
+        ]},
+      ]},
+      {caption: "入れていない明細は、後から集計できません。", events: [
+        {set: "etlResult", text: "商品ごとの売上も見たい\n→ 月の合計からは、分けられない", tone: "failure"},
+        {together: [
+          {mark: ["orders", "items", "transform"], tone: "failure"},
+          {set: "etlResult", text: "変換を書き直して\n本番のDBから、もう一度取り出す", tone: "failure"},
+        ]},
+      ]},
+      {caption: "ELTは、先にそのまま入れます。", startsNewPage: true, events: [
+        {set: "title", text: "ELT：分析用のDBに入れてから、変換する"},
+        {together: [
+          {link: ["sourceEdge", "middleTop"], tone: "request", label: "E 取り出して、L 入れる"},
+          {set: "rawOrders", text: "orders 注文", tone: "request"},
+          {set: "rawItems", text: "order_items 明細", tone: "request"},
+        ]},
+        {together: [
+          {link: ["rawOrders", "monthly"], tone: "request", label: "T SQLで変換"},
+          {set: "monthly", text: "月ごとの売上\n11月 5,000円", tone: "request"},
+        ]},
+      ]},
+      {caption: "別の集計も、SQLを足すだけで作れます。", events: [
+        {together: [
+          {link: ["rawOrdersRight", "product"], tone: "response"},
+          {link: ["rawItems", "product"], tone: "response", label: "商品ごとに足す"},
+          {set: "product", text: "本 2,000円\n靴 2,000円\nペン 1,000円", tone: "response"},
+        ]},
+        {set: "eltResult", text: "元の行が、分析用のDBに残っている\n→ 本番のDBから取り出し直さなくてよい", tone: "response"},
+      ]},
+    ],
+  },
+
+  {
+    id: "dbt-model", kind: "region",
+    regions: [{title: "分析用のDB", x: 0, width: 1, y: 286, height: 72, tones: {"2": "response"}}],
+    blocks: [
+      {id: "name", text: "書くファイル：monthly_sales.sql", x: 0, width: 0.66, y: 0, style: "label"},
+      {
+        id: "file", text: "SELECT order_month,\n  sum(amount) AS sales\nFROM {{ ref('fct_orders') }}\nWHERE NOT is_returned\nGROUP BY order_month",
+        x: 0, width: 0.66, y: 24, lines: 5, alignment: "leading",
+      },
+      {id: "nameNote", text: "", x: 0.69, width: 0.31, y: 0, style: "note", lines: 3},
+      {id: "refNote", text: "", x: 0.69, width: 0.31, y: 60, style: "note", lines: 3},
+      {id: "dbt", text: "", x: 0, width: 0.66, y: 140, lines: 2},
+      {id: "sql", text: "", x: 0, width: 0.8, y: 212, lines: 2, alignment: "leading"},
+      {id: "note", text: "", x: 0.69, width: 0.31, y: 122, style: "note", lines: 5},
+      // 縦にまっすぐな矢印の両端にする、表示しない四角
+      {id: "sqlEdge", text: "", x: 0, width: 0.66, y: 212, lines: 2},
+      {id: "databaseEdge", text: "", x: 0, width: 0.66, y: 287},
+      {id: "source", text: "fct_orders\n注文のテーブル", x: 0.03, width: 0.34, y: 312, lines: 2},
+      {id: "result", text: "", x: 0.56, width: 0.41, y: 312, lines: 2},
+    ],
+    steps: [
+      {caption: "書くのは、SELECT文だけです。", events: [
+        {mark: ["file"], tone: "request"},
+        {set: "nameNote", text: "ファイルの名前が\nテーブルの\n名前になる"},
+        {set: "refNote", text: "ref()は、別の\nファイルで作る\nテーブルを指す"},
+      ]},
+      {caption: "dbtが、テーブルを作るSQLに変えます。", events: [
+        {together: [{link: ["file", "dbt"], tone: "request"}, {set: "dbt", text: "dbt\nSQLを組み立てて送るツール", tone: "note"}]},
+        {together: [
+          {link: ["dbt", "sqlEdge"], tone: "note"},
+          {set: "sql", text: "CREATE TABLE dw.monthly_sales AS\nSELECT … FROM dw.fct_orders …", tone: "note"},
+        ]},
+        {set: "note", text: "ref()は、実際の\n名前に変わる\n（dw＝\nテーブルを入れる\n区切りの名前）"},
+      ]},
+      {caption: "計算するのは、分析用のデータベースです。", events: [
+        {link: ["sqlEdge", "databaseEdge"], tone: "note", label: "SQLを送る"},
+        {together: [
+          {link: ["source", "result"], tone: "response", label: "計算する"},
+          {set: "result", text: "monthly_sales\n11月 5,000円", tone: "response"},
+        ]},
+        {set: "note", text: "注文の行は\nデータベースの\n外に出ない", tone: "response"},
+      ]},
+    ],
+  },
+
+  {
+    id: "dbt-order", kind: "block",
+    blocks: [
+      {id: "title", text: "ファイルの名前の順に作ると", x: 0, width: 1, y: 0, style: "label"},
+      {id: "orders", text: "", x: 0, width: 0.46, y: 24, lines: 2},
+      {id: "users", text: "", x: 0.54, width: 0.46, y: 24, lines: 2},
+      {id: "fact", text: "fct_orders", x: 0.17, width: 0.66, y: 116, lines: 3},
+      {id: "sales", text: "", x: 0.17, width: 0.66, y: 218, lines: 2},
+      {id: "result", text: "", x: 0, width: 1, y: 268, style: "note", lines: 2},
+    ],
+    steps: [
+      {caption: "使うテーブルがまだないと、作れません。", events: [
+        {set: "fact", text: "fct_orders\n1番目に作る", tone: "request"},
+        {together: [{link: ["fact", "orders"], tone: "failure", isBlocked: true}, {set: "orders", text: "stg_orders\nまだない", tone: "waiting"}]},
+        {set: "result", text: "エラー：使うテーブルがない（PostgreSQLの例）\nrelation \"dw.stg_orders\" does not exist", tone: "failure"},
+      ]},
+      {caption: "ref()は、使うテーブルとのつながりを表します。", startsNewPage: true, events: [
+        {set: "title", text: "SQLに書いた ref() を集めると"},
+        {set: "orders", text: "stg_orders\n整えた注文"},
+        {set: "users", text: "stg_users\n整えた利用者"},
+        {set: "fact", text: "fct_orders"},
+        {set: "sales", text: "monthly_sales"},
+        {together: [
+          {link: ["orders", "fact"], tone: "request"},
+          {link: ["users", "fact"], tone: "request"},
+          {set: "fact", text: "fct_orders\nref('stg_orders')\nref('stg_users')", tone: "request"},
+        ]},
+        {together: [{link: ["fact", "sales"], tone: "request"}, {set: "sales", text: "monthly_sales\nref('fct_orders')", tone: "request"}]},
+        {set: "result", text: "矢印の向き＝使われるテーブルから、使うテーブルへ", tone: "request"},
+      ]},
+      {caption: "使われるテーブルから、順に作ります。", events: [
+        {together: [{set: "orders", text: "stg_orders\n1番目", tone: "response"}, {set: "users", text: "stg_users\n1番目", tone: "response"}]},
+        {set: "result", text: "つながりのない2つのテーブルは、同時に作れる", tone: "response"},
+        {set: "fact", text: "fct_orders\n2番目", tone: "response"},
+        {set: "sales", text: "monthly_sales\n3番目", tone: "response"},
+      ]},
+      {caption: "数字がおかしいときは、つながりを逆にたどります。", startsNewPage: true, events: [
+        {set: "title", text: "11月の売上は、5,000円のはず"},
+        {set: "orders", text: "stg_orders"},
+        {set: "users", text: "stg_users"},
+        {set: "fact", text: "fct_orders"},
+        {set: "sales", text: "monthly_sales"},
+        {set: "sales", text: "monthly_sales\n11月 8,000円", tone: "failure"},
+        {together: [{link: ["sales", "fact"], tone: "failure"}, {set: "fact", text: "fct_orders\n1001が2行ある", tone: "failure"}]},
+        {together: [{link: ["fact", "orders"], tone: "failure"}, {set: "orders", text: "stg_orders\n1001が2行ある", tone: "failure"}]},
+        {set: "result", text: "誤りが最初に出たテーブルから直す\nこのつながりを、リネージ（データの系統）と呼ぶ"},
+      ]},
+    ],
+  },
+
+  {
+    id: "dbt-layers", kind: "region",
+    regions: [
+      {title: "写したままのテーブル", x: 0, width: 1, y: 0, height: 114},
+      {title: "staging＝元のテーブルごとに、1回だけ整える段階", x: 0, width: 1, y: 140, height: 84},
+      {title: "marts＝使う形にまとめる段階", x: 0, width: 1, y: 264, height: 70},
+    ],
+    blocks: [
+      {id: "utc", text: "", x: 0.03, width: 0.94, y: 24, style: "note"},
+      {id: "orders", text: "orders", x: 0.03, width: 0.5, y: 54, lines: 3},
+      {id: "users", text: "users 利用者", x: 0.57, width: 0.4, y: 54, lines: 3},
+      {id: "stagedOrders", text: "", x: 0.03, width: 0.5, y: 164, lines: 3},
+      {id: "stagedUsers", text: "", x: 0.57, width: 0.4, y: 164, lines: 3},
+      {id: "fact", text: "", x: 0.03, width: 0.37, y: 288, lines: 2},
+      {id: "sales", text: "", x: 0.56, width: 0.41, y: 288, lines: 2},
+      {id: "result", text: "", x: 0, width: 1, y: 342, style: "note", lines: 2},
+      // 枠の端どうしを結ぶ矢印の両端にする、表示しない四角
+      {id: "ordersEdge", text: "", x: 0.03, width: 0.5, y: 87},
+      {id: "usersEdge", text: "", x: 0.57, width: 0.4, y: 87},
+      {id: "stagedOrdersEdge", text: "", x: 0.03, width: 0.5, y: 141},
+      {id: "stagedUsersEdge", text: "", x: 0.57, width: 0.4, y: 141},
+      {id: "stagingEdge", text: "", x: 0.3, width: 0.4, y: 197},
+      {id: "martsEdge", text: "", x: 0.3, width: 0.4, y: 265},
+    ],
+    steps: [
+      {caption: "写したテーブルは、アプリに合わせた形です。", events: [
+        {set: "orders", text: "orders\nid=1004\n11月30日 15:30 UTC", tone: "request"},
+        {set: "utc", text: "UTC＝世界共通の時刻。日本では12月1日 0:30"},
+      ]},
+      {caption: "名前や日付を、ここでそろえます。", events: [
+        {together: [
+          {link: ["ordersEdge", "stagedOrdersEdge"], tone: "response"},
+          {set: "stagedOrders", text: "stg_orders\norder_id=1004\n12月の注文", tone: "response"},
+        ]},
+        {together: [
+          {link: ["usersEdge", "stagedUsersEdge"], tone: "response"},
+          {set: "stagedUsers", text: "stg_users\n同じように整える", tone: "response"},
+        ]},
+      ]},
+      {caption: "整えたテーブルをつなぎ、足し合わせます。", events: [
+        {together: [
+          {link: ["stagingEdge", "martsEdge"], tone: "response", label: "注文に利用者をつなぐ（JOIN）"},
+          {set: "fact", text: "fct_orders\n1行＝1注文", tone: "response"},
+        ]},
+        {together: [{link: ["fact", "sales"], tone: "response", label: "足す"}, {set: "sales", text: "monthly_sales\n1行＝1か月", tone: "response"}]},
+        {set: "result", text: "fct＝fact（事実）。起きたことを1行ずつ持つテーブル"},
+      ]},
+      {caption: "元の列の名前が変わっても、直すのは1か所です。", events: [
+        {set: "orders", text: "orders\namount の名前が\ntotal に変わった", tone: "note"},
+        {set: "stagedOrders", text: "stg_orders を直す\ntotal AS amount", tone: "note"},
+        {together: [{set: "fact", text: "fct_orders\nそのまま", tone: "response"}, {set: "sales", text: "monthly_sales\nそのまま", tone: "response"}]},
+        {set: "result", text: "元の列の名前を使うのは、stg_orders だけ\n→ その先のSQLは、書き直さなくてよい", tone: "response"},
+      ]},
+    ],
+  },
+
+  {
+    id: "dbt-test", kind: "region",
+    regions: [{title: "fct_orders（1行＝1注文）", x: 0, width: 1, y: 22, height: 70}],
+    blocks: [
+      {id: "title", text: "テストに合格するとき", x: 0, width: 1, y: 0, style: "label"},
+      {id: "row0", text: "1001\n3,000円", x: 0.02, width: 0.23, y: 46, lines: 2},
+      {id: "row1", text: "1002\n2,000円", x: 0.263, width: 0.23, y: 46, lines: 2},
+      {id: "row2", text: "1003 返品\n2,000円", x: 0.506, width: 0.23, y: 46, lines: 2},
+      {id: "row3", text: "", x: 0.75, width: 0.23, y: 46, lines: 2},
+      // テーブルの枠の下端から出る矢印の始点にする、表示しない四角
+      {id: "factEdge", text: "", x: 0, width: 0.58, y: 65},
+      {id: "test", text: "", x: 0, width: 0.58, y: 128, lines: 2},
+      {id: "found", text: "", x: 0.62, width: 0.38, y: 128, style: "note", lines: 2},
+      {id: "sales", text: "", x: 0, width: 0.58, y: 212, lines: 2},
+      {id: "screen", text: "", x: 0.72, width: 0.28, y: 212, lines: 2},
+      {id: "result", text: "", x: 0, width: 1, y: 262, style: "note", lines: 2},
+    ],
+    steps: [
+      {caption: "テストは、あってはいけない行を探します。", events: [
+        {together: [{link: ["factEdge", "test"], tone: "request"}, {set: "test", text: "uniqueのテスト\norder_idが同じ行を探す", tone: "request"}]},
+        {set: "found", text: "見つかったのは0行\n→ 合格", tone: "response"},
+        {together: [
+          {link: ["test", "sales"], tone: "response", label: "次のテーブルを作る"},
+          {set: "sales", text: "monthly_sales\n11月 5,000円", tone: "response"},
+        ]},
+        {together: [{link: ["sales", "screen"], tone: "response"}, {set: "screen", text: "画面\n5,000円", tone: "response"}]},
+      ]},
+      {caption: "テストがないと、誤った数字が画面に出ます。", startsNewPage: true, events: [
+        {set: "title", text: "テストがないとき"},
+        {set: "sales", text: "monthly_sales\n11月 5,000円"},
+        {set: "screen", text: "画面\n5,000円"},
+        {set: "row3", text: "1001\n3,000円", tone: "failure"},
+        {set: "found", text: "写し直しなどで\n同じ注文が重なった", tone: "failure"},
+        {together: [
+          {link: ["factEdge", "sales"], tone: "failure", label: "次のテーブルを作る"},
+          {set: "sales", text: "monthly_sales\n11月 8,000円", tone: "failure"},
+        ]},
+        {together: [{link: ["sales", "screen"], tone: "failure"}, {set: "screen", text: "画面\n8,000円", tone: "failure"}]},
+      ]},
+      {caption: "テストに失敗すると、その先のテーブルは作られません。", startsNewPage: true, events: [
+        {set: "title", text: "テストがあるとき"},
+        {set: "row3", text: "1001\n3,000円"},
+        {set: "sales", text: "monthly_sales\n11月 5,000円"},
+        {set: "screen", text: "画面\n5,000円"},
+        {together: [{link: ["factEdge", "test"], tone: "request"}, {set: "test", text: "uniqueのテスト\norder_idが同じ行を探す", tone: "request"}]},
+        {together: [{mark: ["row0", "row3"], tone: "failure"}, {set: "found", text: "1001が2行ある\n→ 失敗", tone: "failure"}]},
+        {together: [
+          {link: ["test", "sales"], tone: "failure", isBlocked: true},
+          {set: "sales", text: "monthly_salesは作らず\n前回の5,000円を残す", tone: "waiting"},
+        ]},
+        {set: "result", text: "画面は、前回の5,000円のまま\n→ 重なった行を直してから、作り直す", tone: "response"},
+      ]},
+    ],
+  },
+
+  {
+    id: "dbt-materialize", kind: "block",
+    blocks: [
+      {id: "title", text: "注文のテーブルを最新にするときに、処理する行の数", x: 0, width: 1, y: 0, style: "label"},
+      {id: "viewName", text: "", x: 0, width: 1, y: 28, style: "label"},
+      {id: "viewRows", text: "", x: 0, width: 1, y: 52, style: "label"},
+      {id: "tableName", text: "", x: 0, width: 1, y: 88, style: "label"},
+      {id: "tableBar", text: "", x: 0, width: 0.7, y: 112},
+      {id: "tableTime", text: "", x: 0.72, width: 0.28, y: 112, style: "label"},
+      {id: "incrementalName", text: "", x: 0, width: 1, y: 148, style: "label"},
+      // 1万行は201万行の0.5%だが、見えるように少し太くする
+      {id: "incrementalBar", text: "", x: 0, width: 0.012, y: 172},
+      {id: "incrementalRows", text: "", x: 0.03, width: 0.2, y: 172, style: "label"},
+      {id: "incrementalTime", text: "", x: 0.72, width: 0.28, y: 172, style: "label"},
+      {id: "result", text: "", x: 0, width: 1, y: 208, style: "note", lines: 2},
+    ],
+    steps: [
+      {caption: "ビューは、読むたびに計算します。", events: [
+        {set: "viewName", text: "ビュー（view）：SELECT文だけを保存する", tone: "note"},
+        {set: "viewRows", text: "0行（作るときは、計算しない）"},
+        {set: "result", text: "画面を開くたびに、元の行から計算する\n→ 行が多いと、画面が遅くなる", tone: "note"},
+      ]},
+      {caption: "テーブルは、毎回すべての行から作り直します。", events: [
+        {set: "tableName", text: "テーブル（table）：計算した結果を保存する", tone: "request"},
+        {together: [{set: "tableBar", text: "201万行", tone: "request"}, {set: "tableTime", text: "約1.8秒"}]},
+        {set: "result", text: "画面は、計算済みの結果を読む\n→ 行が増えるほど、作る時間が延びる", tone: "request"},
+      ]},
+      {caption: "増分は、新しい行だけを足します。", events: [
+        {set: "incrementalName", text: "増分（incremental）：前回のテーブルに足す", tone: "response"},
+        {together: [
+          {set: "incrementalBar", text: " ", tone: "response"},
+          {set: "incrementalRows", text: "1万行"},
+          {set: "incrementalTime", text: "約0.02秒"},
+        ]},
+        {set: "result", text: "200万行のテーブルに、1万行が届いた例\n（1台のPCのPostgreSQL 16で測った時間）", tone: "response"},
+      ]},
+    ],
+  },
+
+  {
+    id: "dbt-late", kind: "region",
+    regions: [
+      {title: "stg_orders：整えた注文", x: 0, width: 1, y: 0, height: 70},
+      {title: "fct_orders：前回までに作ったテーブル", x: 0, width: 1, y: 212, height: 68, isTitleAtBottom: true},
+    ],
+    blocks: [
+      {id: "source0", text: "1001〜1003", x: 0.02, width: 0.305, y: 24, lines: 2},
+      {id: "source1", text: "1004\n12/1 0:30", x: 0.345, width: 0.305, y: 24, lines: 2},
+      {id: "source2", text: "", x: 0.67, width: 0.31, y: 24, lines: 2},
+      {id: "filter", text: "", x: 0, width: 1, y: 126, lines: 2},
+      {id: "target0", text: "1001〜1003", x: 0.02, width: 0.305, y: 218, lines: 2},
+      {id: "target1", text: "1004\n12/1 0:30", x: 0.345, width: 0.305, y: 218, lines: 2},
+      {id: "target2", text: "", x: 0.67, width: 0.31, y: 218, lines: 2},
+      {id: "sales", text: "11月の売上：5,000円", x: 0, width: 1, y: 288},
+      {id: "result", text: "", x: 0, width: 1, y: 322, style: "note", lines: 2},
+      // 条件の四角のうち、それぞれの列の真上と真下に当たる部分。矢印の端にする、表示しない四角
+      {id: "filter1", text: "", x: 0.345, width: 0.305, y: 126, lines: 2},
+      {id: "filter2", text: "", x: 0.67, width: 0.31, y: 126, lines: 2},
+    ],
+    steps: [
+      {caption: "前回までの注文より新しい注文だけを足します。", events: [
+        {mark: ["target1"], tone: "request"},
+        {together: [
+          {link: ["target1", "filter1"], tone: "request", label: "最も新しい時刻"},
+          {set: "filter", text: "足す条件：注文した時刻が\n12/1 0:30 より後", tone: "request"},
+        ]},
+      ]},
+      {caption: "遅れて届いた注文は、条件から外れます。", events: [
+        {set: "source2", text: "1005\n11/30 20:00", tone: "note"},
+        {set: "result", text: "店の通信が切れていて\n1005（1,000円）が、12/2に届いた"},
+        {link: ["source2", "filter2"], tone: "failure", label: "対象外", isBlocked: true},
+        {set: "sales", text: "11月の売上：5,000円（正しくは6,000円）", tone: "failure"},
+      ]},
+      {caption: "3日さかのぼると、遅れた注文も入ります。", startsNewPage: true, events: [
+        {set: "source2", text: "1005\n11/30 20:00"},
+        {set: "filter", text: "足す条件：注文した時刻が\n11/28 0:30 以降（3日さかのぼる）", tone: "response"},
+        {together: [{link: ["source1", "filter1"], tone: "response"}, {link: ["source2", "filter2"], tone: "response"}]},
+        {together: [
+          {link: ["filter1", "target1"], tone: "response", label: "置き換え"},
+          {link: ["filter2", "target2"], tone: "response", label: "追加"},
+          {set: "target1", text: "1004\n12/1 0:30", tone: "response"},
+          {set: "target2", text: "1005\n11/30 20:00", tone: "response"},
+        ]},
+        {set: "sales", text: "11月の売上：6,000円", tone: "response"},
+        {set: "result", text: "同じ order_id の行は、置き換える\n→ さかのぼっても、2回は足されない", tone: "response"},
+      ]},
+      {caption: "3日を超えて遅れた注文は、また抜けます。", startsNewPage: true, events: [
+        {set: "source0", text: "1001〜1004"},
+        {set: "target0", text: "1001〜1004"},
+        {set: "source1", text: "新しい注文\n12/4 9:00"},
+        {set: "target1", text: "新しい注文\n12/4 9:00"},
+        {set: "filter", text: "足す条件：注文した時刻が\n12/1 9:00 以降（3日さかのぼる）", tone: "request"},
+        {set: "source2", text: "1005\n11/30 20:00", tone: "note"},
+        {set: "result", text: "1005が、12/6に届いた場合"},
+        {together: [
+          {link: ["source2", "filter2"], tone: "failure", label: "対象外", isBlocked: true},
+          {set: "sales", text: "11月の売上：5,000円（正しくは6,000円）", tone: "failure"},
+        ]},
+        {set: "result", text: "3日を超えて遅れた1005は、入らない\n→ ときどき、すべての行から作り直して拾う"},
+      ]},
+    ],
+  },
+
+  {
+    id: "dbt-ci", kind: "region",
+    regions: [
+      {title: "確認用のテーブル（pr_12）", x: 0, width: 0.485, y: 108, height: 118},
+      {title: "画面が読むテーブル（dw）", x: 0.515, width: 0.485, y: 108, height: 118},
+    ],
+    blocks: [
+      {id: "title", text: "プルリクエスト＝変更を取り込む前の、確認の依頼", x: 0, width: 1, y: 0, style: "label"},
+      {id: "change", text: "変更：monthly_sales.sqlに個数の列を\n足すため、注文に明細のテーブルをつなぐ", x: 0, width: 1, y: 24, lines: 2},
+      {id: "result", text: "", x: 0, width: 1, y: 234, style: "note", lines: 2},
+      {id: "prSales", text: "", x: 0.0275, width: 0.43, y: 132, lines: 2},
+      {id: "prTest", text: "", x: 0.0275, width: 0.43, y: 178, lines: 2},
+      // 変更から枠の上端へ向かう矢印の両端にする、表示しない四角
+      {id: "prFrom", text: "", x: 0.0275, width: 0.43, y: 24, lines: 2},
+      {id: "prTo", text: "", x: 0.0275, width: 0.43, y: 109},
+      {id: "dwSales", text: "monthly_sales\n11月 5,000円", x: 0.5425, width: 0.43, y: 132, lines: 2},
+      {id: "dwTest", text: "uniqueのテスト：合格\n同じ月の行はない", x: 0.5425, width: 0.43, y: 178, lines: 2},
+      // 変更から枠の上端へ向かう矢印の両端にする、表示しない四角
+      {id: "dwFrom", text: "", x: 0.5425, width: 0.43, y: 24, lines: 2},
+      {id: "dwTo", text: "", x: 0.5425, width: 0.43, y: 109},
+    ],
+    steps: [
+      {caption: "変更したテーブルは、別の場所に作って試します。", events: [
+        {together: [
+          {link: ["prFrom", "prTo"], tone: "request", label: "dbt buildで作る"},
+          {set: "prSales", text: "monthly_sales\n11月 8,000円", tone: "request"},
+          {set: "prTest", text: "uniqueのテスト：合格\n同じ月の行はない", tone: "request"},
+        ]},
+        {set: "result", text: "書き込む場所を、設定で切り替える\n→ 画面が読むテーブルには、書き込まない", tone: "request"},
+      ]},
+      {caption: "テストに合格しても、数字の差を確かめます。", events: [
+        {together: [
+          {mark: ["prSales"], tone: "failure"},
+          {mark: ["dwSales"], tone: "response"},
+          {set: "result", text: "8,000円と5,000円で、3,000円の差がある", tone: "failure"},
+        ]},
+        {set: "result", text: "注文1001（3,000円）には、明細が2つある\n→ つなぐと2行に増え、2回足された", tone: "failure"},
+      ]},
+      {caption: "直して差がなくなったら、変更を取り込みます。", startsNewPage: true, events: [
+        {set: "change", text: "変更：明細を、注文ごとに1行に\nまとめてから、注文につなぐ"},
+        {together: [
+          {link: ["prFrom", "prTo"], tone: "request", label: "dbt buildで作る"},
+          {set: "prSales", text: "monthly_sales\n11月 5,000円", tone: "response"},
+          {set: "prTest", text: "uniqueのテスト：合格\n同じ月の行はない", tone: "response"},
+        ]},
+        {together: [
+          {link: ["dwFrom", "dwTo"], tone: "response", label: "取り込む"},
+          {set: "dwSales", text: "monthly_sales\n個数の列が増えた", tone: "response"},
+        ]},
+        {set: "result", text: "取り込んだ後の dbt build で、右のテーブルも変わる\n11月の売上は、5,000円のまま", tone: "response"},
+      ]},
+    ],
+  },
+
+  {
+    id: "dbt-choose", kind: "block",
+    blocks: [
+      {id: "target", text: "", x: 0, width: 1, y: 0},
+      {id: "first", text: "数秒のうちに\n反映したい？", x: 0, width: 0.48, y: 66, lines: 2},
+      {id: "second", text: "変換が何段も続き\n順番の管理が要る？", x: 0, width: 0.48, y: 156, lines: 2},
+      {id: "stream", text: "ストリーム処理\n届くたびに計算", x: 0.65, width: 0.35, y: 66, lines: 2},
+      {id: "view", text: "ビュー\nSQLを1つ保存", x: 0.65, width: 0.35, y: 156, lines: 2},
+      {id: "dbt", text: "dbtなど\n変換を管理するツール", x: 0, width: 0.48, y: 246, lines: 2},
+      {id: "reason", text: "", x: 0.52, width: 0.48, y: 246, style: "note", lines: 2},
+    ],
+    steps: [
+      {caption: "簡単な集計が1つなら、ビューで足ります。", startsNewPage: true, events: [
+        {set: "target", text: "注文のテーブルだけで計算する、週ごとの件数"},
+        {together: [{link: ["target", "first"], tone: "request"}, {mark: ["target", "first"], tone: "request"}]},
+        {together: [{link: ["first", "second"], tone: "request", label: "いいえ"}, {mark: ["second"], tone: "request"}]},
+        {together: [{link: ["second", "view"], tone: "response", label: "いいえ"}, {mark: ["view"], tone: "response"}]},
+        {set: "reason", text: "管理するツールを\n増やさずに済む", tone: "response"},
+      ]},
+      {caption: "変換が続くなら、まとめて管理します。", startsNewPage: true, events: [
+        {set: "target", text: "注文・明細・利用者から作る、売上のテーブル"},
+        {together: [{link: ["target", "first"], tone: "request"}, {mark: ["target", "first"], tone: "request"}]},
+        {together: [{link: ["first", "second"], tone: "request", label: "いいえ"}, {mark: ["second"], tone: "request"}]},
+        {together: [{link: ["second", "dbt"], tone: "response", label: "はい"}, {mark: ["dbt"], tone: "response"}]},
+        {set: "reason", text: "順番・テスト・変更を\n1か所で管理できる", tone: "response"},
+      ]},
+      {caption: "すぐに反映したいなら、別の仕組みを使います。", startsNewPage: true, events: [
+        {set: "target", text: "不正な注文が続いたら、すぐに知らせる"},
+        {together: [{link: ["target", "first"], tone: "request"}, {mark: ["target", "first"], tone: "request"}]},
+        {together: [{link: ["first", "stream"], tone: "response", label: "はい"}, {mark: ["stream"], tone: "response"}]},
+        {set: "reason", text: "dbtは、決めた間隔で\nまとめて計算する", tone: "response"},
+      ]},
+    ],
+  },
+]

@@ -1,0 +1,183 @@
+[
+  {
+    id: "tls-protection", kind: "sequence",
+    participants: ["ブラウザ", "途中の機器\n公衆Wi-Fiなど", "サーバー"],
+    steps: [
+      {caption: "途中の機器を管理する人が、内容を読めます。", events: [
+        {marker: "HTTP：内容をそのまま送る"},
+        {message: [0, 1], text: "POST /login", detail: "ログインする\npass=abc123", tone: "request"},
+        {note: 1, text: "管理する人が\nパスワードを読める", tone: "failure"},
+        {message: [1, 2], text: "POST /login", detail: "pass=abc123", tone: "request"},
+      ]},
+      {caption: "内容を書き換えることもできます。", events: [
+        {message: [2, 1], text: "200 OK", detail: "本物のページ", tone: "response"},
+        {note: 1, text: "ページを書き換える", tone: "failure"},
+        {message: [1, 0], text: "200 OK", detail: "偽のページ", tone: "failure"},
+        {note: 0, text: "変わったことに\n気付けない", tone: "failure"},
+      ]},
+      {caption: "暗号化すると、途中では読めません。", startsNewPage: true, events: [
+        {marker: "HTTPS：暗号化して送る"},
+        {note: 0, text: "サーバーと決めた鍵で\n暗号化する", tone: "request"},
+        {message: [0, 1], text: "8f 2a c1 …", detail: "暗号化した\nログインの内容", tone: "request"},
+        {note: 1, text: "鍵がないので\n内容を読めない", tone: "response"},
+        {message: [1, 2], text: "8f 2a c1 …", tone: "request"},
+        {note: 2, text: "同じ鍵で元に戻す\n（復号）", tone: "response"},
+      ]},
+      {caption: "書き換えても、受け取る側が気付きます。", startsNewPage: true, events: [
+        {marker: "HTTPS：途中で書き換えられた場合"},
+        {message: [2, 1], text: "d4 07 9b …", detail: "暗号化した\nページ", tone: "response"},
+        {note: 1, text: "1バイトだけ変える", tone: "failure"},
+        {message: [1, 0], text: "d4 07 00 …", detail: "変えたデータ", tone: "failure"},
+        {note: 0, text: "検査で改ざんに気付く\n→ 接続を切る", tone: "response"},
+      ]},
+    ],
+  },
+
+  {
+    id: "tls-handshake", kind: "sequence",
+    participants: ["ブラウザ", "サーバー\n証明書と秘密鍵を持つ"],
+    steps: [
+      {caption: "ブラウザが、暗号化の準備を始めます。", events: [
+        {marker: "1. 暗号化に使う鍵を決める"},
+        {message: [0, 1], text: "ClientHello", detail: "使える暗号方式、ホスト名\n鍵の材料A", tone: "request"},
+      ]},
+      {caption: "材料を交換し、同じ鍵をそれぞれが作ります。", events: [
+        {message: [1, 0], text: "ServerHello", detail: "鍵の材料B", tone: "response"},
+        {note: 0, text: "自分の秘密の値 ＋ 材料B\n→ 共通の鍵"},
+        {note: 1, text: "自分の秘密の値 ＋ 材料A\n→ 共通の鍵（同じ値）"},
+        {marker: "鍵そのものは、一度も送らない"},
+      ]},
+      {caption: "接続先が本物かを、ブラウザが確かめます。", startsNewPage: true, events: [
+        {marker: "2. 接続先を確かめる（ここから暗号化）"},
+        {message: [1, 0], text: "証明書", detail: "ホスト名と公開鍵に、\n認証局（発行元）が署名", tone: "response"},
+        {note: 0, text: "認証局の署名を検証\n→ このホスト名の公開鍵", tone: "response"},
+        {note: 0, text: "証明書は、だれでもコピーできる\n→ 本当の持ち主かは、まだ不明"},
+        {message: [1, 0], text: "サーバーの署名、Finished（完了）", detail: "持ち主だけが持つ秘密鍵で、\nこの接続のために作った値", tone: "response"},
+        {note: 0, text: "公開鍵で検証できた\n→ 対になる秘密鍵を持つ、本物", tone: "response"},
+      ]},
+      {caption: "1往復待つだけで、リクエストを送れます。", startsNewPage: true, events: [
+        {marker: "3. リクエストを送る"},
+        {message: [0, 1], text: "Finished", detail: "準備の完了", tone: "request"},
+        {note: 0, text: "TLS 1.3で待つのは1往復だけ\n（ClientHelloと、その返事）", tone: "response"},
+        {message: [0, 1], text: "GET /", detail: "ページが欲しい", tone: "request"},
+      ]},
+    ],
+  },
+
+  {
+    id: "tls-chain", kind: "region",
+    regions: [
+      {title: "端末に、はじめから入っている", x: 0, width: 1, y: 28, height: 72},
+      {title: "サーバーが送ってくる", x: 0, width: 1, y: 140, height: 160, isTitleAtBottom: true},
+    ],
+    blocks: [
+      {id: "title", text: "クライアントが、3つを確かめる", x: 0, width: 1, y: 0, style: "label"},
+      {id: "root", text: "ルート証明書\n認証局の大もと", x: 0.03, width: 0.42, y: 52, lines: 2},
+      {id: "middle", text: "中間証明書\nふだんの署名に使う", x: 0.03, width: 0.42, y: 148, lines: 2},
+      {id: "leaf", text: "サーバー証明書\nwww.example.com", x: 0.03, width: 0.42, y: 234, lines: 2},
+      {id: "rootNote", text: "", x: 0.49, width: 0.48, y: 52, style: "note", lines: 2},
+      {id: "middleNote", text: "", x: 0.49, width: 0.48, y: 148, style: "note", lines: 2},
+      {id: "leafNote", text: "", x: 0.49, width: 0.48, y: 234, style: "note", lines: 2},
+      {id: "result", text: "", x: 0, width: 1, y: 308, style: "note"},
+    ],
+    steps: [
+      {caption: "まず、証明書の名前と期限を確かめます。", events: [
+        {mark: ["leaf"], tone: "request"},
+        {set: "leafNote", text: "1. 接続先の名前と同じ\n2. 有効期間の中にある", tone: "response"},
+        {mark: ["leaf"], tone: "response"},
+      ]},
+      {caption: "次に、署名した認証局をたどります。", events: [
+        {together: [{link: ["leaf", "middle"], tone: "request", label: "だれが署名した？"}, {mark: ["middle"], tone: "request"}]},
+        {set: "middleNote", text: "サーバー証明書に\n署名した認証局", tone: "response"},
+        {together: [{link: ["middle", "root"], tone: "request", label: "だれが署名した？"}, {mark: ["root"], tone: "request"}]},
+        {set: "rootNote", text: "3. 端末が信頼している\n認証局まで、たどれた", tone: "response"},
+        {mark: ["root", "middle", "leaf"], tone: "response"},
+        {set: "result", text: "3つとも満たした → 証明書を信頼し、接続を続ける", tone: "response"},
+      ]},
+      {caption: "中間証明書がないと、たどれません。", startsNewPage: true, events: [
+        {set: "title", text: "サーバーに、中間証明書を設定し忘れた場合"},
+        {set: "middle", text: " "},
+        {set: "middleNote", text: "サーバーから\n送られてこない", tone: "failure"},
+        {link: ["leaf", "middle"], tone: "failure", isBlocked: true},
+        {set: "rootNote", text: "入っていても\nここまでたどれない", tone: "waiting"},
+        {together: [{mark: ["leaf"], tone: "failure"}, {set: "result", text: "1つでも満たさない → 接続を中止する", tone: "failure"}]},
+      ]},
+    ],
+  },
+
+  {
+    id: "tls-renewal", kind: "region",
+    regions: [{title: "サーバー", x: 0, width: 0.7, y: 62, height: 164}],
+    blocks: [
+      {id: "title", text: "更新して、サーバーに読み込ませた場合", x: 0, width: 1, y: 0, style: "label"},
+      {id: "day", text: "0日目", x: 0.25, width: 0.5, y: 28},
+      {id: "fileName", text: "証明書の\nファイル", x: 0.02, width: 0.25, y: 84, style: "label", lines: 2},
+      {id: "liveName", text: "実際に使う\n証明書", x: 0.43, width: 0.25, y: 84, style: "label", lines: 2},
+      {id: "file", text: "1枚目\n期限90日目", x: 0.02, width: 0.25, y: 128, lines: 2},
+      {id: "live", text: " ", x: 0.43, width: 0.25, y: 128, lines: 2},
+      {id: "browserName", text: "ブラウザ", x: 0.79, width: 0.21, y: 98, style: "label"},
+      {id: "browser", text: " ", x: 0.79, width: 0.21, y: 128, lines: 2},
+      {id: "liveNote", text: "", x: 0.1, width: 0.58, y: 176, style: "note", lines: 2},
+      {id: "result", text: "", x: 0, width: 1, y: 234, style: "note"},
+    ],
+    steps: [
+      {caption: "サーバーは、読み込んだ証明書を使います。", events: [
+        {together: [{link: ["file", "live"], tone: "request", label: "読み込む"}, {set: "live", text: "1枚目\n期限90日目", tone: "request"}]},
+        {together: [{link: ["live", "browser"], tone: "request", label: "送る"}, {set: "browser", text: "期限内\n接続できる", tone: "response"}]},
+      ]},
+      {caption: "読み込ませると、使う証明書も替わります。", events: [
+        {set: "day", text: "60日目：更新", tone: "note"},
+        {set: "file", text: "2枚目\n期限150日目", tone: "response"},
+        {together: [{link: ["file", "live"], tone: "response", label: "読み込む"}, {set: "live", text: "2枚目\n期限150日目", tone: "response"}]},
+        {set: "day", text: "90日目：1枚目の期限", tone: "note"},
+        {together: [{link: ["live", "browser"], tone: "response", label: "送る"}, {set: "browser", text: "期限内\n接続できる", tone: "response"}]},
+        {set: "result", text: "1枚目の期限が過ぎても、影響はない", tone: "response"},
+      ]},
+      {caption: "更新した日には、問題が起きません。", startsNewPage: true, events: [
+        {set: "title", text: "更新したが、サーバーに読み込ませていない場合"},
+        {set: "live", text: "1枚目\n期限90日目"},
+        {set: "day", text: "60日目：更新", tone: "note"},
+        {set: "file", text: "2枚目\n期限150日目", tone: "response"},
+        {set: "liveNote", text: "起動時に読んだ1枚目を\n使い続ける"},
+        {together: [{link: ["live", "browser"], tone: "request", label: "送る"}, {set: "browser", text: "期限内\n接続できる", tone: "response"}]},
+      ]},
+      {caption: "古い証明書の期限が来た日に、失敗します。", events: [
+        {set: "day", text: "90日目：1枚目の期限", tone: "note"},
+        {set: "live", text: "1枚目\n期限切れ", tone: "failure"},
+        {together: [{link: ["live", "browser"], tone: "failure", label: "送る"}, {set: "browser", text: "期限切れ\n接続を中止", tone: "failure"}]},
+        {set: "result", text: "ファイルの期限だけを監視すると、気付けない", tone: "failure"},
+      ]},
+    ],
+  },
+
+  {
+    id: "tls-termination", kind: "sequence",
+    participants: ["ブラウザ", "プロキシ\n通信を中継する", "アプリ\nサーバー側"],
+    steps: [
+      {caption: "元がHTTPSだったことを、ヘッダーで伝えます。", events: [
+        {marker: "アプリが、ヘッダーを見る場合"},
+        {message: [0, 1], text: "GET /", detail: "HTTPS（暗号化）", tone: "request"},
+        {note: 1, text: "暗号化を解き、ヘッダーを付ける\nX-Forwarded-Proto: https"},
+        {message: [1, 2], text: "GET /", detail: "HTTP＋ヘッダー\n（元はHTTPS）", tone: "request"},
+        {note: 2, text: "元はHTTPSと分かる", tone: "response"},
+        {message: [2, 1], text: "200 OK", detail: "HTTP", tone: "response"},
+        {message: [1, 0], text: "200 OK", detail: "HTTPS（暗号化）", tone: "response"},
+      ]},
+      {caption: "HTTPSで開いたことが、アプリに伝わりません。", startsNewPage: true, events: [
+        {marker: "アプリが、ヘッダーを見ない場合"},
+        {message: [0, 1], text: "GET /", detail: "HTTPS（暗号化）", tone: "request"},
+        {message: [1, 2], text: "GET /", detail: "HTTP＋ヘッダー\n（元はHTTPS）", tone: "request"},
+        {note: 2, text: "ヘッダーを見ないので\nHTTPで来たと判断", tone: "failure"},
+        {message: [2, 0], text: "301 https://…", detail: "HTTPでは受け付けないので、\nHTTPSで開き直して", tone: "failure"},
+      ]},
+      {caption: "開き直しても、同じことを繰り返します。", startsNewPage: true, events: [
+        {marker: "ブラウザが、HTTPSで開き直す"},
+        {message: [0, 1], text: "GET /", detail: "HTTPS（暗号化）", tone: "request"},
+        {message: [1, 2], text: "GET /", detail: "またHTTPになる", tone: "request"},
+        {message: [2, 0], text: "301 https://…", detail: "また、HTTPSで開き直して", tone: "failure"},
+        {marker: "何度も繰り返す"},
+        {note: 0, text: "移動が多すぎるので\nエラーを表示する", tone: "failure"},
+      ]},
+    ],
+  },
+]

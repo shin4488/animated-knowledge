@@ -1,0 +1,576 @@
+// トークンの値、通る・断るの結果、大きさは、実際に動かして確かめたもの
+[
+  {
+    id: "jwt-why", kind: "sequence",
+    participants: ["アプリ\n利用者42が使う", "注文API\n注文を返す", "発行元\nログインを担当"],
+    steps: [
+      {caption: "番号だけを送ると、書き換えられます。", events: [
+        {marker: "番号をそのまま送る場合"},
+        {message: [0, 1], text: "利用者77です", detail: "番号を書き換えた", tone: "failure"},
+        {note: 1, text: "本当に77か\n分からない", tone: "failure"},
+        {message: [1, 0], text: "77の注文", detail: "他人の注文が渡る", tone: "failure"},
+      ]},
+      {caption: "発行元に聞けば、確かめられます。", startsNewPage: true, events: [
+        {marker: "発行元に、毎回問い合わせる場合"},
+        {message: [0, 1], text: "ランダムな値", detail: "ログイン時に\n受け取った値", tone: "request"},
+        {message: [1, 2], text: "だれの値か", tone: "request"},
+        {message: [2, 1], text: "利用者42", tone: "response"},
+        {message: [1, 0], text: "42の注文", tone: "response"},
+      ]},
+      {caption: "ただし、発行元に頼りきりになります。", events: [
+        {note: 1, text: "呼ばれるたびに\n問い合わせが増える", tone: "waiting"},
+        {note: 2, text: "停止すると", tone: "failure"},
+        {note: 1, text: "確かめられず\nAPIも使えない", tone: "failure"},
+      ]},
+      {caption: "JWTは、番号に署名を付けて渡します。", startsNewPage: true, events: [
+        {marker: "JWTの場合"},
+        {message: [2, 1], text: "確かめる鍵", detail: "先に渡しておく", tone: "response"},
+        {message: [2, 0], text: "JWT", detail: "利用者42＋署名\n署名＝書き換えを見つける値", tone: "response"},
+      ]},
+      {caption: "注文APIが、自分で確かめられます。", events: [
+        {message: [0, 1], text: "JWT", detail: "利用者42＋署名", tone: "request"},
+        {note: 1, text: "手元の鍵で署名を確かめる\n→ 書き換えなし", tone: "response"},
+        {message: [1, 0], text: "42の注文", tone: "response"},
+        {note: 1, text: "発行元に問い合わせない", tone: "response"},
+      ]},
+    ],
+  },
+
+  {
+    id: "jwt-structure", kind: "tokenString",
+    parts: [
+      {text: "eyJhbGciOiJFUzI1NiIsInR5cCI6ImF0K2p3dCIsImtpZCI6ImsxIn0", color: "orange"},
+      {text: "eyJpc3MiOiJodHRwczovL2lkLmV4YW1wbGUiLCJhdWQiOiJvcmRlcnMtYXBpIiwic3ViIjoiNDIiLCJleHAiOjE3OTgwMzU2NDR9", color: "blue"},
+      {text: "gLRFF0l4aKsQsGHfwwXgqehMhwJPXCXnQrmQkBBKzgvAXWjyKF3Wk94EfctMfSSgvY7qw0dybd0SWJfjDllUhA", color: "green"},
+    ],
+    steps: [
+      {caption: "JWTは、3つの部分をつないだ文字列です。", title: "JWTは、3つの部分を「.」で区切る", lines: [
+        {code: "ヘッダー", meaning: "署名の方式や、鍵の名前", part: 0},
+        {code: "ペイロード", meaning: "利用者や、期限", part: 1},
+        {code: "署名", meaning: "書き換えを見つける値", part: 2},
+      ]},
+      {
+        caption: "ヘッダーは、確かめ方の情報です。", title: "ヘッダーを元に戻すと", part: 0,
+        note: "URLで使える文字に変えただけ（Base64url）\n→ 元に戻すと読める",
+        lines: [
+          {code: "{ \"alg\": \"ES256\",", meaning: "署名の方式"},
+          {code: "  \"typ\": \"at+jwt\",", meaning: "トークンの種類"},
+          {code: "  \"kid\": \"k1\" }", meaning: "鍵の名前"},
+        ],
+      },
+      {
+        caption: "ペイロードは、だれでも読めます。", title: "ペイロードを元に戻すと", part: 1,
+        note: "暗号化されていない\n→ 鍵がなくても、だれでも読める", tone: "failure",
+        lines: [
+          {code: "{ \"iss\": \"https://id.example\",", meaning: "発行元"},
+          {code: "  \"aud\": \"orders-api\",", meaning: "宛先"},
+          {code: "  \"sub\": \"42\",", meaning: "利用者"},
+          {code: "  \"exp\": 1798035644 }", meaning: "期限"},
+        ],
+      },
+      {
+        caption: "署名は、前の2つから計算した値です。", title: "署名を元に戻すと", part: 2,
+        note: "前の2つと、発行元の鍵から計算した値\n→ 1文字でも変わると合わない", tone: "response",
+        lines: [{code: "80 b4 45 17 49 78 68 ab …", meaning: "64バイトの値"}],
+      },
+      {
+        caption: "書き換えると、署名が合わなくなります。", title: "利用者を42から77に変えると", part: 1,
+        note: "中身と署名が合わない\n→ 書き換えに気付ける", tone: "failure",
+        tampered: "eyJpc3MiOiJodHRwczovL2lkLmV4YW1wbGUiLCJhdWQiOiJvcmRlcnMtYXBpIiwic3ViIjoiNzciLCJleHAiOjE3OTgwMzU2NDR9",
+        lines: [{code: "  \"sub\": \"77\"", meaning: "上の2文字が変わる"}, {code: "付いている署名", meaning: "42のときの値のまま"}],
+      },
+    ],
+  },
+
+  {
+    id: "jwt-keys", kind: "block",
+    blocks: [
+      {id: "title", text: "共通鍵の方式（HS256）", x: 0, width: 1, y: 0, style: "label"},
+      {id: "name0", text: "発行元\n署名を作る", x: 0, width: 0.31, y: 26, style: "label", lines: 2},
+      {id: "key0", text: " ", x: 0, width: 0.31, y: 68},
+      {id: "can0", text: "", x: 0, width: 0.31, y: 98, style: "note", lines: 2},
+      {id: "name1", text: "注文API\n署名を確かめる", x: 0.345, width: 0.31, y: 26, style: "label", lines: 2},
+      {id: "key1", text: " ", x: 0.345, width: 0.31, y: 68},
+      {id: "can1", text: "", x: 0.345, width: 0.31, y: 98, style: "note", lines: 2},
+      {id: "name2", text: "在庫API\n署名を確かめる", x: 0.69, width: 0.31, y: 26, style: "label", lines: 2},
+      {id: "key2", text: " ", x: 0.69, width: 0.31, y: 68},
+      {id: "can2", text: "", x: 0.69, width: 0.31, y: 98, style: "note", lines: 2},
+      {id: "attacker", text: "", x: 0.69, width: 0.31, y: 190},
+      {id: "fake", text: "", x: 0.16, width: 0.32, y: 190},
+      {id: "result", text: "", x: 0, width: 1, y: 230, style: "note", lines: 2},
+    ],
+    steps: [
+      {caption: "作る鍵と確かめる鍵が、同じです。", events: [
+        {together: [
+          {set: "key0", text: "共通鍵", tone: "note"},
+          {set: "key1", text: "共通鍵", tone: "note"},
+          {set: "key2", text: "共通鍵", tone: "note"},
+        ]},
+        {set: "can0", text: "この鍵で\n作る", tone: "response"},
+        {together: [
+          {set: "can0", text: "この鍵で\n作る", tone: "response"},
+          {set: "can1", text: "確かめる鍵で\n作れてしまう", tone: "failure"},
+          {set: "can2", text: "確かめる鍵で\n作れてしまう", tone: "failure"},
+        ]},
+      ]},
+      {caption: "1つ漏れるだけで、全体に影響します。", events: [
+        {together: [{link: ["can2", "attacker"], tone: "failure", label: "鍵が漏れる"}, {set: "attacker", text: "攻撃者", tone: "failure"}]},
+        {together: [{link: ["attacker", "fake"], tone: "failure", label: "作る"}, {set: "fake", text: "偽のトークン", tone: "failure"}]},
+        {link: ["fake", "can1"], tone: "failure", label: "通る"},
+        {set: "result", text: "どのAPIにも通る\n偽のトークンを作られる", tone: "failure"},
+      ]},
+      {caption: "作る鍵と確かめる鍵を、分ける方式です。", startsNewPage: true, events: [
+        {set: "title", text: "公開鍵の方式（ES256、RS256など）"},
+        {set: "key0", text: "秘密鍵", tone: "response"},
+        {together: [
+          {set: "key0", text: "秘密鍵", tone: "response"},
+          {set: "key1", text: "公開鍵", tone: "request"},
+          {set: "key2", text: "公開鍵", tone: "request"},
+        ]},
+        {set: "can0", text: "この鍵で\n作る", tone: "response"},
+        {together: [
+          {set: "can0", text: "この鍵で\n作る", tone: "response"},
+          {set: "can1", text: "確かめる\nことだけできる", tone: "request"},
+          {set: "can2", text: "確かめる\nことだけできる", tone: "request"},
+        ]},
+      ]},
+      {caption: "公開鍵が漏れても、偽物は作れません。", events: [
+        {together: [{link: ["can2", "attacker"], tone: "waiting", label: "鍵が漏れる"}, {set: "attacker", text: "攻撃者", tone: "failure"}]},
+        {together: [{link: ["attacker", "fake"], tone: "failure", isBlocked: true}, {set: "fake", text: "作れない", tone: "response"}]},
+        {set: "result", text: "トークンを作れるのは\n秘密鍵を持つ、発行元だけ", tone: "response"},
+      ]},
+    ],
+  },
+
+  {
+    id: "jwt-check-order", kind: "block",
+    blocks: [
+      {id: "token", text: "注文APIに届いたトークン", x: 0, width: 0.52, y: 0},
+      {id: "note0", text: "", x: 0.54, width: 0.46, y: 0, style: "label"},
+      {id: "check0", text: "1 方式 alg", x: 0, width: 0.52, y: 46},
+      {id: "note1", text: "", x: 0.54, width: 0.46, y: 46, style: "label"},
+      {id: "check1", text: "2 鍵 kid", x: 0, width: 0.52, y: 92},
+      {id: "note2", text: "", x: 0.54, width: 0.46, y: 92, style: "label"},
+      {id: "check2", text: "3 署名", x: 0, width: 0.52, y: 138},
+      {id: "note3", text: "", x: 0.54, width: 0.46, y: 138, style: "label"},
+      {id: "check3", text: "4 発行元 iss・宛先 aud", x: 0, width: 0.52, y: 184},
+      {id: "note4", text: "", x: 0.54, width: 0.46, y: 184, style: "label"},
+      {id: "check4", text: "5 期限 exp", x: 0, width: 0.52, y: 230},
+      {id: "note5", text: "", x: 0.54, width: 0.46, y: 230, style: "label"},
+      {id: "use", text: "中身を使う", x: 0, width: 0.52, y: 276},
+      {id: "note6", text: "", x: 0.54, width: 0.46, y: 276, style: "label"},
+      {id: "reason1", text: "", x: 0.55, width: 0.45, y: 84, style: "note", lines: 4},
+      {id: "reason4", text: "", x: 0.55, width: 0.45, y: 222, style: "note", lines: 3},
+    ],
+    steps: [
+      {caption: "まず、発行元が作ったものかを確かめます。", events: [
+        {together: [
+          {link: ["token", "check0"], tone: "request"},
+          {mark: ["check0"], tone: "response"},
+          {set: "note1", text: "許可した方式か", tone: "response"},
+        ]},
+        {together: [
+          {link: ["check0", "check1"], tone: "request"},
+          {mark: ["check1"], tone: "response"},
+          {set: "note2", text: "知っている鍵か", tone: "response"},
+        ]},
+        {together: [
+          {link: ["check1", "check2"], tone: "request"},
+          {mark: ["check2"], tone: "response"},
+          {set: "note3", text: "書き換えがないか", tone: "response"},
+        ]},
+      ]},
+      {caption: "次に、自分宛てで、使えるかを確かめます。", events: [
+        {together: [
+          {link: ["check2", "check3"], tone: "request"},
+          {mark: ["check3"], tone: "response"},
+          {set: "note4", text: "発行元も宛先も正しいか", tone: "response"},
+        ]},
+        {together: [
+          {link: ["check3", "check4"], tone: "request"},
+          {mark: ["check4"], tone: "response"},
+          {set: "note5", text: "期限の前か", tone: "response"},
+        ]},
+        {together: [
+          {link: ["check4", "use"], tone: "request"},
+          {mark: ["use"], tone: "response"},
+          {set: "note6", text: "すべて通った後に使う", tone: "response"},
+        ]},
+      ]},
+      {caption: "署名のないトークンは、最初に断ります。", startsNewPage: true, events: [
+        {set: "token", text: "署名なし（alg=none）"},
+        {together: [
+          {link: ["token", "check0"], tone: "request"},
+          {mark: ["check0"], tone: "failure"},
+          {set: "note1", text: "許可した方式ではない", tone: "failure"},
+        ]},
+        {link: ["check0", "check1"], tone: "failure", isBlocked: true},
+        {set: "reason1", text: "algとkidは、署名を\n確かめる前に読む値\n→ 信用せず、許可した\n一覧と比べるだけ"},
+      ]},
+      {caption: "署名が正しくても、宛先が違えば断ります。", startsNewPage: true, events: [
+        {set: "token", text: "在庫API向けのトークン"},
+        {together: [
+          {link: ["token", "check0"], tone: "request"},
+          {mark: ["check0"], tone: "response"},
+          {set: "note1", text: "許可した方式か", tone: "response"},
+        ]},
+        {together: [
+          {link: ["check0", "check1"], tone: "request"},
+          {mark: ["check1"], tone: "response"},
+          {set: "note2", text: "知っている鍵か", tone: "response"},
+        ]},
+        {together: [
+          {link: ["check1", "check2"], tone: "request"},
+          {mark: ["check2"], tone: "response"},
+          {set: "note3", text: "書き換えがないか", tone: "response"},
+        ]},
+        {together: [
+          {link: ["check2", "check3"], tone: "request"},
+          {mark: ["check3"], tone: "failure"},
+          {set: "note4", text: "注文API宛てではない", tone: "failure"},
+        ]},
+        {link: ["check3", "check4"], tone: "failure", isBlocked: true},
+        {set: "reason4", text: "発行元が作ったものでも\n使ってよい相手が違う\n→ 断る"},
+      ]},
+    ],
+  },
+
+  // 正しい扱いを緑（response）、危険な扱いを赤（failure）にする
+  {
+    id: "jwt-check-results", kind: "block",
+    blocks: [
+      {id: "head", text: "届いたトークン", x: 0, width: 0.38, y: 14, style: "label"},
+      {id: "head0", text: "中身を\n読むだけ", x: 0.39, width: 0.19, y: 0, style: "label", lines: 2},
+      {id: "head1", text: "署名だけ\n確かめる", x: 0.595, width: 0.19, y: 0, style: "label", lines: 2},
+      {id: "head2", text: "すべて\n確かめる", x: 0.8, width: 0.19, y: 0, style: "label", lines: 2},
+      {id: "row0", text: "正しいトークン", x: 0, width: 0.38, y: 44, style: "label"},
+      {id: "cell0-0", text: " ", x: 0.39, width: 0.19, y: 44},
+      {id: "cell0-1", text: " ", x: 0.595, width: 0.19, y: 44},
+      {id: "cell0-2", text: " ", x: 0.8, width: 0.19, y: 44},
+      {id: "row1", text: "利用者を書き換え", x: 0, width: 0.38, y: 75, style: "label"},
+      {id: "cell1-0", text: " ", x: 0.39, width: 0.19, y: 75},
+      {id: "cell1-1", text: " ", x: 0.595, width: 0.19, y: 75},
+      {id: "cell1-2", text: " ", x: 0.8, width: 0.19, y: 75},
+      {id: "row2", text: "署名なし（none）", x: 0, width: 0.38, y: 106, style: "label"},
+      {id: "cell2-0", text: " ", x: 0.39, width: 0.19, y: 106},
+      {id: "cell2-1", text: " ", x: 0.595, width: 0.19, y: 106},
+      {id: "cell2-2", text: " ", x: 0.8, width: 0.19, y: 106},
+      {id: "row3", text: "別の発行元（同じ鍵）", x: 0, width: 0.38, y: 137, style: "label"},
+      {id: "cell3-0", text: " ", x: 0.39, width: 0.19, y: 137},
+      {id: "cell3-1", text: " ", x: 0.595, width: 0.19, y: 137},
+      {id: "cell3-2", text: " ", x: 0.8, width: 0.19, y: 137},
+      {id: "row4", text: "別のAPI向け", x: 0, width: 0.38, y: 168, style: "label"},
+      {id: "cell4-0", text: " ", x: 0.39, width: 0.19, y: 168},
+      {id: "cell4-1", text: " ", x: 0.595, width: 0.19, y: 168},
+      {id: "cell4-2", text: " ", x: 0.8, width: 0.19, y: 168},
+      {id: "row5", text: "期限切れ", x: 0, width: 0.38, y: 199, style: "label"},
+      {id: "cell5-0", text: " ", x: 0.39, width: 0.19, y: 199},
+      {id: "cell5-1", text: " ", x: 0.595, width: 0.19, y: 199},
+      {id: "cell5-2", text: " ", x: 0.8, width: 0.19, y: 199},
+      {id: "row6", text: "期限の記載なし", x: 0, width: 0.38, y: 230, style: "label"},
+      {id: "cell6-0", text: " ", x: 0.39, width: 0.19, y: 230},
+      {id: "cell6-1", text: " ", x: 0.595, width: 0.19, y: 230},
+      {id: "cell6-2", text: " ", x: 0.8, width: 0.19, y: 230},
+      {id: "note", text: "", x: 0, width: 1, y: 266, style: "note", lines: 2},
+    ],
+    steps: [
+      {caption: "読むだけでは、どれも通ってしまいます。", events: [
+        {together: [{set: "cell0-0", text: "通る", tone: "response"}]},
+        {together: [
+          {set: "cell1-0", text: "通る", tone: "failure"},
+          {set: "cell2-0", text: "通る", tone: "failure"},
+          {set: "cell3-0", text: "通る", tone: "failure"},
+          {set: "cell4-0", text: "通る", tone: "failure"},
+          {set: "cell5-0", text: "通る", tone: "failure"},
+          {set: "cell6-0", text: "通る", tone: "failure"},
+        ]},
+        {set: "note", text: "赤＝断るべきなのに、通ってしまう\n不正なトークンが、6つとも通る", tone: "failure"},
+      ]},
+      {caption: "署名で断れるのは、2つだけです。", events: [
+        {together: [{set: "note", text: ""}, {together: [{set: "cell0-1", text: "通る", tone: "response"}]}]},
+        {together: [{set: "cell1-1", text: "断る", tone: "response"}, {set: "cell2-1", text: "断る", tone: "response"}]},
+        {together: [
+          {set: "cell3-1", text: "通る", tone: "failure"},
+          {set: "cell4-1", text: "通る", tone: "failure"},
+          {set: "cell5-1", text: "通る", tone: "failure"},
+          {set: "cell6-1", text: "通る", tone: "failure"},
+        ]},
+        {set: "note", text: "署名が正しければ、同じ鍵を使う開発環境の\nトークンも、期限切れのトークンも通る", tone: "failure"},
+      ]},
+      {caption: "確かめる項目を、すべてそろえます。", events: [
+        {together: [{set: "note", text: ""}, {together: [{set: "cell0-2", text: "通る", tone: "response"}]}]},
+        {together: [
+          {set: "cell1-2", text: "断る", tone: "response"},
+          {set: "cell2-2", text: "断る", tone: "response"},
+          {set: "cell3-2", text: "断る", tone: "response"},
+          {set: "cell4-2", text: "断る", tone: "response"},
+          {set: "cell5-2", text: "断る", tone: "response"},
+          {set: "cell6-2", text: "断る", tone: "response"},
+        ]},
+        {set: "note", text: "発行元、宛先、期限を確かめ、期限を必須にする\n→ 正しいトークンだけが通る", tone: "response"},
+      ]},
+    ],
+  },
+
+  {
+    id: "jwt-alg-confusion", kind: "block",
+    blocks: [
+      {id: "title", text: "正しい使い方：秘密鍵で作り、公開鍵で確かめる", x: 0, width: 1, y: 0, style: "label"},
+      {id: "maker", text: "発行元", x: 0, width: 0.57, y: 28, lines: 2},
+      {id: "token", text: "", x: 0, width: 0.57, y: 104, lines: 2},
+      {id: "api", text: "注文API", x: 0, width: 0.57, y: 180, lines: 2},
+      {id: "public", text: "公開鍵\nだれでも見られる", x: 0.68, width: 0.32, y: 104, lines: 2},
+      {id: "note", text: "", x: 0, width: 1, y: 230, style: "note", lines: 2},
+    ],
+    steps: [
+      {caption: "公開鍵は、確かめるために使います。", events: [
+        {set: "maker", text: "発行元\n秘密鍵で、署名を作る", tone: "response"},
+        {together: [
+          {link: ["maker", "token"], tone: "response", label: "署名を付ける"},
+          {set: "token", text: "トークン（利用者42）\nalg：RS256＝公開鍵の方式", tone: "response"},
+        ]},
+        {link: ["token", "api"], tone: "request", label: "送る"},
+        {together: [
+          {link: ["public", "api"], tone: "request", label: "使う"},
+          {set: "api", text: "注文API\n公開鍵で、署名を確かめる", tone: "request"},
+        ]},
+        {set: "note", text: "署名が合う → 利用者42として扱う", tone: "response"},
+      ]},
+      {caption: "攻撃者は、公開鍵で署名を作ります。", startsNewPage: true, events: [
+        {set: "title", text: "攻撃：公開鍵を、共通鍵として使う"},
+        {set: "maker", text: "攻撃者"},
+        {together: [
+          {link: ["public", "maker"], tone: "failure", label: "使う"},
+          {set: "maker", text: "攻撃者\n公開鍵の文字列で、署名を作る", tone: "failure"},
+        ]},
+        {together: [
+          {link: ["maker", "token"], tone: "failure", label: "署名を付ける"},
+          {set: "token", text: "トークン（利用者77）\nalg：HS256＝共通鍵の方式", tone: "failure"},
+        ]},
+        {set: "note", text: "algは、送る人が自由に書ける\nHS256＝作る鍵と、確かめる鍵が同じ方式"},
+      ]},
+      {caption: "APIがalgに従うと、だまされます。", events: [
+        {together: [
+          {link: ["token", "api"], tone: "failure", label: "送る"},
+          {set: "api", text: "注文API\nalgに従い、HS256で計算する", tone: "failure"},
+        ]},
+        {link: ["public", "api"], tone: "failure", label: "使う"},
+        {set: "note", text: "攻撃者と、鍵も計算も同じなので、署名が合う\n→ 利用者77になりすませる", tone: "failure"},
+      ]},
+      {caption: "使う方式を、APIの設定で決めておきます。", startsNewPage: true, events: [
+        {set: "title", text: "防ぐ方法：APIが、方式を決めておく"},
+        {set: "maker", text: "攻撃者\n公開鍵の文字列で、署名を作る"},
+        {set: "token", text: "トークン（利用者77）\nalg：HS256＝共通鍵の方式"},
+        {set: "api", text: "注文API\nRS256だけを許可する", tone: "response"},
+        {link: ["token", "api"], tone: "failure", isBlocked: true},
+        {set: "note", text: "許可した方式ではない\n→ 署名を計算する前に断る", tone: "response"},
+      ]},
+    ],
+  },
+
+  {
+    id: "jwt-jwks", kind: "sequence",
+    participants: ["アプリ\nJWTを送る", "注文API\nJWTを確かめる", "発行元\n公開鍵を配る"],
+    steps: [
+      {caption: "必要になったときに、鍵を取りに行きます。", events: [
+        {message: [0, 1], text: "JWT", detail: "鍵の名前 kid=k1", tone: "request"},
+        {note: 1, text: "k1の鍵を持っていない", tone: "waiting"},
+        {message: [1, 2], text: "公開鍵の一覧は？", detail: "決まったURL", tone: "request"},
+        {message: [2, 1], text: "一覧（JWKS）", detail: "k1", tone: "response"},
+        {note: 1, text: "一覧を保存し\nk1で確かめる", tone: "response"},
+      ]},
+      {caption: "次からは、保存した鍵を使います。", events: [
+        {marker: "2回目から"},
+        {message: [0, 1], text: "JWT", detail: "kid=k1", tone: "request"},
+        {note: 1, text: "保存したk1で確かめる\n（発行元とは通信しない）", tone: "response"},
+      ]},
+      {caption: "知らない鍵なら、一覧を取り直します。", startsNewPage: true, events: [
+        {marker: "発行元が、鍵を増やした後"},
+        {note: 2, text: "k2を追加し\nk2で署名する"},
+        {message: [0, 1], text: "JWT", detail: "kid=k2", tone: "request"},
+        {note: 1, text: "k2は、保存した一覧にない", tone: "waiting"},
+        {message: [1, 2], text: "公開鍵の一覧は？", tone: "request"},
+        {message: [2, 1], text: "一覧（JWKS）", detail: "k1, k2", tone: "response"},
+        {note: 1, text: "k2で確かめる\n（APIの設定は変えない）", tone: "response"},
+      ]},
+      {caption: "取り直しを抑え、発行元への通信を増やしません。", startsNewPage: true, events: [
+        {marker: "でたらめなkidを送り続けられたとき"},
+        {message: [0, 1], text: "JWT", detail: "kid=zzz1", tone: "failure"},
+        {message: [1, 2], text: "公開鍵の一覧は？", tone: "request"},
+        {message: [2, 1], text: "一覧（JWKS）", detail: "k1, k2", tone: "response"},
+        {note: 1, text: "zzz1はない → 断る", tone: "response"},
+        {message: [0, 1], text: "JWT", detail: "kid=zzz2", tone: "failure"},
+        {note: 1, text: "取り直しの間隔に、下限がある\n→ 続けては取り直さず、断る", tone: "response"},
+        {note: 2, text: "問い合わせが\n増えない", tone: "response"},
+      ]},
+    ],
+  },
+
+  // 失敗する鍵の順と時間は、知らない kid で取り直さないAPIを、時計を進めながら動かして確かめた
+  {
+    id: "jwt-rotation", kind: "block",
+    blocks: [
+      {id: "title", text: "一度に入れ替える場合\nAPIが一覧を保存する時間は5分、トークンの期限は10分", x: 0, width: 1, y: 0, style: "label", lines: 2},
+      {id: "issuerName", text: "発行元", x: 0, width: 0.42, y: 44, style: "label"},
+      {id: "apiName", text: "注文API", x: 0.58, width: 0.42, y: 44, style: "label"},
+      {id: "published", text: "公開している鍵\nk1", x: 0, width: 0.42, y: 68, lines: 2},
+      {id: "saved", text: "保存した一覧\nk1", x: 0.58, width: 0.42, y: 68, lines: 2},
+      {id: "signing", text: "署名に使う鍵\nk1", x: 0, width: 0.42, y: 114, lines: 2},
+      {id: "token1", text: "k1で署名したトークン", x: 0, width: 0.42, y: 168},
+      {id: "token2", text: "", x: 0, width: 0.42, y: 202},
+      {id: "result1", text: "", x: 0.58, width: 0.42, y: 168},
+      {id: "result2", text: "", x: 0.58, width: 0.42, y: 202},
+      {id: "note", text: "", x: 0, width: 1, y: 240, style: "note", lines: 2},
+    ],
+    steps: [
+      {caption: "公開する鍵と署名の鍵を、同時に替えます。", events: [
+        {together: [{set: "published", text: "公開している鍵\nk2だけ", tone: "request"}, {set: "signing", text: "署名に使う鍵\nk2", tone: "request"}]},
+        {set: "token2", text: "k2で署名したトークン", tone: "request"},
+        {together: [{link: ["token2", "result2"], tone: "failure", label: "確かめる"}, {set: "result2", text: "失敗", tone: "failure"}]},
+        {together: [
+          {mark: ["saved"], tone: "failure"},
+          {set: "note", text: "知らない鍵でも、5分たつまで取り直さないAPI\n→ k2の鍵がないので、確かめられない", tone: "failure"},
+        ]},
+      ]},
+      {caption: "一覧が新しくなると、次はk1が通りません。", events: [
+        {set: "note", text: "5分たったので、一覧を取り直す", tone: "note"},
+        {together: [
+          {link: ["published", "saved"], tone: "request", label: "取り直す"},
+          {set: "saved", text: "保存した一覧\nk2だけ", tone: "request"},
+        ]},
+        {together: [{link: ["token2", "result2"], tone: "response", label: "確かめる"}, {set: "result2", text: "成功", tone: "response"}]},
+        {together: [{link: ["token1", "result1"], tone: "failure", label: "確かめる"}, {set: "result1", text: "失敗", tone: "failure"}]},
+        {set: "note", text: "期限の前なのに、k1の鍵がもうない\n→ 失敗は、入れ替えから最長で10分間続く", tone: "failure"},
+      ]},
+      {caption: "まず、新しい鍵の公開だけをします。", startsNewPage: true, events: [
+        {set: "title", text: "重ねて入れ替える場合\nAPIが一覧を保存する時間は5分、トークンの期限は10分"},
+        {set: "published", text: "公開している鍵\nk1とk2", tone: "response"},
+        {set: "note", text: "署名は、まだk1のまま\n5分より長く待ち、APIに行き渡らせる"},
+        {together: [
+          {link: ["published", "saved"], tone: "response", label: "取り直す"},
+          {set: "saved", text: "保存した一覧\nk1とk2", tone: "response"},
+        ]},
+      ]},
+      {caption: "次に、署名を新しい鍵に替えます。", events: [
+        {together: [{set: "signing", text: "署名に使う鍵\nk2", tone: "request"}, {set: "note", text: ""}]},
+        {set: "token2", text: "k2で署名したトークン", tone: "request"},
+        {together: [{link: ["token2", "result2"], tone: "response", label: "確かめる"}, {set: "result2", text: "成功", tone: "response"}]},
+        {together: [{link: ["token1", "result1"], tone: "response", label: "確かめる"}, {set: "result1", text: "成功", tone: "response"}]},
+        {set: "note", text: "APIは両方の鍵を持っている\n→ どちらのトークンも通る", tone: "response"},
+      ]},
+      {caption: "最後に、古い鍵を外します。", events: [
+        {set: "note", text: "10分より長く待つ", tone: "note"},
+        {together: [{set: "token1", text: "k1は期限切れ", tone: "waiting"}, {set: "result1", text: "使われない", tone: "waiting"}]},
+        {set: "published", text: "公開している鍵\nk2だけ", tone: "request"},
+        {set: "note", text: "k1のトークンが残っていないので\n外しても、失敗が出ない", tone: "response"},
+      ]},
+    ],
+  },
+
+  {
+    id: "jwt-revocation", kind: "sequence",
+    participants: ["アプリ\n利用者42が使う", "注文API\n役割を見て許す", "データベース\n今の役割を持つ"],
+    steps: [
+      {caption: "役割は、データベースではすぐ変わります。", events: [{note: 2, text: "42の役割を変更\n管理者(admin)→member"}]},
+      {caption: "発行したトークンの中身は、変わりません。", events: [
+        {message: [0, 1], text: "削除したい", detail: "変更前のJWT\nrole=admin", tone: "request"},
+        {note: 1, text: "署名も期限も正しい\n→ 管理者として扱う", tone: "failure"},
+        {message: [1, 0], text: "200", detail: "削除できてしまう", tone: "failure"},
+        {marker: "トークンの期限まで続く"},
+      ]},
+      {caption: "止めたいトークンの番号を、登録します。", startsNewPage: true, events: [
+        {marker: "すぐに止めたいとき"},
+        {note: 2, text: "拒否する一覧に、JWTの番号\nt-1001を入れる"},
+        {message: [0, 1], text: "削除したい", detail: "JWTの番号\njti=t-1001", tone: "request"},
+        {note: 1, text: "署名を確かめた後に\n拒否する一覧も調べる"},
+        {message: [1, 2], text: "拒否する番号か", detail: "t-1001", tone: "request"},
+        {message: [2, 1], text: "一覧にある", tone: "failure"},
+        {message: [1, 0], text: "401", detail: "断る", tone: "response"},
+      ]},
+      {caption: "登録は、期限まで残せば足ります。", startsNewPage: true, events: [
+        {marker: "トークンの期限が過ぎた後"},
+        {message: [0, 1], text: "削除したい", detail: "JWTの番号\njti=t-1001", tone: "request"},
+        {note: 1, text: "期限の確認だけで断れる\n（一覧を調べなくてよい）", tone: "response"},
+        {note: 2, text: "t-1001を一覧から消す", tone: "response"},
+      ]},
+    ],
+  },
+
+  {
+    id: "jwt-size", kind: "tokenSize",
+    limit: {name: "Cookieの上限（名前と値の合計）", bytes: 4096},
+    end: 5000,
+    steps: [
+      {caption: "JWTは、中身を持つ分だけ長くなります。", note: "JWTは、中身をすべて持つ\n（発行元、宛先、利用者、発行時刻、期限）", bars: [
+        {name: "セッションID：ログイン記録の番号", bytes: 43},
+        {name: "JWT：基本の5項目", bytes: 262},
+      ]},
+      {caption: "項目を増やすほど、長くなります。", note: "「orders:read」のような権限の名前が並ぶ\nこの長さを、リクエストのたびに送る", bars: [
+        {name: "JWT：権限を20個追加", bytes: 729},
+        {name: "JWT：権限を100個追加", bytes: 2574},
+      ]},
+      {
+        caption: "入れすぎると、Cookieに入りません。", note: "Chromeは、上限を超えたCookieを\nエラーを出さずに捨てる → ログインできない",
+        tone: "failure", bars: [{name: "JWT：権限を200個追加", bytes: 4865}],
+      },
+    ],
+  },
+
+  {
+    id: "jwt-compare", kind: "block",
+    blocks: [
+      {id: "tokenHead", text: "トークンの値", x: 0.17, width: 0.38, y: 0, style: "label"},
+      {id: "settingHead", text: "APIの設定", x: 0.62, width: 0.38, y: 0, style: "label"},
+      {id: "name0", text: "kid\n鍵の名前", x: 0, width: 0.17, y: 26, style: "label", lines: 2},
+      {id: "token0", text: "k1", x: 0.17, width: 0.38, y: 33},
+      {id: "result0", text: "", x: 0.55, width: 0.07, y: 33, style: "label"},
+      {id: "setting0", text: "k1, k2", x: 0.62, width: 0.38, y: 33},
+      {id: "name1", text: "iss\n発行元", x: 0, width: 0.17, y: 68, style: "label", lines: 2},
+      {id: "token1", text: "https://id.example", x: 0.17, width: 0.38, y: 75},
+      {id: "result1", text: "", x: 0.55, width: 0.07, y: 75, style: "label"},
+      {id: "setting1", text: "https://id.example", x: 0.62, width: 0.38, y: 75},
+      {id: "name2", text: "aud\n宛先", x: 0, width: 0.17, y: 110, style: "label", lines: 2},
+      {id: "token2", text: "orders-api", x: 0.17, width: 0.38, y: 117},
+      {id: "result2", text: "", x: 0.55, width: 0.07, y: 117, style: "label"},
+      {id: "setting2", text: "orders-api", x: 0.62, width: 0.38, y: 117},
+      {id: "name3", text: "exp\n期限", x: 0, width: 0.17, y: 152, style: "label", lines: 2},
+      {id: "token3", text: "10:05", x: 0.17, width: 0.38, y: 159},
+      {id: "result3", text: "", x: 0.55, width: 0.07, y: 159, style: "label"},
+      {id: "setting3", text: "今は 10:00", x: 0.62, width: 0.38, y: 159},
+      {id: "error", text: "", x: 0, width: 1, y: 202},
+      {id: "note", text: "", x: 0, width: 1, y: 234, style: "note", lines: 2},
+    ],
+    steps: [
+      {caption: "鍵の名前が、APIの一覧にない場合です。", startsNewPage: true, events: [
+        {set: "token0", text: "dev-1"},
+        {together: [{mark: ["token0", "setting0"], tone: "failure"}, {set: "result0", text: "✕", tone: "failure"}]},
+        {set: "error", text: "エラー（PyJWTの例）：PyJWKClientError", tone: "failure"},
+        {set: "note", text: "開発環境など、別の発行元のトークンを疑う\n鍵を入れ替えた直後なら、APIの一覧が古い"},
+      ]},
+      {caption: "発行元の文字列が、違う場合です。", startsNewPage: true, events: [
+        {set: "token1", text: "https://id.example/"},
+        {together: [{mark: ["token0", "setting0"], tone: "response"}, {set: "result0", text: "○", tone: "response"}]},
+        {together: [{mark: ["token1", "setting1"], tone: "failure"}, {set: "result1", text: "✕", tone: "failure"}]},
+        {set: "error", text: "エラー（PyJWTの例）：InvalidIssuerError", tone: "failure"},
+        {set: "note", text: "末尾の「/」が付くだけでも、断られる\n→ 設定に、トークンと同じ文字列を書く"},
+      ]},
+      {caption: "宛先が、このAPIではない場合です。", startsNewPage: true, events: [
+        {set: "token2", text: "web-client"},
+        {together: [{mark: ["token0", "setting0"], tone: "response"}, {set: "result0", text: "○", tone: "response"}]},
+        {together: [{mark: ["token1", "setting1"], tone: "response"}, {set: "result1", text: "○", tone: "response"}]},
+        {together: [{mark: ["token2", "setting2"], tone: "failure"}, {set: "result2", text: "✕", tone: "failure"}]},
+        {set: "error", text: "エラー（PyJWTの例）：InvalidAudienceError", tone: "failure"},
+        {set: "note", text: "宛先が画面のアプリ＝IDトークンを送っている\n→ APIを呼ぶための、アクセストークンに替える"},
+      ]},
+      {caption: "期限が、過ぎている場合です。", startsNewPage: true, events: [
+        {set: "token3", text: "09:57"},
+        {together: [{mark: ["token0", "setting0"], tone: "response"}, {set: "result0", text: "○", tone: "response"}]},
+        {together: [{mark: ["token1", "setting1"], tone: "response"}, {set: "result1", text: "○", tone: "response"}]},
+        {together: [{mark: ["token2", "setting2"], tone: "response"}, {set: "result2", text: "○", tone: "response"}]},
+        {together: [{mark: ["token3", "setting3"], tone: "failure"}, {set: "result3", text: "✕", tone: "failure"}]},
+        {set: "error", text: "エラー（PyJWTの例）：ExpiredSignatureError", tone: "failure"},
+        {set: "note", text: "新しいトークンに取り直す処理を見る\n発行した直後なら、サーバーの時計のずれを見る"},
+      ]},
+    ],
+  },
+]

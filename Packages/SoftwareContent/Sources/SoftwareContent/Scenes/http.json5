@@ -1,0 +1,547 @@
+// 所要時間などの数値は、説明のための例
+[
+  {
+    id: "connection", kind: "sequence",
+    participants: ["クライアント\nブラウザやアプリ", "DNSリゾルバー\nIPアドレスを調べる", "サーバー\nページを返す"],
+    steps: [
+      {caption: "はじめに、接続先のIPアドレスを調べます。", events: [
+        {marker: "1. 名前解決"},
+        {message: [0, 1], text: "example.com", detail: "IPアドレスは？", tone: "request"},
+        {message: [1, 0], text: "203.0.113.10", detail: "見つかった", tone: "response"},
+        {marker: "開始から20ms（curlのnamelookup）"},
+      ]},
+      {caption: "そのIPアドレスに、TCPで接続します。", startsNewPage: true, events: [
+        {marker: "2. TCP接続（データを順番に届ける準備）"},
+        {message: [0, 2], text: "SYN", detail: "443番ポートに接続したい", tone: "request"},
+        {message: [2, 0], text: "SYN-ACK", detail: "受け入れる", tone: "response"},
+        {note: 0, text: "1往復に50ms\nサーバーが遠いほど長い"},
+        {message: [0, 2], text: "ACK", detail: "確認した", tone: "request"},
+        {marker: "開始から70ms（curlのconnect）"},
+      ]},
+      {caption: "通信を暗号化する準備をします。", startsNewPage: true, events: [
+        {marker: "3. TLSの準備（TLS 1.3は1往復）"},
+        {message: [0, 2], text: "ClientHello", detail: "暗号化を始めたい", tone: "request"},
+        {message: [2, 0], text: "ServerHello, 証明書", detail: "鍵を作る値と、身元の証明", tone: "response"},
+        {note: 0, text: "証明書を確かめ\n暗号化の鍵を決める", tone: "response"},
+        {marker: "開始から120ms（curlのappconnect）"},
+      ]},
+      {caption: "ここで初めて、リクエストを送ります。", startsNewPage: true, events: [
+        {marker: "4. HTTPのやり取り"},
+        {message: [0, 2], text: "GET /products", detail: "リクエスト：ページが欲しい", tone: "request"},
+        {note: 2, text: "処理に80ms"},
+        {message: [2, 0], text: "200 OK", detail: "レスポンス：ページを返す", tone: "response"},
+        {marker: "開始から250ms（curlのstarttransfer）"},
+      ]},
+    ],
+  },
+
+  {
+    id: "connection-reuse", kind: "timeline",
+    groups: [
+      {
+        title: "1回目：新しく接続して送る",
+        lanes: [
+          {name: "内容", segments: [
+            {start: 0, end: 20, label: "DNS", color: "purple"},
+            {start: 20, end: 70, label: "TCP", color: "orange"},
+            {start: 70, end: 120, label: "TLS", color: "teal"},
+            {start: 120, end: 250, label: "HTTPのやり取り", color: "blue"},
+          ]},
+          {name: "時間", segments: [
+            {start: 0, end: 120, label: "接続の準備に120ms", color: "orange", style: "text"},
+            {start: 120, end: 250, label: "130ms", color: "blue", style: "text"},
+          ]},
+        ],
+        result: "合計250ms",
+      },
+      {
+        title: "2回目：閉じずに残した接続で送る",
+        lanes: [
+          {name: "内容", segments: [
+            {start: 0, end: 130, label: "HTTPのやり取り", color: "blue"},
+            {start: 130, end: 250, label: "準備がいらない", color: "green", style: "text"},
+          ]},
+          {name: "時間", segments: [
+            {start: 0, end: 130, label: "130ms", color: "blue", style: "text"},
+            {start: 130, end: 250, label: "120ms短い", color: "green", style: "text"},
+          ]},
+        ],
+        result: "合計130ms",
+      },
+    ],
+    steps: [
+      {caption: "新しい接続では、準備から始めます。", group: 0, until: 120},
+      {caption: "準備が終わってから、やり取りします。", group: 0, until: 250},
+      {caption: "接続を残しておくと、すぐに送れます。", group: 1, until: 250},
+    ],
+    end: 252,
+    axisLabel: "経過時間（数値は例）",
+  },
+
+  {
+    id: "message", kind: "message",
+    messages: [
+      {title: "リクエスト（クライアント → サーバー）", parts: [
+        {name: "注文を作成", lines: ["POST /orders HTTP/1.1"], color: "blue", note: "リクエスト行：メソッド（操作）、対象のパス、バージョン"},
+        {name: "送り先のホスト", lines: ["Host: api.example.com"], color: "orange", note: "ヘッダー：付加情報を「名前: 値」で渡す"},
+        {name: "ボディの形式", lines: ["Content-Type: application/json"], color: "orange"},
+        {name: "ボディのバイト数", lines: ["Content-Length: 24"], color: "orange"},
+        {name: "空行：ヘッダーの終わり", lines: [""], color: "gray"},
+        {name: "商品42を1個", lines: ["{\"item_id\":42,\"count\":1}"], color: "purple", note: "ボディ：送るデータの本体"},
+      ]},
+      {title: "レスポンス（サーバー → クライアント）", parts: [
+        {name: "作成できた", lines: ["HTTP/1.1 201 Created"], color: "blue", note: "ステータス行：結果を3桁の数字で返す"},
+        {name: "作成した注文のURL", lines: ["Location: /orders/1001"], color: "orange"},
+        {name: "ボディの形式", lines: ["Content-Type: application/json"], color: "orange"},
+        {name: "ボディのバイト数", lines: ["Content-Length: 11"], color: "orange"},
+        {name: "空行：ヘッダーの終わり", lines: [""], color: "gray"},
+        {name: "作成した注文のID", lines: ["{\"id\":1001}"], color: "purple"},
+      ]},
+    ],
+    steps: [
+      {caption: "1行目で、何をしてほしいかを伝えます。", message: 0, parts: [0]},
+      {caption: "2行目からは、付加情報を並べます。", message: 0, parts: [1]},
+      {caption: "ボディの読み方も、ヘッダーで伝えます。", message: 0, parts: [2, 3]},
+      {caption: "空行の後に、送るデータが続きます。", message: 0, parts: [4, 5]},
+      {caption: "レスポンスの1行目は、処理の結果です。", message: 1, parts: [0]},
+      {caption: "ヘッダーの形は、リクエストと同じです。", message: 1, parts: [1, 2, 3]},
+      {caption: "空行の後に、返すデータが続きます。", message: 1, parts: [4, 5]},
+    ],
+  },
+
+  {
+    id: "retry", kind: "sequence",
+    participants: ["クライアント\n注文する", "注文API\n注文を登録する"],
+    steps: [
+      {caption: "注文はできたのに、返事が届きません。", events: [
+        {marker: "そのまま送り直す場合"},
+        {message: [0, 1], text: "POST /orders", detail: "1件注文したい", tone: "request"},
+        {note: 1, text: "注文1001を作成"},
+        {message: [1, 0], text: "201 Created", detail: "作成できた", tone: "response", isLost: true},
+        {note: 0, text: "返事が来ない\n作成されたか分からない", tone: "failure"},
+      ]},
+      {caption: "そのまま送り直すと、注文が重複します。", events: [
+        {message: [0, 1], text: "POST /orders", detail: "もう一度送る", tone: "request"},
+        {note: 1, text: "POSTは冪等でない\n→ 別の注文とみなし\n注文1002も作成", tone: "failure"},
+        {note: 0, text: "1件のつもりが、2件になる", tone: "failure"},
+      ]},
+      {caption: "注文ごとに違うキーを付けて送ります。", startsNewPage: true, events: [
+        {marker: "重複を見分けるキーを付ける場合"},
+        {message: [0, 1], text: "POST /orders", detail: "Idempotency-Key: 7f3a", tone: "request"},
+        {note: 1, text: "注文1001を作成し\n7f3aと結果を保存"},
+        {message: [1, 0], text: "201 Created", tone: "response", isLost: true},
+        {note: 0, text: "返事が来ない", tone: "failure"},
+      ]},
+      {caption: "同じキーなら、保存した結果を返します。", events: [
+        {message: [0, 1], text: "POST /orders", detail: "同じキー7f3aで送り直す", tone: "request"},
+        {note: 1, text: "7f3aは処理済み\n新しく作らない", tone: "response"},
+        {message: [1, 0], text: "201 Created", detail: "作成済みの注文1001", tone: "response"},
+        {note: 0, text: "注文は1件のまま", tone: "response"},
+      ]},
+    ],
+  },
+
+  // 行ごとに、右から左へ戻る結果を並べ、コードを決めた場所を比べる
+  {
+    id: "status-codes", kind: "block",
+    blocks: [
+      {id: "browser", text: "ブラウザ\n注文を見る", x: 0, width: 0.25, y: 0, lines: 2},
+      {id: "proxy", text: "プロキシ\n中継する", x: 0.36, width: 0.3, y: 0, lines: 2},
+      {id: "app", text: "アプリ\n処理する", x: 0.77, width: 0.23, y: 0, lines: 2},
+      {id: "result", text: "", x: 0, width: 1, y: 314, style: "note", lines: 2},
+      {id: "code0", text: "", x: 0, width: 0.25, y: 58, lines: 2},
+      {id: "proxy0", text: "", x: 0.36, width: 0.3, y: 58, lines: 2},
+      {id: "app0", text: "", x: 0.77, width: 0.23, y: 58, lines: 2},
+      {id: "code1", text: "", x: 0, width: 0.25, y: 108, lines: 2},
+      {id: "proxy1", text: "", x: 0.36, width: 0.3, y: 108, lines: 2},
+      {id: "app1", text: "", x: 0.77, width: 0.23, y: 108, lines: 2},
+      {id: "code2", text: "", x: 0, width: 0.25, y: 158, lines: 2},
+      {id: "proxy2", text: "", x: 0.36, width: 0.3, y: 158, lines: 2},
+      {id: "app2", text: "", x: 0.77, width: 0.23, y: 158, lines: 2},
+      {id: "code3", text: "", x: 0, width: 0.25, y: 208, lines: 2},
+      {id: "proxy3", text: "", x: 0.36, width: 0.3, y: 208, lines: 2},
+      {id: "app3", text: "", x: 0.77, width: 0.23, y: 208, lines: 2},
+      {id: "code4", text: "", x: 0, width: 0.25, y: 258, lines: 2},
+      {id: "proxy4", text: "", x: 0.36, width: 0.3, y: 258, lines: 2},
+      {id: "app4", text: "", x: 0.77, width: 0.23, y: 258, lines: 2},
+    ],
+    steps: [
+      {caption: "アプリの結果を、プロキシが中継します。", events: [
+        {link: ["browser", "proxy"], tone: "request"},
+        {link: ["proxy", "app"], tone: "request"},
+        {set: "app0", text: "注文1が\nある", tone: "response"},
+        {together: [{link: ["app0", "proxy0"], tone: "response"}, {set: "proxy0", text: "中継する"}]},
+        {together: [{link: ["proxy0", "code0"], tone: "response"}, {set: "code0", text: "200\n成功", tone: "response"}]},
+      ]},
+      {caption: "届いても、対象がなければ404です。", events: [
+        {link: ["browser", "proxy"], tone: "request"},
+        {link: ["proxy", "app"], tone: "request"},
+        {set: "app1", text: "注文999が\nない", tone: "failure"},
+        {together: [{link: ["app1", "proxy1"], tone: "failure"}, {set: "proxy1", text: "中継する"}]},
+        {together: [{link: ["proxy1", "code1"], tone: "failure"}, {set: "code1", text: "404\n対象がない", tone: "failure"}]},
+      ]},
+      {caption: "処理の失敗は、アプリが500で返します。", events: [
+        {link: ["browser", "proxy"], tone: "request"},
+        {link: ["proxy", "app"], tone: "request"},
+        {set: "app2", text: "例外が\n発生", tone: "failure"},
+        {together: [{link: ["app2", "proxy2"], tone: "failure"}, {set: "proxy2", text: "中継する"}]},
+        {together: [{link: ["proxy2", "code2"], tone: "failure"}, {set: "code2", text: "500\nアプリの失敗", tone: "failure"}]},
+        {set: "result", text: "404と500を決めたのは、アプリ\n→ アプリのログから調べる", tone: "note"},
+      ]},
+      {caption: "接続できないときなどは、502になります。", events: [
+        {together: [{link: ["browser", "proxy"], tone: "request"}, {set: "result", text: ""}]},
+        {together: [{set: "proxy3", text: "中継する"}, {set: "app3", text: "停止中", tone: "waiting"}]},
+        {link: ["proxy3", "app3"], tone: "failure", isBlocked: true},
+        {set: "proxy3", text: "正しい応答を\n受け取れない", tone: "failure"},
+        {together: [{link: ["proxy3", "code3"], tone: "failure"}, {set: "code3", text: "502\n中継の失敗", tone: "failure"}]},
+        {set: "result", text: "502を決めたのは、プロキシ\n→ アプリのログには残らない", tone: "note"},
+      ]},
+      {caption: "アプリは、処理を続けていることがあります。", events: [
+        {together: [{link: ["browser", "proxy"], tone: "request"}, {set: "proxy4", text: "中継する"}, {set: "result", text: ""}]},
+        {together: [{link: ["proxy4", "app4"], tone: "request"}, {set: "app4", text: "処理に\n90秒かかる", tone: "waiting"}]},
+        {set: "proxy4", text: "60秒で\n待つのをやめる", tone: "failure"},
+        {together: [{link: ["proxy4", "code4"], tone: "failure"}, {set: "code4", text: "504\n時間切れ", tone: "failure"}]},
+        {set: "result", text: "504を決めたのも、プロキシ\n→ アプリの遅い処理を探す", tone: "note"},
+      ]},
+    ],
+  },
+
+  {
+    id: "cookie", kind: "sequence",
+    participants: ["ブラウザ\nCookieを保存する", "サーバー\n利用者を見分ける"],
+    steps: [
+      {caption: "ログインすると、識別用のIDを受け取ります。", events: [
+        {message: [0, 1], text: "POST /login", detail: "利用者42でログイン", tone: "request"},
+        {note: 1, text: "記録（セッション）を作る\nk3v9 = 利用者42"},
+        {message: [1, 0], text: "200 OK", detail: "Set-Cookie: session_id=k3v9\nこのIDを保存してほしい", tone: "response"},
+        {note: 0, text: "Cookieとして保存"},
+      ]},
+      {caption: "次からは、ブラウザが自動でIDを送ります。", events: [
+        {message: [0, 1], text: "GET /orders", detail: "Cookie: session_id=k3v9\n自動で付ける", tone: "request"},
+        {note: 1, text: "k3v9の記録を探す\n→ 利用者42だと分かる", tone: "response"},
+        {message: [1, 0], text: "200 OK", detail: "利用者42の注文", tone: "response"},
+      ]},
+      {caption: "サーバーは、前のリクエストと結び付けません。", startsNewPage: true, events: [
+        {marker: "Cookieがない場合"},
+        {message: [0, 1], text: "GET /orders", detail: "IDなし", tone: "request"},
+        {note: 1, text: "1件ずつ、単独で解釈する\n→ ログインの直後でも\nだれからか分からない", tone: "failure"},
+        {message: [1, 0], text: "401 Unauthorized", detail: "ログインが必要", tone: "failure"},
+      ]},
+    ],
+  },
+
+  {
+    id: "session-store", kind: "block",
+    blocks: [
+      {
+        id: "title", text: "リクエストを2台に振り分ける構成\nログインの記録（セッション）を、各サーバーに保存", x: 0, width: 1, y: 0, style: "label",
+        lines: 2,
+      },
+      {id: "browser", text: "ブラウザ", x: 0.22, width: 0.56, y: 42, lines: 2},
+      {id: "a", text: "サーバーA", x: 0, width: 0.4, y: 130},
+      {id: "b", text: "サーバーB", x: 0.6, width: 0.4, y: 130},
+      {id: "memoryA", text: "Aのメモリ\n記録なし", x: 0, width: 0.4, y: 200, lines: 2},
+      {id: "memoryB", text: "Bのメモリ\n記録なし", x: 0.6, width: 0.4, y: 200, lines: 2},
+      {id: "store", text: "", x: 0.15, width: 0.7, y: 200, lines: 2},
+      {id: "result", text: "", x: 0, width: 1, y: 252, style: "note"},
+    ],
+    steps: [
+      {caption: "ログインの記録は、Aだけに残ります。", events: [
+        {link: ["browser", "a"], tone: "request", label: "1. ログイン"},
+        {together: [
+          {link: ["a", "memoryA"], tone: "request", label: "記録を保存"},
+          {set: "memoryA", text: "Aのメモリ\nk3v9 = 利用者42", tone: "request"},
+        ]},
+        {set: "browser", text: "ブラウザ\nk3v9（記録のID）を保存", tone: "response"},
+      ]},
+      {caption: "別のサーバーには、その記録がありません。", events: [
+        {link: ["browser", "b"], tone: "request", label: "2. 注文を見たい\n（k3v9）"},
+        {together: [{link: ["b", "memoryB"], tone: "request", label: "k3v9を探す"}, {set: "memoryB", text: "Bのメモリ\nk3v9がない", tone: "failure"}]},
+        {set: "result", text: "401：ログインしていない扱いになる", tone: "failure"},
+      ]},
+      {caption: "記録を、サーバーの外の1か所に置きます。", startsNewPage: true, events: [
+        {set: "title", text: "リクエストを2台に振り分ける構成\nログインの記録（セッション）を、共有ストアに保存"},
+        {set: "memoryA", text: ""},
+        {set: "memoryB", text: ""},
+        {set: "store", text: "共有ストア（Redisなど）\n記録なし"},
+        {link: ["browser", "a"], tone: "request", label: "1. ログイン"},
+        {together: [
+          {link: ["a", "store"], tone: "request", label: "記録を保存"},
+          {set: "store", text: "共有ストア（Redisなど）\nk3v9 = 利用者42", tone: "request"},
+        ]},
+        {set: "browser", text: "ブラウザ\nk3v9（記録のID）を保存", tone: "response"},
+      ]},
+      {caption: "どのサーバーも、同じ記録を読めます。", events: [
+        {link: ["browser", "b"], tone: "request", label: "2. 注文を見たい\n（k3v9）"},
+        {together: [{link: ["store", "b"], tone: "response", label: "k3v9を読む"}, {set: "b", text: "サーバーB", tone: "response"}]},
+        {set: "result", text: "200：Bでも、利用者42だと分かる", tone: "response"},
+      ]},
+    ],
+  },
+
+  {
+    id: "cors", kind: "sequence",
+    participants: ["JavaScript\napp.example.com", "ブラウザ\n許可を確かめる", "API\napi.example.com"],
+    steps: [
+      {caption: "送ってよいかを、先に問い合わせます。", events: [
+        {marker: "APIの許可がある場合：JSONのPOST"},
+        {message: [0, 1], text: "POSTしたい", tone: "request"},
+        {note: 1, text: "ホストが違う = 別オリジン\nJSONのPOSTは\n先に許可を確かめる"},
+        {message: [1, 2], text: "OPTIONS", detail: "送ってよいか", tone: "request"},
+        {message: [2, 1], text: "204", detail: "許可ヘッダーあり", tone: "response"},
+      ]},
+      {caption: "許可があると、本来のリクエストを送ります。", events: [
+        {message: [1, 2], text: "POST", tone: "request"},
+        {message: [2, 1], text: "201", detail: "許可ヘッダーあり", tone: "response"},
+        {message: [1, 0], text: "結果", detail: "内容を読める", tone: "response"},
+      ]},
+      {caption: "許可がないと、POSTは送られません。", startsNewPage: true, events: [
+        {marker: "APIの許可がない場合：JSONのPOST"},
+        {message: [0, 1], text: "POSTしたい", tone: "request"},
+        {message: [1, 2], text: "OPTIONS", detail: "送ってよいか", tone: "request"},
+        {message: [2, 1], text: "204", detail: "許可ヘッダーなし", tone: "failure"},
+        {note: 1, text: "POSTを送らない", tone: "failure"},
+        {message: [1, 0], text: "CORSのエラー", tone: "failure"},
+        {note: 2, text: "ログに残るのは\nOPTIONSだけ"},
+      ]},
+      {caption: "GETは届きますが、結果を読めません。", startsNewPage: true, events: [
+        {marker: "APIの許可がない場合：GET"},
+        {message: [0, 1], text: "GETしたい", tone: "request"},
+        {note: 1, text: "ヘッダーを足さないGET\n→ 先に確かめない"},
+        {message: [1, 2], text: "GET", tone: "request"},
+        {note: 2, text: "処理を終える"},
+        {message: [2, 1], text: "200", detail: "許可ヘッダーなし", tone: "failure"},
+        {note: 1, text: "許可がないので\n内容を渡さない", tone: "failure"},
+        {message: [1, 0], text: "CORSのエラー", tone: "failure"},
+      ]},
+    ],
+  },
+
+  {
+    id: "cache", kind: "sequence",
+    participants: ["ブラウザ\n届いた内容を保存する", "サーバー\nファイルを返す"],
+    steps: [
+      {caption: "期限と、内容の版を一緒に受け取ります。", events: [
+        {marker: "1回目"},
+        {message: [0, 1], text: "GET /app.css", tone: "request"},
+        {message: [1, 0], text: "200 OK", detail: "Cache-Control: max-age=60\n60秒は、そのまま使える\nETag: \"v1\"（内容の版）", tone: "response"},
+        {note: 0, text: "内容と版を保存\n（キャッシュ）"},
+      ]},
+      {caption: "期限の間は、サーバーに問い合わせません。", events: [
+        {marker: "30秒後（期限の前）"},
+        {note: 0, text: "通信せずに\n保存した内容を使う", tone: "response"},
+      ]},
+      {caption: "期限が切れると、版を送って確かめます。", startsNewPage: true, events: [
+        {marker: "90秒後（期限切れ）：変更なし"},
+        {message: [0, 1], text: "GET /app.css", detail: "If-None-Match: \"v1\"\nv1から変わったか", tone: "request"},
+        {message: [1, 0], text: "304 Not Modified", detail: "変更なし（ボディは送らない）", tone: "response"},
+        {note: 0, text: "保存した内容を使う", tone: "response"},
+      ]},
+      {caption: "変わっていれば、新しい内容が届きます。", events: [
+        {marker: "ファイルの更新後、期限切れ：変更あり"},
+        {message: [0, 1], text: "GET /app.css", detail: "If-None-Match: \"v1\"", tone: "request"},
+        {message: [1, 0], text: "200 OK", detail: "新しい内容、ETag: \"v2\"", tone: "response"},
+        {note: 0, text: "新しい内容に置き換える"},
+      ]},
+    ],
+  },
+
+  {
+    id: "cache-deploy", kind: "sequence",
+    participants: ["ブラウザ\n届いた内容を保存する", "サーバー\nファイルを返す"],
+    steps: [
+      {caption: "期限を長くして、ファイルを保存させます。", events: [
+        {marker: "ファイル名が変わらない場合"},
+        {message: [0, 1], text: "GET /app.js", tone: "request"},
+        {message: [1, 0], text: "200 OK", detail: "max-age=86400（1日使える）", tone: "response"},
+        {note: 0, text: "app.jsを保存"},
+      ]},
+      {caption: "期限が切れるまで、更新に気付けません。", events: [
+        {marker: "デプロイ後"},
+        {note: 1, text: "app.jsの中身を変更"},
+        {note: 0, text: "URLが同じなので\n古いapp.jsを使う", tone: "failure"},
+      ]},
+      {caption: "HTMLだけは、毎回確認させます。", startsNewPage: true, events: [
+        {marker: "名前に、中身から計算したハッシュを入れる場合"},
+        {message: [0, 1], text: "GET /", detail: "HTMLが欲しい", tone: "request"},
+        {message: [1, 0], text: "200 OK", detail: "app.3f9a.jsを読み込む\nno-cache（毎回確認する）", tone: "response"},
+        {message: [0, 1], text: "GET /app.3f9a.js", detail: "3f9aがハッシュ", tone: "request"},
+        {message: [1, 0], text: "200 OK", detail: "max-age=31536000（1年）", tone: "response"},
+      ]},
+      {caption: "名前が変わるので、新しい方を取得します。", startsNewPage: true, events: [
+        {marker: "デプロイ後（ハッシュを入れる場合）"},
+        {note: 1, text: "中身を変更\n→ 名前がapp.8b21.jsになる"},
+        {message: [0, 1], text: "GET /", detail: "HTMLは毎回確認する", tone: "request"},
+        {message: [1, 0], text: "200 OK", detail: "app.8b21.jsを読み込む", tone: "response"},
+        {note: 0, text: "保存していない名前\n→ 取得する"},
+        {message: [0, 1], text: "GET /app.8b21.js", tone: "request"},
+        {message: [1, 0], text: "200 OK", detail: "新しいファイルを使える", tone: "response"},
+      ]},
+    ],
+  },
+
+  {
+    id: "multiplexing", kind: "timeline",
+    groups: [
+      {
+        title: "HTTP/1.1：1つずつ順番に届く",
+        lanes: [
+          {name: "CSS", segments: [{start: 0, end: 10, label: "送信", color: "gray"}, {start: 10, end: 30, label: "受信", color: "blue"}]},
+          {name: "JS", segments: [
+            {start: 0, end: 30, label: "CSSを待つ", color: "gray", style: "waiting"},
+            {start: 30, end: 40, label: "送信", color: "gray"},
+            {start: 40, end: 70, label: "受信", color: "orange"},
+          ]},
+          {name: "画像", segments: [
+            {start: 0, end: 70, label: "JSが終わるまで待つ", color: "gray", style: "waiting"},
+            {start: 70, end: 80, label: "送信", color: "gray"},
+            {start: 80, end: 110, label: "受信", color: "green"},
+          ]},
+        ],
+        result: "遅い",
+      },
+      // 1つの接続の帯域を分け合うため、フレームの長さの合計は、HTTP/1.1 で3つのファイルを送る時間と同じにしている
+      {
+        title: "HTTP/2：小さなフレームが混ざって届く",
+        lanes: [
+          {name: "CSS", segments: [
+            {start: 0, end: 10, label: "送信", color: "gray"},
+            {start: 10, end: 15, color: "blue"},
+            {start: 25, end: 30, color: "blue"},
+            {start: 40, end: 45, color: "blue"},
+            {start: 55, end: 60, color: "blue"},
+          ]},
+          {name: "JS", segments: [
+            {start: 0, end: 10, label: "送信", color: "gray"},
+            {start: 15, end: 20, color: "orange"},
+            {start: 30, end: 35, color: "orange"},
+            {start: 45, end: 50, color: "orange"},
+            {start: 60, end: 65, color: "orange"},
+            {start: 70, end: 75, color: "orange"},
+            {start: 80, end: 85, color: "orange"},
+          ]},
+          {name: "画像", segments: [
+            {start: 0, end: 10, label: "送信", color: "gray"},
+            {start: 20, end: 25, color: "green"},
+            {start: 35, end: 40, color: "green"},
+            {start: 50, end: 55, color: "green"},
+            {start: 65, end: 70, color: "green"},
+            {start: 75, end: 80, color: "green"},
+            {start: 85, end: 90, color: "green"},
+          ]},
+        ],
+        result: "早い",
+      },
+    ],
+    steps: [
+      {caption: "CSSが届き終わるまで、JSは待ちます。", group: 0, until: 30},
+      {caption: "前が終わってから、次を頼みます。", group: 0, until: 110},
+      {caption: "HTTP/2では、3つを同時に頼みます。", group: 1, until: 40},
+      {caption: "前の完了を待たない分、早く終わります。", group: 1, until: 90},
+    ],
+    end: 112,
+    axisLabel: "経過時間（模式図、どちらも接続は1つ）",
+  },
+
+  {
+    id: "packet-loss", kind: "timeline",
+    groups: [
+      {title: "HTTP/2（TCP）：全体の順番を守る", lanes: [
+        {name: "CSS", segments: [
+          {start: 0, end: 1, label: "届く", color: "blue"},
+          {start: 4, end: 5, label: "届く", color: "blue"},
+          {start: 5, end: 9, label: "JSを待つ", color: "gray", style: "waiting"},
+          {start: 9, end: 10, label: "使う", color: "blue"},
+        ]},
+        {name: "JS", segments: [
+          {start: 1, end: 2, label: "届く", color: "orange"},
+          {start: 3, end: 4, color: "red", style: "lost"},
+          {start: 4, end: 8, label: "再送を待つ", color: "gray", style: "waiting"},
+          {start: 8, end: 9, label: "再送", color: "orange"},
+          {start: 9, end: 10, label: "使う", color: "orange"},
+        ]},
+        {name: "画像", segments: [
+          {start: 2, end: 3, label: "届く", color: "green"},
+          {start: 5, end: 6, label: "届く", color: "green"},
+          {start: 6, end: 9, label: "JSを待つ", color: "gray", style: "waiting"},
+          {start: 9, end: 10, label: "使う", color: "green"},
+        ]},
+      ]},
+      {title: "HTTP/3（QUIC）：ファイルごとに順番を守る", lanes: [
+        {name: "CSS", segments: [
+          {start: 0, end: 1, label: "届く", color: "blue"},
+          {start: 4, end: 5, label: "届く", color: "blue"},
+          {start: 5, end: 10, label: "すぐ使える", color: "green", style: "text"},
+        ]},
+        {name: "JS", segments: [
+          {start: 1, end: 2, label: "届く", color: "orange"},
+          {start: 3, end: 4, color: "red", style: "lost"},
+          {start: 4, end: 8, label: "再送を待つ", color: "gray", style: "waiting"},
+          {start: 8, end: 9, label: "再送", color: "orange"},
+          {start: 9, end: 10, label: "使う", color: "orange"},
+        ]},
+        {name: "画像", segments: [
+          {start: 2, end: 3, label: "届く", color: "green"},
+          {start: 5, end: 6, label: "届く", color: "green"},
+          {start: 6, end: 10, label: "すぐ使える", color: "green", style: "text"},
+        ]},
+      ]},
+    ],
+    steps: [
+      {caption: "JSのデータが1つ、途中で失われました。", group: 0, until: 4},
+      {caption: "CSSと画像は、届いていても使えません。", group: 0, until: 10},
+      {caption: "HTTP/3でも、同じように失われたとします。", group: 1, until: 4},
+      {caption: "待つのは、失われたJSだけです。", group: 1, until: 10},
+    ],
+    end: 10.1,
+    axisLabel: "経過時間（模式図、✕は失われたデータ）",
+  },
+
+  {
+    id: "troubleshooting", kind: "block",
+    blocks: [
+      {id: "stepName", text: "curl -v の通信の順番", x: 0, width: 0.36, y: 0, style: "label"},
+      {id: "failureName", text: "そこで止まったときの表示", x: 0.46, width: 0.54, y: 0, style: "label"},
+      {id: "dns", text: "1. 名前解決\nIPアドレスを調べる", x: 0, width: 0.36, y: 26, lines: 2},
+      {id: "tcp", text: "", x: 0, width: 0.36, y: 119, lines: 2},
+      {id: "tls", text: "", x: 0, width: 0.36, y: 216, lines: 2},
+      {id: "http", text: "", x: 0, width: 0.36, y: 296, lines: 2},
+      {id: "httpNote", text: "", x: 0, width: 0.36, y: 340, style: "note", lines: 3},
+      {id: "resolve", text: "", x: 0.46, width: 0.54, y: 26},
+      {id: "resolveNote", text: "", x: 0.46, width: 0.54, y: 54, style: "note"},
+      {id: "refused", text: "", x: 0.46, width: 0.54, y: 90},
+      {id: "refusedNote", text: "", x: 0.46, width: 0.54, y: 118, style: "note"},
+      {id: "timeout", text: "", x: 0.46, width: 0.54, y: 154},
+      {id: "timeoutNote", text: "", x: 0.46, width: 0.54, y: 182, style: "note"},
+      {id: "certificate", text: "", x: 0.46, width: 0.54, y: 218},
+      {id: "certificateNote", text: "", x: 0.46, width: 0.54, y: 246, style: "note", lines: 2},
+      {id: "status", text: "", x: 0.46, width: 0.54, y: 296},
+      {id: "statusNote", text: "", x: 0.46, width: 0.54, y: 324, style: "note", lines: 3},
+    ],
+    steps: [
+      {caption: "名前解決に失敗すると、接続できません。", events: [
+        {mark: ["dns"], tone: "request"},
+        {together: [{link: ["dns", "resolve"], tone: "failure"}, {set: "resolve", text: "Could not resolve host", tone: "failure"}]},
+        {set: "resolveNote", text: "接続先のIPアドレスが不明", tone: "failure"},
+      ]},
+      {caption: "接続の失敗は、2種類に分かれます。", events: [
+        {together: [{link: ["dns", "tcp"], tone: "response", label: "成功"}, {set: "tcp", text: "2. TCP接続\nサーバーにつなぐ", tone: "request"}]},
+        {together: [{link: ["tcp", "refused"], tone: "failure"}, {set: "refused", text: "Connection refused", tone: "failure"}]},
+        {set: "refusedNote", text: "待ち受けるプロセスがないなど", tone: "failure"},
+        {together: [{link: ["tcp", "timeout"], tone: "failure"}, {set: "timeout", text: "タイムアウト", tone: "failure"}]},
+        {set: "timeoutNote", text: "途中で捨てられ、返事がないなど", tone: "failure"},
+      ]},
+      {caption: "ここでは、リクエストをまだ送っていません。", events: [
+        {together: [{link: ["tcp", "tls"], tone: "response", label: "成功"}, {set: "tls", text: "3. TLS\n暗号化を準備する", tone: "request"}]},
+        {together: [{link: ["tls", "certificate"], tone: "failure"}, {set: "certificate", text: "certificate has expired", tone: "failure"}]},
+        {set: "certificateNote", text: "証明書の期限切れ\nホスト名の不一致でも止まる", tone: "failure"},
+      ]},
+      {caption: "5xxなら、ログで調べる場所を決めます。", events: [
+        {together: [{link: ["tls", "http"], tone: "response", label: "成功"}, {set: "http", text: "4. HTTP\nページを頼む", tone: "request"}]},
+        {set: "httpNote", text: "1〜3で失敗すると\nアプリに届かず\nログも残らない", tone: "note"},
+        {together: [{link: ["http", "status"], tone: "failure"}, {set: "status", text: "5xx（サーバー側の問題）", tone: "failure"}]},
+        {set: "statusNote", text: "アプリに同じ時刻のログが\nある → アプリを調べる\nない → 手前のプロキシを調べる", tone: "failure"},
+      ]},
+    ],
+  },
+]

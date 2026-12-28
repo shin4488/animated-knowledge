@@ -95,3 +95,18 @@ private struct RegionsView: View {
         }
     }
 }
+
+extension RegionDiagram: DiagramSetting {
+    init(_ field: SettingFields) throws {
+        try self.init(regions: field("regions"), blocks: BlockDiagram(field))
+    }
+}
+
+extension RegionDiagram.Region: SettingValue {
+    init(_ field: SettingFields) throws {
+        try self.init(title: field("title"), x: field("x"), width: field("width"), y: field("y"), height: field("height"))
+        try field.update(&steps, "steps")
+        try field.update(&tones, "tones")
+        try field.update(&isTitleAtBottom, "isTitleAtBottom")
+    }
+}

@@ -14,5 +14,6 @@ let package = Package(
         .target(name: "KnowledgeCore"),
         .target(name: "KnowledgeUI", dependencies: ["KnowledgeCore"]),
         .testTarget(name: "KnowledgeCoreTests", dependencies: ["KnowledgeCore"]),
+        .testTarget(name: "KnowledgeUITests", dependencies: ["KnowledgeUI"]),
     ]
 )

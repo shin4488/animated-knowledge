@@ -279,3 +279,43 @@ private struct Line: Shape {
         }
     }
 }
+
+extension SequenceDiagram: DiagramSetting {
+    init(_ field: SettingFields) throws {
+        try self.init(participants: field("participants"), steps: field("steps"))
+        for event in steps.flatMap(\.events) {
+            let indices = switch event {
+            case .message(let from, let to, _, _, _, _): [from, to]
+            case .note(let index, _, _): [index]
+            case .marker: [Int]()
+            }
+            guard indices.allSatisfy(participants.indices.contains) else { throw field.error("参加者の番号が、0〜\(participants.count - 1)の外にあります：\(event)") }
+        }
+    }
+}
+
+extension SequenceDiagram.Step: SettingValue {
+    init(_ field: SettingFields) throws {
+        try self.init(caption: field("caption"), events: field("events"))
+        try field.update(&startsNewPage, "startsNewPage")
+    }
+}
+
+extension SequenceDiagram.Event: SettingValue {
+    init(_ field: SettingFields) throws {
+        switch try field.first(of: ["message", "note", "marker"]) {
+        case "message":
+            let ends: (from: Int, to: Int) = try field.pair("message")
+            var detail: String?, isLost = false
+            try field.update(&detail, "detail")
+            try field.update(&isLost, "isLost")
+            self = try .message(from: ends.from, to: ends.to, field("text"), detail: detail, tone: field("tone"), isLost: isLost)
+        case "note":
+            var tone = DiagramTone.note
+            try field.update(&tone, "tone")
+            self = try .note(at: field("note"), field("text"), tone: tone)
+        default:
+            self = try .marker(field("marker"))
+        }
+    }
+}

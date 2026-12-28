@@ -34,10 +34,9 @@ public struct KnowledgeRootView<Banner: View, Settings: View>: View {
         self.tags = tags
         let ids = Set(topics.map(\.id))
         self.topics = topics.map { topic in
-            KnowledgeTopic(
-                article: topic.article.removingTopicLinks(except: ids.subtracting([topic.id])),
-                symbolName: topic.symbolName, scenes: topic.scenes, tags: topic.tags
-            )
+            var topic = topic
+            topic.article = topic.article.removingTopicLinks(except: ids.subtracting([topic.id]))
+            return topic
         }
         self.onEvent = onEvent
         self.beforeOpeningTopic = beforeOpeningTopic
@@ -173,7 +172,7 @@ private struct TopicRow: View {
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.leading)
-                Text("\(topic.article.sections.count)節・アニメーション\(topic.scenes.count)本")
+                Text("\(topic.article.sections.count)節・アニメーション\(topic.article.sceneIDs.count)本")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 if let lastSection {

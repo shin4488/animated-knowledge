@@ -22,17 +22,17 @@ Debug ビルドは、常に Google のテスト用の広告を表示する。起
 
 ```mermaid
 flowchart TD
-    Software["Apps/Software<br>アプリ本体"] --> SoftwareContent["Packages/SoftwareContent<br>記事・アニメーション・図の部品"]
+    Software["Apps/Software<br>アプリ本体"] --> SoftwareContent["Packages/SoftwareContent<br>テーマの設定ファイル・図の部品"]
     Software --> Shared["Apps/Shared<br>広告・計測・設定画面"]
     Software --> UI
-    SoftwareContent --> UI["KnowledgeKit / KnowledgeUI<br>一覧・記事・再生操作の画面"]
-    UI --> Core["KnowledgeKit / KnowledgeCore<br>記事の解析・再生位置・読んだ位置"]
+    SoftwareContent --> UI["KnowledgeKit / KnowledgeUI<br>テーマの一覧の読み込み・一覧・記事・再生操作の画面"]
+    UI --> Core["KnowledgeKit / KnowledgeCore<br>記事と設定ファイルの解析・再生位置・読んだ位置"]
 ```
 
 | 場所 | 内容 |
 | --- | --- |
 | `Packages/KnowledgeKit/` | どの分野のアプリでも使う仕組み。分野の用語や記事を入れない |
-| `Packages/SoftwareContent/` | ソフトウェア分野の記事（`Articles/`）、図の部品（`Diagrams/`）、テーマごとのアニメーション（`HTTP/` など） |
+| `Packages/SoftwareContent/` | ソフトウェア分野のテーマの一覧（`catalog.json5`）、記事（`Articles/`）、アニメーション（`Scenes/`）、図の部品（`Diagrams/`） |
 | `Apps/Shared/` | 各アプリで共通して使う、広告・同意の管理・利用状況の計測・設定画面・利用条件とプライバシーの文面 |
 | `Apps/Software/` | ソフトウェアエンジニア向けアプリの起動処理とアイコン |
 | `Config/` | ビルド設定と Info.plist。git で管理しない値は `Config/Local.xcconfig` に書く |
@@ -41,7 +41,7 @@ flowchart TD
 
 ### 別の分野のアプリを追加する
 
-1. `Packages/` に、その分野の記事とアニメーションのパッケージを作る。
+1. `Packages/` に、その分野のテーマのパッケージを作る。設定ファイルは、`KnowledgeCatalog` で読む。
 2. `Apps/` に起動処理を置き、Xcode のプロジェクトにターゲットを足す。`Apps/Shared` と `KnowledgeKit` を組み込む。
 3. 図の部品が両方の分野で必要になったら、その時点で `KnowledgeKit` に移す。
 
