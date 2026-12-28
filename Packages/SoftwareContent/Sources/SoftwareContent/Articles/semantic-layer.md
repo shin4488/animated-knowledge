@@ -33,7 +33,7 @@
 | [Cube](https://docs.cube.dev/docs/data-modeling/overview) | `measures`、`dimensions`、`joins` |
 | [Snowflake](https://docs.snowflake.com/en/user-guide/views-semantic/sql)（分析用のデータベース） | `METRICS`、`DIMENSIONS`、`RELATIONSHIPS` |
 
-集計しやすいテーブルを作り、テストする方法は、[ELTとdbt](topic:dbt)で扱います。
+集計しやすいテーブルを作り、テストする方法は[ELTとdbt](topic:dbt)、元のデータの抜けや誤りに気付く方法は[データ品質](topic:data-quality)で扱います。
 
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |

@@ -1,0 +1,396 @@
+// 金額・件数・割合・時間は、例のデータを作り、PostgreSQL 16 で動かして確かめた値
+[
+  {
+    id: "dq-silent", kind: "region",
+    regions: [
+      {title: "本番のDB：11月の注文", x: 0, width: 1, y: 0, height: 70},
+      {title: "分析用のDB", x: 0, width: 1, y: 124, height: 70, isTitleAtBottom: true},
+    ],
+    blocks: [
+      {id: "main0", text: "1001\n3,000円", x: 0.02, width: 0.31, y: 24, lines: 2},
+      {id: "main1", text: "1002\n2,000円", x: 0.345, width: 0.31, y: 24, lines: 2},
+      {id: "main2", text: "1003 返品\n2,000円", x: 0.67, width: 0.31, y: 24, lines: 2},
+      {id: "copy0", text: "", x: 0.02, width: 0.31, y: 130, lines: 2},
+      {id: "copy1", text: "", x: 0.345, width: 0.31, y: 130, lines: 2},
+      {id: "copy2", text: "", x: 0.67, width: 0.31, y: 130, lines: 2},
+      {id: "job", text: "", x: 0, width: 0.46, y: 208, lines: 2},
+      {id: "screen", text: "", x: 0.54, width: 0.46, y: 208, lines: 2},
+      {id: "note", text: "", x: 0, width: 1, y: 258, style: "note", lines: 2},
+    ],
+    steps: [
+      {caption: "すべての注文を写せたときの数字です。", events: [
+        {together: [
+          {link: ["main0", "copy0"], tone: "request"}, {set: "copy0", text: "1001\n3,000円", tone: "request"},
+          {link: ["main1", "copy1"], tone: "request"}, {set: "copy1", text: "1002\n2,000円", tone: "request"},
+          {link: ["main2", "copy2"], tone: "request"}, {set: "copy2", text: "1003 返品\n2,000円", tone: "request"},
+        ]},
+        {set: "job", text: "写す処理の結果\n成功", tone: "response"},
+        {set: "screen", text: "売上の画面\n11月 5,000円", tone: "response"},
+        {set: "note", text: "3,000円＋2,000円\n返品された1003は、売上に入れない", tone: "response"},
+      ]},
+      {caption: "行が足りなくても、処理は成功になります。", startsNewPage: true, events: [
+        {together: [
+          {link: ["main0", "copy0"], tone: "request"}, {set: "copy0", text: "1001\n3,000円", tone: "request"},
+          {link: ["main1", "copy1"], tone: "failure", isBlocked: true}, {set: "copy1", text: "1002\n行がない", tone: "failure"},
+          {link: ["main2", "copy2"], tone: "request"}, {set: "copy2", text: "1003 返品\n2,000円", tone: "request"},
+        ]},
+        {set: "job", text: "写す処理の結果\n成功", tone: "response"},
+        {set: "screen", text: "売上の画面\n11月 3,000円", tone: "failure"},
+        {set: "note", text: "1002が漏れても、エラーにならない\n→ 売上が、正しい5,000円より2,000円少ない", tone: "failure"},
+      ]},
+      {caption: "値が空になっても、処理は成功になります。", startsNewPage: true, events: [
+        {together: [
+          {link: ["main0", "copy0"], tone: "request"}, {set: "copy0", text: "1001\n3,000円", tone: "request"},
+          {link: ["main1", "copy1"], tone: "failure"}, {set: "copy1", text: "1002\n金額が空", tone: "failure"},
+          {link: ["main2", "copy2"], tone: "request"}, {set: "copy2", text: "1003 返品\n2,000円", tone: "request"},
+        ]},
+        {set: "job", text: "写す処理の結果\n成功", tone: "response"},
+        {set: "screen", text: "売上の画面\n11月 3,000円", tone: "failure"},
+        {set: "note", text: "空の金額は足されない\n→ 行がないときと同じ3,000円になる", tone: "failure"},
+        {set: "note", text: "成功＝エラーなく終わったという意味\n→ 中身が正しいかは、別に確かめる", tone: "note"},
+      ]},
+    ],
+  },
+
+  {
+    id: "dq-dimensions", kind: "region",
+    regions: [
+      {title: "決めた条件と比べて、誤りを見つける", x: 0, width: 1, y: 0, height: 116},
+      {title: "今の時刻と比べて、誤りを見つける", x: 0, width: 1, y: 124, height: 70},
+      {title: "ほかのデータと比べて、誤りを見つける", x: 0, width: 1, y: 202, height: 162},
+    ],
+    // 左に評価軸の名前とその意味、右に見つかる誤りの例
+    blocks: [
+      {id: "unique", text: "", x: 0.02, width: 0.44, y: 24, lines: 2},
+      {id: "uniqueError", text: "", x: 0.48, width: 0.5, y: 24, lines: 2},
+      {id: "valid", text: "", x: 0.02, width: 0.44, y: 70, lines: 2},
+      {id: "validError", text: "", x: 0.48, width: 0.5, y: 70, lines: 2},
+      {id: "timely", text: "", x: 0.02, width: 0.44, y: 148, lines: 2},
+      {id: "timelyError", text: "", x: 0.48, width: 0.5, y: 148, lines: 2},
+      {id: "complete", text: "", x: 0.02, width: 0.44, y: 226, lines: 2},
+      {id: "completeError", text: "", x: 0.48, width: 0.5, y: 226, lines: 2},
+      {id: "consistent", text: "", x: 0.02, width: 0.44, y: 272, lines: 2},
+      {id: "consistentError", text: "", x: 0.48, width: 0.5, y: 272, lines: 2},
+      {id: "accurate", text: "", x: 0.02, width: 0.44, y: 318, lines: 2},
+      {id: "accurateError", text: "", x: 0.48, width: 0.5, y: 318, lines: 2},
+    ],
+    steps: [
+      {caption: "条件と比べると、重複や想定外の値が分かります。", events: [
+        {set: "unique", text: "一意性\n同じ注文は1行だけ", tone: "response"},
+        {set: "uniqueError", text: "誤りの例\n注文1001が2行ある", tone: "failure"},
+        {set: "valid", text: "有効性\n決めた値や形式に合う", tone: "response"},
+        {set: "validError", text: "注文の状態が\n決めた値のどれでもない", tone: "failure"},
+      ]},
+      {caption: "時刻と比べると、遅れが分かります。", events: [
+        {set: "timely", text: "適時性\n使うときに届いている", tone: "response"},
+        {set: "timelyError", text: "朝9時に使うのに\n前の日の注文がまだない", tone: "failure"},
+      ]},
+      {caption: "ほかのデータと比べると、不足や食い違いが分かります。", events: [
+        {set: "complete", text: "完全性\n必要な行と値がそろう", tone: "response"},
+        {set: "completeError", text: "本番にある\n注文1002の行がない", tone: "failure"},
+        {set: "consistent", text: "一貫性\nほかの値と食い違わない", tone: "response"},
+        {set: "consistentError", text: "商品ごとの明細の合計が\n注文の金額と違う", tone: "failure"},
+        {set: "accurate", text: "正確性\n実際と合っている", tone: "response"},
+        {set: "accurateError", text: "銀行の入金の記録と\n注文の金額が違う", tone: "failure"},
+      ]},
+    ],
+  },
+
+  {
+    id: "dq-freshness", kind: "block",
+    blocks: [
+      {id: "title", text: "毎日1:00に写すテーブルを、12月2日 9:00に確かめる", x: 0, width: 1, y: 0, style: "label"},
+      {id: "load0", text: "12/1 1:00に届いた\n11月30日の注文", x: 0, width: 0.52, y: 26, lines: 2},
+      {id: "load1", text: "", x: 0, width: 0.52, y: 82, lines: 2},
+      {id: "now", text: "今\n12/2 9:00", x: 0.74, width: 0.26, y: 26, lines: 6},
+      // 「今」へ向かう矢印を水平に引くための、表示しない四角
+      {id: "now0", text: "", x: 0.74, width: 0.26, y: 26, lines: 2},
+      {id: "now1", text: "", x: 0.74, width: 0.26, y: 82, lines: 2},
+      {id: "limit", text: "", x: 0, width: 1, y: 132, style: "note", lines: 2},
+      {id: "result", text: "", x: 0, width: 1, y: 182, lines: 2},
+      {id: "note", text: "", x: 0, width: 1, y: 232, style: "note", lines: 2},
+    ],
+    steps: [
+      {caption: "最後に届いてから、何時間たったかを見ます。", events: [
+        {set: "load1", text: "12/2 1:00に届いた\n12月1日の注文", tone: "request"},
+        {link: ["load1", "now1"], tone: "request", label: "8時間"},
+        {set: "limit", text: "上限は26時間（この例で決めた値）\n＝1日1回の24時間＋余裕の2時間"},
+        {set: "result", text: "8時間 ＜ 26時間\n届いている", tone: "response"},
+      ]},
+      {caption: "写した行が0行の日は、最後に届いた時刻が進みません。", startsNewPage: true, events: [
+        {set: "limit", text: "上限は26時間（この例で決めた値）\n＝1日1回の24時間＋余裕の2時間"},
+        {set: "load1", text: "12/2 1:00の処理\n成功したが、写したのは0行", tone: "waiting"},
+        {together: [{link: ["load0", "now0"], tone: "failure", label: "32時間"}, {mark: ["load0"], tone: "request"}]},
+        {set: "result", text: "32時間 ＞ 26時間\n担当者に知らせる", tone: "failure"},
+      ]},
+      {caption: "一部だけ届かないときは、気付けません。", startsNewPage: true, events: [
+        {set: "limit", text: "上限は26時間（この例で決めた値）\n＝1日1回の24時間＋余裕の2時間"},
+        {set: "load1", text: "12/2 1:00に届いた注文に\n福岡の店の分がない", tone: "failure"},
+        {link: ["load1", "now1"], tone: "request", label: "8時間"},
+        {set: "result", text: "8時間 ＜ 26時間\n「届いている」と判定する", tone: "failure"},
+        {set: "note", text: "見ているのは、最も新しい時刻だけ\n→ 件数も確かめる", tone: "failure"},
+      ]},
+    ],
+  },
+
+  {
+    id: "dq-weekday", kind: "block",
+    blocks: [
+      {id: "title", text: "正常な日の注文の件数を、前の日と比べる", x: 0, width: 1, y: 0, style: "label"},
+      // 帯の長さは件数に比例させる（1,128件で0.5）
+      {id: "name0", text: "11/29（日）", x: 0, width: 0.3, y: 26, style: "label"},
+      {id: "name1", text: "11/30（月）", x: 0, width: 0.3, y: 58, style: "label"},
+      {id: "sunday", text: "", x: 0.31, width: 0.5, y: 26},
+      {id: "monday", text: "", x: 0.31, width: 0.234, y: 58},
+      {id: "lastWeek", text: "", x: 0.31, width: 0.196, y: 26},
+      {id: "yesterday", text: "", x: 0.31, width: 0.195, y: 58},
+      {id: "sundayCount", text: "", x: 0.82, width: 0.18, y: 26, style: "label"},
+      {id: "mondayCount", text: "", x: 0.56, width: 0.18, y: 58, style: "label"},
+      {id: "lastWeekCount", text: "", x: 0.52, width: 0.16, y: 26, style: "label"},
+      {id: "yesterdayCount", text: "", x: 0.52, width: 0.16, y: 58, style: "label"},
+      {id: "note", text: "", x: 0, width: 1, y: 92, style: "note", lines: 2},
+    ],
+    steps: [
+      {caption: "前の日と比べると、正常な日も異常に見えます。", events: [
+        {together: [{set: "sunday", text: " ", tone: "request"}, {set: "sundayCount", text: "1,128件"}]},
+        {together: [{set: "monday", text: " ", tone: "request"}, {set: "mondayCount", text: "528件"}]},
+        {set: "note", text: "53%少ないが、異常ではない\nこの例では、日曜に注文が多いため"},
+      ]},
+      {caption: "先週の同じ曜日と比べると、正常だと分かります。", startsNewPage: true, events: [
+        {set: "title", text: "正常な日の注文の件数を、先週の同じ曜日と比べる"},
+        {set: "name0", text: "11/24（火）"},
+        {set: "name1", text: "12/1（火）"},
+        {together: [{set: "lastWeek", text: " ", tone: "request"}, {set: "lastWeekCount", text: "442件"}]},
+        {together: [{set: "yesterday", text: " ", tone: "response"}, {set: "yesterdayCount", text: "440件"}]},
+        {set: "note", text: "ほとんど同じ\n→ 大きく減った日を、異常だと見分けられる", tone: "response"},
+      ]},
+    ],
+  },
+
+  {
+    id: "dq-stores", kind: "block",
+    blocks: [
+      {id: "title", text: "福岡の店の注文だけが届かなかった日", x: 0, width: 1, y: 0, style: "label"},
+      {id: "name0", text: "先週 11/24", x: 0, width: 0.3, y: 26, style: "label"},
+      {id: "name1", text: "昨日 12/1", x: 0, width: 0.3, y: 58, style: "label"},
+      // 帯の長さは件数に比例させる（442件で0.5）
+      {id: "lastWeek", text: "", x: 0.31, width: 0.5, y: 26},
+      {id: "yesterday", text: "", x: 0.31, width: 0.46, y: 58},
+      {id: "lastWeekCount", text: "", x: 0.82, width: 0.18, y: 26, style: "label"},
+      {id: "yesterdayCount", text: "", x: 0.78, width: 0.18, y: 58, style: "label"},
+      {id: "note", text: "", x: 0, width: 1, y: 92, style: "note", lines: 2},
+      {id: "store0", text: "", x: 0, width: 1, y: 142},
+      {id: "store1", text: "", x: 0, width: 1, y: 172},
+      {id: "store2", text: "", x: 0, width: 1, y: 202},
+      {id: "store3", text: "", x: 0, width: 1, y: 232},
+      {id: "store4", text: "", x: 0, width: 1, y: 262},
+      {id: "found", text: "", x: 0, width: 1, y: 296, style: "note"},
+    ],
+    steps: [
+      {caption: "1つの店だけ届かなくても、全体では目立ちません。", events: [
+        {together: [{set: "lastWeek", text: " ", tone: "request"}, {set: "lastWeekCount", text: "442件"}]},
+        {together: [{set: "yesterday", text: " ", tone: "failure"}, {set: "yesterdayCount", text: "407件"}]},
+        {set: "note", text: "8%少ないだけ\n→ ふだんの日ごとの差と見分けにくい", tone: "failure"},
+      ]},
+      {caption: "店ごとに数えると、届いていない店が分かります。", events: [
+        {together: [
+          {set: "store0", text: "通販　先週191件　昨日183件", tone: "response"},
+          {set: "store1", text: "新宿　先週100件　昨日102件", tone: "response"},
+          {set: "store2", text: "横浜　先週 69件　昨日 73件", tone: "response"},
+          {set: "store3", text: "大阪　先週 54件　昨日 49件", tone: "response"},
+        ]},
+        {set: "store4", text: "福岡　先週 28件　昨日  0件", tone: "failure"},
+        {set: "found", text: "福岡の分だけが届いていない", tone: "failure"},
+      ]},
+    ],
+  },
+
+  {
+    id: "dq-reconcile", kind: "block",
+    blocks: [
+      {id: "title", text: "12/2 1:00に写した後、11月の注文を比べる", x: 0, width: 1, y: 0, style: "label"},
+      {id: "mainTitle", text: "本番のDB", x: 0, width: 0.4, y: 26, style: "label"},
+      {id: "copyTitle", text: "分析用のDB", x: 0.6, width: 0.4, y: 26, style: "label"},
+      {id: "main0", text: "1001 3,000円", x: 0, width: 0.4, y: 50},
+      {id: "copy0", text: "1001 3,000円", x: 0.6, width: 0.4, y: 50},
+      {id: "main1", text: "1002 2,000円", x: 0, width: 0.4, y: 80},
+      {id: "copy1", text: "1002 2,000円", x: 0.6, width: 0.4, y: 80},
+      {id: "main2", text: "1003 返品 2,000円", x: 0, width: 0.4, y: 110},
+      {id: "copy2", text: "1003 2,000円", x: 0.6, width: 0.4, y: 110},
+      {id: "countMain", text: "", x: 0, width: 0.3, y: 152},
+      {id: "countName", text: "", x: 0.31, width: 0.38, y: 152, style: "label"},
+      {id: "countCopy", text: "", x: 0.7, width: 0.3, y: 152},
+      {id: "sumMain", text: "", x: 0, width: 0.3, y: 182},
+      {id: "sumName", text: "", x: 0.31, width: 0.38, y: 182, style: "label"},
+      {id: "sumCopy", text: "", x: 0.7, width: 0.3, y: 182},
+      {id: "salesMain", text: "", x: 0, width: 0.3, y: 212},
+      {id: "salesName", text: "", x: 0.31, width: 0.38, y: 212, style: "label"},
+      {id: "salesCopy", text: "", x: 0.7, width: 0.3, y: 212},
+      {id: "note", text: "", x: 0, width: 1, y: 246, style: "note", lines: 2},
+    ],
+    steps: [
+      {caption: "件数だけを比べても、違いは見つかりません。", events: [
+        {together: [
+          {set: "countMain", text: "3件", tone: "response"}, {set: "countName", text: "件数"}, {set: "countCopy", text: "3件", tone: "response"},
+        ]},
+      ]},
+      {caption: "金額の合計も、同じになります。", events: [
+        {together: [
+          {set: "sumMain", text: "7,000円", tone: "response"}, {set: "sumName", text: "金額の合計"}, {set: "sumCopy", text: "7,000円", tone: "response"},
+        ]},
+      ]},
+      {caption: "画面と同じ条件で比べると、違いが見つかります。", events: [
+        {together: [
+          {set: "salesMain", text: "5,000円", tone: "failure"}, {set: "salesName", text: "返品を除いた売上"}, {set: "salesCopy", text: "7,000円", tone: "failure"},
+        ]},
+        {together: [{mark: ["main2", "copy2"], tone: "failure"}, {set: "note", text: "12/1に受け付けた1003の返品が\n分析用に写っていない", tone: "failure"}]},
+      ]},
+    ],
+  },
+
+  {
+    id: "dq-change", kind: "block",
+    blocks: [
+      {id: "title", text: "本番のアプリで変えたこと", x: 0, width: 1, y: 0, style: "label"},
+      {id: "change", text: "", x: 0, width: 1, y: 24, lines: 2},
+      {id: "sql", text: "売上を計算するSQL\nreturnedの注文を除き、amountを足す", x: 0, width: 1, y: 94, lines: 2},
+      // SQLの左半分と右半分から、矢印を真下に引くための、表示しない四角
+      {id: "sqlLeft", text: "", x: 0, width: 0.46, y: 94, lines: 2},
+      {id: "sqlRight", text: "", x: 0.54, width: 0.46, y: 94, lines: 2},
+      {id: "job", text: "", x: 0, width: 0.46, y: 170, lines: 2},
+      {id: "screen", text: "売上の画面\n11月 5,000円", x: 0.54, width: 0.46, y: 170, lines: 2},
+      {id: "note", text: "", x: 0, width: 1, y: 220, style: "note", lines: 2},
+    ],
+    steps: [
+      {caption: "使っている列がなくなると、処理が止まります。", events: [
+        {set: "change", text: "金額の列の名前を変えた\namount → total", tone: "note"},
+        {together: [
+          {link: ["change", "sql"], tone: "request"},
+          {set: "sql", text: "売上を計算するSQL\nエラー：amountという列がない", tone: "failure"},
+        ]},
+        {together: [{link: ["sqlLeft", "job"], tone: "failure"}, {set: "job", text: "計算する処理の結果\n失敗", tone: "failure"}]},
+        {together: [
+          {link: ["sqlRight", "screen"], tone: "failure", isBlocked: true},
+          {set: "screen", text: "売上の画面\n前回の5,000円のまま", tone: "waiting"},
+        ]},
+        {set: "note", text: "失敗して止まるので、変更に気付ける", tone: "response"},
+      ]},
+      {caption: "状態を表す値が変わっても、処理は止まりません。", startsNewPage: true, events: [
+        {set: "change", text: "返品を表す値を変えた\nreturned → refunded", tone: "note"},
+        {link: ["change", "sql"], tone: "request"},
+        {together: [{link: ["sqlLeft", "job"], tone: "response"}, {set: "job", text: "計算する処理の結果\n成功", tone: "response"}]},
+        {together: [{link: ["sqlRight", "screen"], tone: "failure"}, {set: "screen", text: "売上の画面\n11月 7,000円", tone: "failure"}]},
+        {set: "note", text: "refundedは除かれず、返品の2,000円も足された\n→ 状態の列に、決めた値だけがあるかを確かめる", tone: "failure"},
+      ]},
+      {caption: "金額の意味が変わっても、処理は止まりません。", startsNewPage: true, events: [
+        {set: "change", text: "金額を税込みに変えた\n1001は3,000円 → 3,300円", tone: "note"},
+        {link: ["change", "sql"], tone: "request"},
+        {together: [{link: ["sqlLeft", "job"], tone: "response"}, {set: "job", text: "計算する処理の結果\n成功", tone: "response"}]},
+        {together: [{link: ["sqlRight", "screen"], tone: "failure"}, {set: "screen", text: "売上の画面\n11月 5,500円", tone: "failure"}]},
+        {set: "note", text: "件数も状態の値も変わらない\n→ 税抜きのままの明細の合計と比べる", tone: "failure"},
+      ]},
+    ],
+  },
+
+  {
+    id: "dq-values", kind: "block",
+    blocks: [
+      {id: "title", text: "金額の約2割が空（NULL）になった日", x: 0, width: 1, y: 0, style: "label"},
+      {id: "beforeTitle", text: "正常なとき", x: 0.32, width: 0.33, y: 24, style: "label"},
+      {id: "afterTitle", text: "誤りがあるとき", x: 0.67, width: 0.33, y: 24, style: "label"},
+      {id: "averageName", text: "", x: 0, width: 0.31, y: 50, style: "label", lines: 2},
+      {id: "averageBefore", text: "", x: 0.32, width: 0.33, y: 50, lines: 2},
+      {id: "averageAfter", text: "", x: 0.67, width: 0.33, y: 50, lines: 2},
+      {id: "otherName", text: "", x: 0, width: 0.31, y: 96, style: "label", lines: 2},
+      {id: "otherBefore", text: "", x: 0.32, width: 0.33, y: 96, lines: 2},
+      {id: "otherAfter", text: "", x: 0.67, width: 0.33, y: 96, lines: 2},
+      {id: "note", text: "", x: 0, width: 1, y: 146, style: "note", lines: 2},
+    ],
+    steps: [
+      {caption: "平均だけでは、値が空になったことに気付けません。", events: [
+        {together: [{set: "averageName", text: "平均"}, {set: "averageBefore", text: "4,006円"}, {set: "averageAfter", text: "4,038円\n気付けない", tone: "failure"}]},
+        {set: "note", text: "平均は、約1%しか変わらない\n空の値を除いて計算するため", tone: "failure"},
+      ]},
+      {caption: "空の割合を見ると、気付けます。", events: [
+        {together: [{set: "otherName", text: "空の割合"}, {set: "otherBefore", text: "0%"}, {set: "otherAfter", text: "23%\n気付ける", tone: "response"}]},
+        {set: "note", text: "列ごとに、空の割合を記録しておく", tone: "response"},
+      ]},
+      {caption: "最大を見ると、一部の値の誤りにも気付けます。", startsNewPage: true, events: [
+        {set: "title", text: "1つの店だけ、金額の単位が変わって100倍になった日"},
+        {together: [{set: "averageName", text: "空の割合"}, {set: "averageBefore", text: "0%"}, {set: "averageAfter", text: "0%\n気付けない", tone: "failure"}]},
+        {together: [{set: "otherName", text: "最大"}, {set: "otherBefore", text: "20,500円"}, {set: "otherAfter", text: "2,050,000円\n気付ける", tone: "response"}]},
+        {set: "note", text: "見る値によって、気付ける誤りが違う\n→ 空の割合、平均、最小、最大を並べて見る", tone: "response"},
+      ]},
+    ],
+  },
+
+  {
+    id: "dq-stop", kind: "block",
+    blocks: [
+      {id: "target", text: "", x: 0, width: 1, y: 0, lines: 2},
+      {id: "first", text: "誤りだと\n言い切れる？", x: 0, width: 0.5, y: 80, lines: 2},
+      {id: "second", text: "誤った数字より\n前回の数字のほうが\nよい？", x: 0, width: 0.5, y: 166, lines: 3},
+      {id: "notify", text: "知らせるだけ\n処理は続ける", x: 0.68, width: 0.32, y: 126, lines: 2},
+      {id: "stop", text: "処理を止める\n前回の数字を残す", x: 0, width: 0.5, y: 270, lines: 2},
+      {id: "reason", text: "", x: 0.54, width: 0.46, y: 270, style: "note", lines: 2},
+    ],
+    steps: [
+      {caption: "正常な日にも起きることなら、止めません。", startsNewPage: true, events: [
+        {set: "target", text: "月曜の件数が\n先週の月曜より44%少ない"},
+        {together: [{link: ["target", "first"], tone: "request"}, {mark: ["target", "first"], tone: "request"}]},
+        {together: [{link: ["first", "notify"], tone: "response", label: "いいえ"}, {mark: ["notify"], tone: "response"}]},
+        {set: "reason", text: "先週が注文の多い祝日なら\n正常でも起きる", tone: "response"},
+      ]},
+      {caption: "誤った数字を見せるほうが困るなら、止めます。", startsNewPage: true, events: [
+        {set: "target", text: "経営者が見る売上の元のテーブルに\n同じ注文が2行ある"},
+        {together: [{link: ["target", "first"], tone: "request"}, {mark: ["target", "first"], tone: "request"}]},
+        {together: [{link: ["first", "second"], tone: "request", label: "はい"}, {mark: ["second"], tone: "request"}]},
+        {together: [{link: ["second", "stop"], tone: "response", label: "はい"}, {mark: ["stop"], tone: "response"}]},
+        {set: "reason", text: "止めないと、経営者が\n誤った売上で判断する", tone: "response"},
+      ]},
+      {caption: "数字が古いままのほうが困るなら、続けます。", startsNewPage: true, events: [
+        {set: "target", text: "商品ごとの売上の一覧で\n1つの商品だけ、分類が空になった"},
+        {together: [{link: ["target", "first"], tone: "request"}, {mark: ["target", "first"], tone: "request"}]},
+        {together: [{link: ["first", "second"], tone: "request", label: "はい"}, {mark: ["second"], tone: "request"}]},
+        {together: [{link: ["second", "notify"], tone: "response", label: "いいえ"}, {mark: ["notify"], tone: "response"}]},
+        {set: "reason", text: "止めると、ほかの商品の\n売上も古くなる", tone: "response"},
+      ]},
+    ],
+  },
+
+  {
+    id: "dq-recover", kind: "block",
+    blocks: [
+      {id: "staged", text: "stg_orders：整えた注文\n1003の状態がrefundedに変わり\n返品として扱われていない", x: 0.12, width: 0.76, y: 0, lines: 3},
+      {id: "fact", text: "fct_orders：集計に使う注文\n1003が返品になっていない", x: 0.12, width: 0.76, y: 88, lines: 2},
+      {id: "sales", text: "monthly_sales：月ごとの売上\n11月 7,000円", x: 0.12, width: 0.76, y: 162, lines: 2},
+      {id: "screen", text: "売上の画面\n7,000円", x: 0, width: 0.46, y: 240, lines: 2},
+      {id: "mail", text: "メールで送った表\n7,000円", x: 0.54, width: 0.46, y: 240, lines: 2},
+      {id: "note", text: "", x: 0, width: 1, y: 290, style: "note", lines: 2},
+    ],
+    steps: [
+      {caption: "誤りが届いた先を、順にたどって調べます。", events: [
+        {mark: ["staged"], tone: "failure"},
+        {together: [{link: ["staged", "fact"], tone: "failure"}, {mark: ["fact"], tone: "failure"}]},
+        {together: [{link: ["fact", "sales"], tone: "failure"}, {mark: ["sales"], tone: "failure"}]},
+        {together: [{link: ["sales", "screen"], tone: "failure"}, {link: ["sales", "mail"], tone: "failure"}, {mark: ["screen", "mail"], tone: "failure"}]},
+        {set: "note", text: "処理を止め、見ている人に\n11月の売上が誤りだと知らせる", tone: "failure"},
+      ]},
+      {caption: "SQLを直しても、前に作った数字は変わりません。", events: [
+        {set: "staged", text: "stg_orders：整えた注文\nrefundedも返品として扱うように\nSQLを直した", tone: "response"},
+        {set: "note", text: "その先のテーブルには、前に計算した\n11月の7,000円が残っている", tone: "failure"},
+      ]},
+      {caption: "誤っていた期間の分を、順に作り直します。", events: [
+        {set: "note", text: "その先のテーブルで、11月の分を\n上から順に作り直す", tone: "response"},
+        {together: [{link: ["staged", "fact"], tone: "response", label: "作り直す"}, {set: "fact", text: "fct_orders：集計に使う注文\n1003は返品", tone: "response"}]},
+        {together: [{link: ["fact", "sales"], tone: "response", label: "作り直す"}, {set: "sales", text: "monthly_sales：月ごとの売上\n11月 5,000円", tone: "response"}]},
+        {together: [{link: ["sales", "screen"], tone: "response"}, {set: "screen", text: "売上の画面\n5,000円", tone: "response"}]},
+        {set: "note", text: "1003の返品2,000円を除いた、正しい売上", tone: "response"},
+      ]},
+      {caption: "送った表は、作り直しても変わりません。", events: [
+        {set: "mail", text: "メールで送った表\n7,000円のまま", tone: "failure"},
+        {set: "note", text: "受け取った人に、正しい数字を送り直す", tone: "response"},
+      ]},
+    ],
+  },
+]

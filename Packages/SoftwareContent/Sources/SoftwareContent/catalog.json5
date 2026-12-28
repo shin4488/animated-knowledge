@@ -37,6 +37,7 @@
     {id: "oltp-olap", symbol: "tablecells", tags: ["バックエンド", "データ基盤"]},
     {id: "cdc", symbol: "list.bullet.rectangle", tags: ["バックエンド", "データ基盤"]},
     {id: "dbt", symbol: "flowchart", tags: ["データ基盤"]},
+    {id: "data-quality", symbol: "checklist", tags: ["データ基盤"]},
     {id: "semantic-layer", symbol: "ruler", tags: ["データ基盤", "AI"]},
     {id: "git", symbol: "arrow.triangle.merge", tags: ["開発ツール"]},
     {id: "docker", symbol: "shippingbox", tags: ["開発ツール"]},

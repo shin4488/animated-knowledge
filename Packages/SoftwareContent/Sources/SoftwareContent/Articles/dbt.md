@@ -108,6 +108,8 @@ ETLでも、元の行を別に残しておけば、後から集計し直せま�
 
 [BigQuery](https://docs.cloud.google.com/bigquery/docs/primary-foreign-keys)や[Redshift](https://docs.aws.amazon.com/redshift/latest/dg/t_Defining_constraints.html)は、主キーを宣言しても、同じ値の行を断りません。そのため、作った後のテーブルをテストで確かめます。
 
+表の4つのテストで見つかるのは、決めた条件に合わない行です。注文が届かない、件数が減る、金額の意味が変わるといった異常に気付く方法は、[データ品質](topic:data-quality)で扱います。
+
 > ```yaml
 > # models/marts/fct_orders.yml
 > models:
@@ -123,7 +125,7 @@ ETLでも、元の行を別に残しておけば、後から集計し直せま�
 > | --- | --- | --- |
 > | テストに失敗したのに、誤った数字が画面に出た | `dbt run` ですべてのテーブルを作ってから、`dbt test` で確かめている | [`dbt build`](https://docs.getdbt.com/reference/commands/build#details) で、作成とテストをテーブルごとに繰り返す |
 > | テストに失敗したテーブルを、画面が読んでいた | テストは、[そのテーブルを作った後に動く](https://docs.getdbt.com/reference/commands/build#tests)。止まるのは、その先のテーブルだけ | 画面が読むテーブルの、1つ手前にもテストを付ける |
-> | テストはすべて合格なのに、売上が足りない | `unique` と `not_null` では、行が抜けたことに気付けない | 元のテーブルと合計を比べるSELECT文を、[テストとして足す](https://docs.getdbt.com/docs/build/data-tests#singular-data-tests) |
+> | テストはすべて合格なのに、売上が足りない | `unique` と `not_null` では、行が抜けたことに気付けない | 変換で抜けた場合は、元のテーブルと合計を比べるSELECT文を、[テストとして足す](https://docs.getdbt.com/docs/build/data-tests#singular-data-tests)。写したテーブルの時点で抜けていれば、[データ品質](topic:data-quality)の方法で本番と比べる |
 
 ## 増えた分だけを足して、テーブルを作る時間を短くする
 
