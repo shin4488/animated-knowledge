@@ -154,7 +154,7 @@ PostgreSQLでは、レプリケーション（変更をほかのデータベー�
 
 ![本番だけに列couponを足すと、写す先に列がないため注文1002の追加がエラーになって後の変更も待たされ、写す先にも足すと続きから進み、写す先、本番の順に足せば初めから止まらず、消すときは逆の順にすることを示した図](scene:cdc-schema)
 
-図は、PostgreSQLの論理レプリケーションの動作です。列の定義の変更は[届かない](https://www.postgresql.org/docs/16/logical-replication-restrictions.html)ため、両方のデータベースで行います。AWS DMSのように、[列の変更を写す先へ反映する設定](https://docs.aws.amazon.com/dms/latest/userguide/CHAP_Tasks.CustomizingTasks.TaskSettings.DDLHandling.html)を持つ製品もあります。
+図は、PostgreSQLの論理レプリケーションの動作です。列の定義の変更は[届かない](https://www.postgresql.org/docs/16/logical-replication-restrictions.html)ため、両方のデータベースで行います。AWS DMSのように、[列の変更を写す先へ反映する設定](https://docs.aws.amazon.com/dms/latest/userguide/CHAP_Tasks.CustomizingTasks.TaskSettings.DDLHandling.html)を持つ製品もあります。列の名前は同じで値の意味だけが変わったときは、反映が止まらないまま、集計の数字が変わります。気付く方法は、[データ品質](topic:data-quality)で扱います。
 
 > | 起きること | 原因 | 防ぎ方 |
 > | --- | --- | --- |
@@ -181,4 +181,4 @@ PostgreSQLでは、レプリケーション（変更をほかのデータベー�
 > 3. 写す先では、主キーが同じ行の位置を比べて新しい変更だけを反映し、消した行には削除の印を付けて残します。
 > 4. スロットが残すWALの量に、通知と上限を付けます。
 > 5. 使い始める前に処理を一度止め、通知が届くことと、再開すれば追い付くことを確かめます。
-> 6. 本番と写す先で、件数と合計を定期的に比べます。ずれたら、そのテーブルを写し直します。
+> 6. 本番と写す先で、件数と合計を定期的に比べます。ずれたら、そのテーブルを写し直します。比べる値と範囲の決め方は、[データ品質](topic:data-quality)で扱います。

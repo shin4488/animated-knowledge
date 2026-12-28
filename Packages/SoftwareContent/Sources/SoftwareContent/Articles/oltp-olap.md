@@ -160,7 +160,7 @@ OLTPはOnline Transaction Processing、OLAPはOnline Analytical Processingの略
 > | 日ごとの売上が、本番の画面と合わない | 日付の区切りが違う。BigQueryの [`DATE()`](https://docs.cloud.google.com/bigquery/docs/reference/standard-sql/date_functions#date)（日付を取り出す関数）は、タイムゾーンを指定しないと、初期設定では世界共通の時刻（UTC）で区切り、日本の0時から9時までの注文が前の日に入る | `DATE(ordered_at, 'Asia/Tokyo')` のように、タイムゾーンを指定する |
 > | 「数字が古い」と問い合わせが来る | いつの時点の数字か、画面から分からない | 「12月2日 1:00時点」のように、写した時刻を出す |
 >
-> 写し漏れは、日ごとの件数と金額を本番と分析用の両方で出し、比べて見つけます。本番側では、「データベースを分ける前に、できること」の `daily_sales` を作る `SELECT` に、`count(*)` を足したSQLを使います。
+> 写し漏れは、日ごとの件数と金額を本番と分析用の両方で出し、比べて見つけます。本番側では、「データベースを分ける前に、できること」の `daily_sales` を作る `SELECT` に、`count(*)` を足したSQLを使います。比べる値の選び方は、[データ品質](topic:data-quality)で扱います。
 
 ## データベースを、いつ分けるか
 
