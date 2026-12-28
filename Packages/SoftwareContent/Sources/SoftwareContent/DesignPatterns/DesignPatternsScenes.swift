@@ -132,7 +132,7 @@ enum DesignPatternsScenes {
     private static let adapter: BlockDiagram = {
         let callers = ["注文の確定", "定期便の注文", "電話の注文"]
         let calling: [BlockDiagram.Event] = [.text("library", "")] + callers.indices.map { .text("caller\($0)", callers[$0] + "\nchargeを呼ぶ") }
-        let aAdapter = "A社用のAdapter\ncharge(1001, 3000)\nをA社の形に変換"
+        let aAdapter = "A社用のAdapter\ncharge(1001, 3000)を\nA社の形に変換"
         let aLibrary = "A社のpay\nyen=3000\norder_no=1001"
         func links(to block: String, _ tone: DiagramTone, isBlocked: Bool = false) -> BlockDiagram.Event {
             .together(callers.indices.map { .link(from: "caller\($0)", to: block, tone, isBlocked: isBlocked) })
@@ -170,7 +170,7 @@ enum DesignPatternsScenes {
                 ], startsNewPage: true),
                 .init(caption: "B社用を足せば、呼ぶ側は変えずに済みます。", events: calling + [
                     .text("title", "依頼：決済会社を、B社に替える"), .text("aAdapter", aAdapter), .text("a", aLibrary),
-                    .text("bAdapter", "B社用のAdapter\ncharge(1001, 3000)\nをB社の形に変換", .response),
+                    .text("bAdapter", "B社用のAdapter\ncharge(1001, 3000)を\nB社の形に変換", .response),
                     links(to: "bAdapterTop", .response),
                     .together([.link(from: "bAdapter", to: "b", .response), .text("b", "B社のcreate_payment\norder=1001\nvalue=\"3000\"\ncurrency=\"JPY\"", .response)]),
                     .text("meaning", "金額を文字列に変え、通貨を付けて渡す\n3つのファイルは、変えていない", .response),
